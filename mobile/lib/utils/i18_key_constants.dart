@@ -99,6 +99,7 @@ class Login {
   String get login => 'LOGIN_TITLE';
   String get userId => 'LOGIN_USER_ID';
   String get password => 'LOGIN_PASSWORD';
+  String get rememberMe => 'LOGIN_REMEMBER_ME';
   String get consentPrefix => 'LOGIN_CONSENT_PREFIX';
   String get privacyPolicy => 'LOGIN_PRIVACY_POLICY';
   String get consentConnector => 'LOGIN_CONSENT_CONNECTOR';
@@ -242,6 +243,7 @@ class AssetFlow {
   String get selectAssetType => 'ASSET_FLOW_SELECT_ASSET_TYPE';
   String get specifications => 'ASSET_FLOW_SPECIFICATIONS';
   String get system => 'ASSET_FLOW_SYSTEM';
+  String get solution => 'ASSET_FLOW_SOLUTION';
   String get totalCapacity => 'ASSET_FLOW_TOTAL_CAPACITY';
   String get unit => 'ASSET_FLOW_UNIT';
   String get details => 'ASSET_FLOW_DETAILS';

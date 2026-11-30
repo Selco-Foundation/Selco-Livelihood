@@ -284,9 +284,7 @@ class _OverallAssetSummaryPageState extends State<OverallAssetSummaryPage> {
       add(installationLabel, context.translate(i18.common.required));
     }
     for (final requirement in draft.installationRequirements) {
-      final files = draft.installationMedia[requirement.code] ?? const [];
-      if (files.length < requirement.requiredCount ||
-          files.any((file) => !file.hasCompleteNewDocumentMetadata)) {
+      if (!draft.isInstallationImageComplete(requirement)) {
         add(
           installationLabel,
           requirement.shortTitle?.trim().isNotEmpty == true
@@ -1070,7 +1068,7 @@ class InstallationImagesPage extends StatefulWidget {
 class _InstallationImagesPageState extends State<InstallationImagesPage> {
   bool _isSubmitting = false;
   late final InstallationImagesBloc _bloc;
-  String? _requestedSystemCode;
+  (String, String)? _requestedSelection;
 
   List<InstallationImageRequirement> get _requirements =>
       widget.draft.installationRequirements;
@@ -1079,15 +1077,20 @@ class _InstallationImagesPageState extends State<InstallationImagesPage> {
   void initState() {
     super.initState();
     _bloc = InstallationImagesBloc(initialItems: _requirements);
-    _fetchRequirementsIfResolved();
+    _fetchRequirements();
     unawaited(_hydrateDraft());
   }
 
-  void _fetchRequirementsIfResolved() {
-    final systemCode = widget.draft.systemCode?.trim() ?? '';
-    if (systemCode.isEmpty || _requestedSystemCode == systemCode) return;
-    _requestedSystemCode = systemCode;
-    _bloc.add(FetchInstallationImages(systemCode: systemCode));
+  void _fetchRequirements() {
+    final systemCode = widget.draft.installationSystemType ?? '';
+    final solutionCode = widget.draft.solutionId?.trim().toUpperCase() ?? '';
+    final selection = (systemCode, solutionCode);
+    if (_requestedSelection == selection) return;
+    _requestedSelection = selection;
+    _bloc.add(FetchInstallationImages(
+      systemCode: systemCode,
+      solutionCode: solutionCode,
+    ));
   }
 
   Future<void> _hydrateDraft() async {
@@ -1100,7 +1103,7 @@ class _InstallationImagesPageState extends State<InstallationImagesPage> {
       // media remains usable if backend snapshot hydration is unavailable.
     }
     if (!mounted) return;
-    _fetchRequirementsIfResolved();
+    _fetchRequirements();
     setState(() {});
   }
 
@@ -1234,7 +1237,8 @@ class _InstallationImagesPageState extends State<InstallationImagesPage> {
                       type: DigitButtonType.primary,
                       size: DigitButtonSize.large,
                       onPressed: () => _bloc.add(FetchInstallationImages(
-                        systemCode: widget.draft.systemCode ?? '',
+                        systemCode: widget.draft.installationSystemType ?? '',
+                        solutionCode: widget.draft.solutionId,
                         forceRefresh: true,
                       )),
                     ),
@@ -1255,7 +1259,7 @@ class _InstallationImagesPageState extends State<InstallationImagesPage> {
                           const SizedBox(width: double.infinity),
                           Text(
                             '${index + 1}. '
-                            '${requirement.description}',
+                            '${requirement.displayDescription}',
                             style: textTheme.bodyL.copyWith(
                               color: theme.colorTheme.primary.primary2,
                             ),

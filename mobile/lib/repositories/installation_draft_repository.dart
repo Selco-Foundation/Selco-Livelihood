@@ -311,6 +311,11 @@ class InstallationDraftRepository {
       if (_isCanonicalSolarBom(draft, bom)) canonical = bom;
     }
     if (canonical == null) return;
+    // The backend type owns image applicability, including a missing value.
+    draft.mergedBom.remove('system_type');
+    if (canonical.data.containsKey('system_type')) {
+      draft.mergedBom['system_type'] = canonical.data['system_type'];
+    }
     for (final type in SolarAssetType.values) {
       final fields = type.bomFields;
       for (final key in {
@@ -333,6 +338,7 @@ class InstallationDraftRepository {
   void _configureFromBom(SolarInstallationDraft draft) {
     draft.solutionId = draft.workflow.activityFacility.solutionId ??
         draft.workflow.activityFacility.billOfMaterial?.solutionId;
+    draft.solutionName = _mdmsRepository.solutionName(draft.solutionId);
     draft.systemCode = 'SOLAR';
     draft.applicableTypes = SolarAssetType.values;
 
@@ -375,7 +381,10 @@ class InstallationDraftRepository {
     draft.bomFormNames
       ..clear()
       ..addAll(_mdmsRepository.formsFor(draft.solutionId));
-    draft.installationRequirements = _mdmsRepository.installationImages;
+    draft.installationRequirements = _mdmsRepository.installationImagesFor(
+      draft.installationSystemType,
+      solutionCode: draft.solutionId,
+    );
   }
 
   void _hydrateComponent(

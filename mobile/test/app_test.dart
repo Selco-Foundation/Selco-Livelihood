@@ -687,8 +687,7 @@ void main() {
     await pumpLogin(tester);
 
     expect(find.byType(DigitCard), findsOneWidget);
-    expect(find.byType(DigitTextFormInput), findsOneWidget);
-    expect(find.byType(DigitPasswordFormInput), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
     expect(find.byType(PoweredByDigit), findsOneWidget);
 
     final loginButtonFinder = find.byKey(const ValueKey('login-button'));
@@ -886,6 +885,159 @@ void main() {
     expect(find.byType(HomePage), findsNothing);
     expect(_secureStorageValues, isNot(contains('loginConsentAccepted')));
   });
+
+  testWidgets('login fields always carry autofill hints', (tester) async {
+    await pumpLogin(tester);
+    Iterable<TextField> inputs() => tester.widgetList<TextField>(
+          find.descendant(
+            of: find.byType(LoginPage),
+            matching: find.byType(TextField),
+          ),
+        );
+    void expectHints() {
+      expect(inputs().first.autofillHints, [AutofillHints.username]);
+      expect(inputs().last.autofillHints, [AutofillHints.password]);
+    }
+
+    expectHints();
+    expect(find.text(tr(i18.login.rememberMe)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('remember-me-checkbox')));
+    await tester.pump();
+    expectHints();
+    expect(_secureStorageValues, isNot(contains('loginAutofillEnabled')));
+  });
+
+  for (final scenario in [
+    (approved: true, optIn: true),
+    (approved: true, optIn: false),
+    (approved: false, optIn: true),
+    (approved: false, optIn: false),
+  ]) {
+    testWidgets('remember me decides the autofill commit: $scenario',
+        (tester) async {
+      loginAuthRepository = _StubAuthRepository(
+        (body) async => _cannedLoginResponse(approved: scenario.approved),
+      );
+      addTearDown(() => loginAuthRepository = HttpAuthRepository());
+      await pumpLogin(tester);
+      await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
+      await tester.pump();
+      for (final key in ['user-id-field', 'password-field']) {
+        await tester.enterText(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(EditableText),
+            ),
+            key == 'user-id-field' ? 'demo.user' : 'password');
+      }
+      if (scenario.optIn) {
+        await tester.tap(find.byKey(const ValueKey('remember-me-checkbox')));
+        await tester.pump();
+      }
+      tester.testTextInput.log.clear();
+      await tester.tap(find.byKey(const ValueKey('login-button')));
+      await tester.pumpAndSettle();
+      List<Object?> finishArgs() => tester.testTextInput.log
+          .where((call) => call.method == 'TextInput.finishAutofillContext')
+          .map((call) => call.arguments)
+          .toList();
+      if (!scenario.approved) {
+        // Session stays open for a retry; nothing is committed.
+        expect(finishArgs(), isNot(contains(true)));
+        expect(find.byType(LoginPage), findsOneWidget);
+        return;
+      }
+      // The explicit commit/cancel comes first; the AutofillGroup's own
+      // dispose cancel (when the login page leaves) may follow it.
+      expect(finishArgs().first, scenario.optIn);
+      expect(finishArgs().where((arg) => arg == true),
+          hasLength(scenario.optIn ? 1 : 0));
+      expect(_secureStorageValues['loginAutofillEnabled'],
+          scenario.optIn ? 'true' : null);
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+  }
+
+  testWidgets('returning remember me user commits framework autofill',
+      (tester) async {
+    _secureStorageValues['loginAutofillEnabled'] = 'true';
+    _secureStorageValues['loginConsentAccepted'] = 'true';
+    loginAuthRepository = _StubAuthRepository(
+      (body) async => _cannedLoginResponse(approved: true),
+    );
+    addTearDown(() => loginAuthRepository = HttpAuthRepository());
+    await pumpLogin(tester);
+    for (final key in ['user-id-field', 'password-field']) {
+      await tester.enterText(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(EditableText),
+          ),
+          key == 'user-id-field' ? 'demo.user' : 'password');
+    }
+    tester.testTextInput.log.clear();
+    await tester.tap(find.byKey(const ValueKey('login-button')));
+    await tester.pumpAndSettle();
+    expect(
+        tester.testTextInput.log.where((call) =>
+            call.method == 'TextInput.finishAutofillContext' &&
+            call.arguments == true),
+        hasLength(1));
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('saved remember me hides checkbox and enables autofill',
+      (tester) async {
+    _secureStorageValues['loginAutofillEnabled'] = 'true';
+    await pumpLogin(tester);
+    expect(find.byKey(const ValueKey('remember-me-checkbox')), findsNothing);
+    final input = tester.widget<TextField>(find.descendant(
+      of: find.byKey(const ValueKey('user-id-field')),
+      matching: find.byType(TextField),
+    ));
+    expect(input.autofillHints, [AutofillHints.username]);
+  });
+
+  testWidgets('remember me read failure asks for opt-in again',
+      (tester) async {
+    _secureStorageReadFailureKey = 'loginAutofillEnabled';
+    await pumpLogin(tester);
+    expect(find.byKey(const ValueKey('remember-me-checkbox')), findsOneWidget);
+  });
+
+  for (final scenario in [
+    (approved: true, writeFails: false),
+    (approved: false, writeFails: false),
+    (approved: true, writeFails: true),
+  ]) {
+    final approved = scenario.approved;
+    testWidgets('remember me persistence: $scenario', (tester) async {
+      if (scenario.writeFails) {
+        _secureStorageWriteFailureKey = 'loginAutofillEnabled';
+      }
+      loginAuthRepository = _StubAuthRepository(
+        (body) async => _cannedLoginResponse(approved: approved),
+      );
+      addTearDown(() => loginAuthRepository = HttpAuthRepository());
+      await pumpLogin(tester);
+      await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
+      await tester.tap(find.byKey(const ValueKey('remember-me-checkbox')));
+      await tester.pump();
+      for (final key in ['user-id-field', 'password-field']) {
+        await tester.enterText(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(EditableText),
+            ),
+            key == 'user-id-field' ? 'demo.user' : 'password');
+      }
+      await tester.tap(find.byKey(const ValueKey('login-button')));
+      await tester.pumpAndSettle();
+      expect(_secureStorageValues['loginAutofillEnabled'],
+          approved && !scenario.writeFails ? 'true' : null);
+      if (approved) expect(find.byType(HomePage), findsOneWidget);
+    });
+  }
 
   testWidgets('cached login consent is not requested again', (tester) async {
     _secureStorageValues['loginConsentAccepted'] = 'true';
@@ -2459,6 +2611,88 @@ void main() {
     expect(
         find.byKey(const ValueKey('solar-warranty-dropdown')), findsOneWidget);
     expect(find.text(tr(i18.assetFlow.capacity)), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('asset summary shows a read-only specifications section',
+      (tester) async {
+    setMobileViewport(tester, const Size(390, 1600));
+    final draft = _filledSolarDraft(SolarWorkflowMode.newReport)
+      ..mergedBom['system_type'] = 'DC'
+      ..solutionId = 'SOL_HOME'
+      ..solutionName = 'Solar Home Lighting';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: DigitTheme.instance.mobileTheme,
+        home: AssetSummaryPage(
+          draft: draft,
+          assetType: SolarAssetType.panel,
+        ),
+      ),
+    );
+
+    final card = find.byKey(const ValueKey('solar-summary-specifications'));
+    expect(card, findsOneWidget);
+    for (final text in [
+      tr(i18.assetFlow.specifications),
+      tr(i18.assetFlow.system),
+      'DC',
+      tr(i18.assetFlow.solution),
+      'Solar Home Lighting',
+    ]) {
+      expect(
+        find.descendant(of: card, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(of: card, matching: find.byType(DigitButton)),
+      findsNothing,
+    );
+
+    // Without an MDMS solution name the solution code is shown instead.
+    draft.solutionName = null;
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: DigitTheme.instance.mobileTheme,
+        home: AssetSummaryPage(
+          draft: draft,
+          assetType: SolarAssetType.panel,
+        ),
+      ),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('solar-summary-specifications')),
+        matching: find.text('SOL_HOME'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('select asset type goes straight to the asset details step',
+      (tester) async {
+    setMobileViewport(tester, const Size(390, 844));
+    final draft = _filledSolarDraft(SolarWorkflowMode.newReport);
+    final router = await pumpAuthenticatedRoute(tester, const HomeRoute());
+    final inner =
+        router.innerRouterOf<StackRouter>(AuthenticatedRouteWrapper.name)!;
+    inner.push(SelectAssetTypeRoute(draft: draft));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('solar-asset-type-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(draft.labelFor(SolarAssetType.battery)).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr(i18.common.next)).last);
+    await tester.pumpAndSettle();
+
+    expect(inner.current.name, AssetTypeDetailRoute.name);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
   });

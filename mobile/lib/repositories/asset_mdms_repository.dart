@@ -149,12 +149,51 @@ class AssetMdmsRepository {
     return result;
   }
 
+  List<InstallationImageRequirement> installationImagesFor(
+    String? systemCode, {
+    String? solutionCode,
+  }) {
+    final items = installationImages;
+    final code = systemCode?.trim() ?? '';
+    final matching = code.isEmpty
+        ? <InstallationImageRequirement>[]
+        : items.where((item) => item.systemTypeEntry(code) != null).toList();
+    List<InstallationImageRequirement> selected = items;
+    if (matching.isNotEmpty) {
+      // Group by order so equal-order items retain their MDMS sequence.
+      final byOrder = <num, List<InstallationImageRequirement>>{};
+      for (final item in matching) {
+        final order = item.systemTypeEntry(code)!.order;
+        (byOrder[order] ??= []).add(item);
+      }
+      final orders = byOrder.keys.toList()..sort();
+      selected = [for (final order in orders) ...byOrder[order]!];
+    }
+    // System fallback must never bypass explicit solution restrictions.
+    return selected
+        .where((item) => item.appliesToSolution(solutionCode))
+        .toList();
+  }
+
   String? rejectionReasonName(String code) {
     final normalizedCode = code.trim().toUpperCase();
     for (final reason in _memory?.installation?.rejectionReasons ??
         const <RejectionReason>[]) {
       if (reason.code.trim().toUpperCase() == normalizedCode) {
         final name = reason.name.trim();
+        return name.isEmpty ? null : name;
+      }
+    }
+    return null;
+  }
+
+  String? solutionName(String? code) {
+    final normalizedCode = code?.trim().toUpperCase() ?? '';
+    if (normalizedCode.isEmpty) return null;
+    for (final solution in _memory?.installation?.solution ??
+        const <InstallationSolution>[]) {
+      if (solution.code.trim().toUpperCase() == normalizedCode) {
+        final name = solution.name.trim();
         return name.isEmpty ? null : name;
       }
     }

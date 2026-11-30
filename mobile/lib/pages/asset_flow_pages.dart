@@ -886,6 +886,16 @@ class AssetSummaryPage extends StatelessWidget {
                     ),
           ),
           _SummaryCard(
+            key: const ValueKey('solar-summary-specifications'),
+            title: context.translate(i18.assetFlow.specifications),
+            values: {
+              context.translate(i18.assetFlow.system):
+                  draft.installationSystemType ?? '',
+              context.translate(i18.assetFlow.solution):
+                  draft.solutionDisplayName,
+            },
+          ),
+          _SummaryCard(
             title: context.translate(i18.assetFlow.details),
             values: {
               context.translate(i18.assetFlow.warrantyStartDate):
@@ -989,6 +999,7 @@ class _ReadOnlyField extends StatelessWidget {
 
 class _SummaryCard extends StatelessWidget {
   const _SummaryCard({
+    super.key,
     required this.title,
     required this.values,
     this.onEdit,
