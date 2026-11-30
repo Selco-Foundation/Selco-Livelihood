@@ -12,7 +12,8 @@ export const USE_DUMMY_UNREGISTERED_REQUESTS = true;
 
 /**
  * Rows as the backend will return them. The first is the IVR's test call of 27 Nov 2026, with the phone
- * stored as 10 digits; the others are made up to show the other statuses. None has a recording yet: put a
+ * stored as 10 digits; the others are made up to show a Kannada call, a call still being transcribed and
+ * one the IVR could not process. None has a recording yet: put a
  * real DEV fileStoreId in recordingFileStoreId to try the audio player.
  */
 export const DUMMY_UNREGISTERED_REQUESTS: RawUnregisteredRequest[] = [
@@ -125,8 +126,7 @@ export function searchDummyUnregisteredRequests(
     (row) =>
       (!phone || (row.phoneNumber ?? "").includes(phone) || (row.enteredPhoneNumber ?? "").includes(phone)) &&
       (!criteria.state || containsText(row.state, criteria.state)) &&
-      (!criteria.district || containsText(row.district, criteria.district)) &&
-      (!criteria.status || row.status === criteria.status),
+      (!criteria.district || containsText(row.district, criteria.district)),
   ).sort((a, b) => (b.auditDetails?.createdTime ?? 0) - (a.auditDetails?.createdTime ?? 0));
 
   return {

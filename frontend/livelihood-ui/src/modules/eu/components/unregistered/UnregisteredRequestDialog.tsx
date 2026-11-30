@@ -4,7 +4,6 @@ import { Download } from "lucide-react";
 import { useRecordingUrl } from "../../hooks/use-unregistered-requests";
 import type { UnregisteredCaller } from "../../types/unregistered-request";
 import { formatReceivedAt, languageName } from "../../utils/unregistered-request";
-import { UnregisteredStatusBadge } from "./UnregisteredStatusBadge";
 
 interface UnregisteredRequestDialogProps {
   readonly caller: UnregisteredCaller | null;
@@ -98,9 +97,6 @@ export function UnregisteredRequestDialog({ caller, onClose }: UnregisteredReque
               <DetailRow label={translateOr(t, "CS_DISTRICT", "District")}>{caller.district ?? "-"}</DetailRow>
               <DetailRow label={translateOr(t, "EU_IVR_PINCODE", "PIN Code")}>{caller.pincode ?? "-"}</DetailRow>
               <DetailRow label={translateOr(t, "EU_IVR_LANGUAGE", "Language")}>{languageName(caller.language)}</DetailRow>
-              <DetailRow label={translateOr(t, "EU_IVR_STATUS", "Status")}>
-                <UnregisteredStatusBadge status={caller.status} />
-              </DetailRow>
               {caller.failureReason ? (
                 <DetailRow label={translateOr(t, "EU_IVR_FAILURE_REASON", "Failure Reason")}>{caller.failureReason}</DetailRow>
               ) : null}

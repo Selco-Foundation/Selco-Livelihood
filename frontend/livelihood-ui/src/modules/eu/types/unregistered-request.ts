@@ -35,24 +35,19 @@ export interface UnregisteredRequestSearchCriteria {
   phoneNumber?: string;
   state?: string;
   district?: string;
-  status?: string;
 }
-
-export type UnregisteredRequestStatus = "PROCESSING" | "COMPLETED" | "FAILED";
 
 /** Filters typed on the Unregistered Users screen; empty strings mean "any". */
 export interface UnregisteredRequestFilters {
   phoneNumber: string;
   state: string;
   district: string;
-  status: "" | UnregisteredRequestStatus;
 }
 
 export const EMPTY_UNREGISTERED_REQUEST_FILTERS: UnregisteredRequestFilters = {
   phoneNumber: "",
   state: "",
   district: "",
-  status: "",
 };
 
 /** A call from an unregistered number, shaped for the screen. */
@@ -71,7 +66,7 @@ export interface UnregisteredCaller {
   transcriptEnglish?: string;
   /** The query to show in the list: the English transcript, else the original. */
   query?: string;
-  status: string;
+  /** Why the IVR could not process the call (e.g. transcription failed), if it could not. */
   failureReason?: string;
   receivedAt?: number;
 }

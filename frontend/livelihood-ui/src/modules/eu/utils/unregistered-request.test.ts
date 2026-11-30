@@ -34,7 +34,6 @@ describe("toUnregisteredCaller", () => {
       state: "Kerala",
       recordingFileStoreId: "fs-1",
       query: "Inverter is not working",
-      status: "COMPLETED",
       receivedAt: 1795770000000,
     });
   });
@@ -69,9 +68,8 @@ describe("toUnregisteredRequestCriteria", () => {
         phoneNumber: " 7338689003 ",
         state: "Kerala",
         district: " ",
-        status: "FAILED",
       }),
-    ).toEqual({ tenantId: "livelihood", phoneNumber: "7338689003", state: "Kerala", status: "FAILED" });
+    ).toEqual({ tenantId: "livelihood", phoneNumber: "7338689003", state: "Kerala" });
   });
 });
 

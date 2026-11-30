@@ -34,11 +34,8 @@ describe("searchDummyUnregisteredRequests", () => {
       .toBe(3);
   });
 
-  it("filters by part of the state or district, ignoring case, and by status", () => {
-    const response = searchDummyUnregisteredRequests(
-      { tenantId: "livelihood", state: "ker", district: "TTAY", status: "COMPLETED" },
-      PAGE,
-    );
+  it("filters by part of the state or district, ignoring case", () => {
+    const response = searchDummyUnregisteredRequests({ tenantId: "livelihood", state: "ker", district: "TTAY" }, PAGE);
 
     expect(callIds(response)).toEqual(["0197b1e7-670d-418e-862d-862066f8756a"]);
   });

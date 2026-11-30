@@ -20,7 +20,7 @@ describe("searchUnregisteredRequests", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { UnregisteredRequests: [], totalCount: 0 } });
 
     await searchUnregisteredRequests(
-      { tenantId: "livelihood", phoneNumber: "7338689003", status: "COMPLETED" },
+      { tenantId: "livelihood", phoneNumber: "7338689003", state: "Kerala" },
       { limit: 10, offset: 20 },
       "token-1",
     );
@@ -29,7 +29,7 @@ describe("searchUnregisteredRequests", () => {
       "/im-services/v2/ivr/unregistered/_search",
       { RequestInfo: expect.objectContaining({ authToken: "token-1" }) },
       {
-        params: { tenantId: "livelihood", phoneNumber: "7338689003", status: "COMPLETED", limit: 10, offset: 20 },
+        params: { tenantId: "livelihood", phoneNumber: "7338689003", state: "Kerala", limit: 10, offset: 20 },
       },
     );
   });

@@ -2,7 +2,6 @@ import { translateOr, useTranslate } from "@/shared";
 import { Pagination, Skeleton } from "@/ui";
 import type { UnregisteredCaller } from "../../types/unregistered-request";
 import { formatReceivedAt, languageName } from "../../utils/unregistered-request";
-import { UnregisteredStatusBadge } from "./UnregisteredStatusBadge";
 
 interface UnregisteredRequestTableProps {
   readonly callers: UnregisteredCaller[];
@@ -60,7 +59,6 @@ export function UnregisteredRequestTable({
                   <th className={HEADER_CLASS}>{translateOr(t, "CS_DISTRICT", "District")}</th>
                   <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_LANGUAGE", "Language")}</th>
                   <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_QUERY", "Query")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_STATUS", "Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -92,11 +90,8 @@ export function UnregisteredRequestTable({
                     <td className={CELL_CLASS}>{caller.state ?? "-"}</td>
                     <td className={CELL_CLASS}>{caller.district ?? "-"}</td>
                     <td className={CELL_CLASS}>{languageName(caller.language)}</td>
-                    <td className={`${CELL_CLASS} max-w-[320px]`}>
+                    <td className={`${CELL_CLASS} max-w-[380px]`}>
                       <p className="line-clamp-2 wrap-anywhere">{caller.query ?? "-"}</p>
-                    </td>
-                    <td className={CELL_CLASS}>
-                      <UnregisteredStatusBadge status={caller.status} />
                     </td>
                   </tr>
                 ))}

@@ -33,7 +33,6 @@ const caller = {
   transcriptOriginal: "My inverter is not working.",
   transcriptEnglish: "My inverter is not working.",
   query: "My inverter is not working.",
-  status: "COMPLETED",
   receivedAt: new Date(2026, 10, 27, 12, 16).getTime(),
 };
 
@@ -76,7 +75,33 @@ describe("UnregisteredUsersPage", () => {
     expect(within(row).getByText("Kottayam")).toBeInTheDocument();
     expect(within(row).getByText("English")).toBeInTheDocument();
     expect(within(row).getByText("My inverter is not working.")).toBeInTheDocument();
-    expect(within(row).getByText("Completed")).toBeInTheDocument();
+  });
+
+  it("does not show a status column or filter", () => {
+    renderPage();
+
+    expect(screen.queryByRole("columnheader", { name: "Status" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
+  });
+
+  it("shows why the IVR could not process a call", async () => {
+    vi.mocked(useUnregisteredRequests).mockReturnValue({
+      data: {
+        callers: [{ ...caller, transcriptOriginal: undefined, transcriptEnglish: undefined, query: undefined,
+          failureReason: "Transcription failed: empty recording" }],
+        total: 1,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("row", { name: /7338689003/ }));
+
+    expect(screen.getByText("Transcription failed: empty recording")).toBeInTheDocument();
+    expect(screen.getByText("No transcript available")).toBeInTheDocument();
   });
 
   it("opens the caller's details with the recording and transcript when a row is clicked", async () => {

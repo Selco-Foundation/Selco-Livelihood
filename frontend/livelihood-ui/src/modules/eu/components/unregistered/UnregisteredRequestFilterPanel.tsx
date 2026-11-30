@@ -1,9 +1,7 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui";
+import { Input } from "@/ui";
 import { Search } from "lucide-react";
-import type { UnregisteredRequestFilters, UnregisteredRequestStatus } from "../../types/unregistered-request";
-
-const ALL_STATUSES = "ALL";
+import type { UnregisteredRequestFilters } from "../../types/unregistered-request";
 
 interface UnregisteredRequestFilterPanelProps {
   readonly filters: UnregisteredRequestFilters;
@@ -18,7 +16,7 @@ export function UnregisteredRequestFilterPanel({ filters, onFilterChange }: Unre
   }
 
   return (
-    <div className="livelihood-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="livelihood-card grid gap-3 p-4 sm:grid-cols-3">
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -43,22 +41,6 @@ export function UnregisteredRequestFilterPanel({ filters, onFilterChange }: Unre
         value={filters.district}
         onChange={(event) => update({ district: event.target.value })}
       />
-      <Select
-        value={filters.status || ALL_STATUSES}
-        onValueChange={(value) =>
-          update({ status: value === ALL_STATUSES ? "" : (value as UnregisteredRequestStatus) })
-        }
-      >
-        <SelectTrigger className="w-full" aria-label={translateOr(t, "EU_IVR_STATUS", "Status")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL_STATUSES}>{translateOr(t, "EU_IVR_ALL_STATUSES", "All statuses")}</SelectItem>
-          <SelectItem value="COMPLETED">{translateOr(t, "EU_IVR_STATUS_COMPLETED", "Completed")}</SelectItem>
-          <SelectItem value="PROCESSING">{translateOr(t, "EU_IVR_STATUS_PROCESSING", "Processing")}</SelectItem>
-          <SelectItem value="FAILED">{translateOr(t, "EU_IVR_STATUS_FAILED", "Failed")}</SelectItem>
-        </SelectContent>
-      </Select>
     </div>
   );
 }

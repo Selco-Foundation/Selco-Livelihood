@@ -28,7 +28,6 @@ export function toUnregisteredCaller(raw: RawUnregisteredRequest): UnregisteredC
     transcriptOriginal,
     transcriptEnglish,
     query: transcriptEnglish ?? transcriptOriginal,
-    status: raw.status ?? "",
     failureReason: text(raw.failureReason),
     receivedAt: raw.auditDetails?.createdTime,
   };
@@ -46,7 +45,6 @@ export function toUnregisteredRequestCriteria(
   if (phoneNumber) criteria.phoneNumber = phoneNumber;
   if (state) criteria.state = state;
   if (district) criteria.district = district;
-  if (filters.status) criteria.status = filters.status;
   return criteria;
 }
 
