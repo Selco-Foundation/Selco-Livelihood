@@ -6,10 +6,6 @@ vi.mock("@/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared")>();
   return { ...actual, apiClient: { post: vi.fn(), get: vi.fn() } };
 });
-vi.mock("../constants/dummy-unregistered-requests", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../constants/dummy-unregistered-requests")>()),
-  USE_DUMMY_UNREGISTERED_REQUESTS: false,
-}));
 
 describe("searchUnregisteredRequests", () => {
   beforeEach(() => {
