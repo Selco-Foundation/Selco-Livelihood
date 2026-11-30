@@ -116,8 +116,8 @@ public class ActivityConfiguration {
     @Value("${egov.iccreport.erispinning.key}")
     private String iccreportEriSpinning;
 
-    @Value("${egov.iccreport.lightmanufacturing.key}")
-    private String iccreportLightManufacturing;
+    @Value("${egov.iccreport.paperplatemaking.key}")
+    private String iccreportPaperPlateMaking;
 
     @Value("${egov.iccreport.lsklaptop.key}")
     private String iccreportLskLaptop;
