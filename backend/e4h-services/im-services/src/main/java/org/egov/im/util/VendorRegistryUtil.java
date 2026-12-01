@@ -81,8 +81,19 @@ public class VendorRegistryUtil {
     }
 
     public boolean isVendorOrganisation(RequestInfo requestInfo, String tenantId, String organisationId) {
+        Object orgType = findOrganisationById(requestInfo, tenantId, organisationId).get("orgType");
+        return orgType != null && "VENDOR".equalsIgnoreCase(orgType.toString());
+    }
+
+    /** Name of the organisation, or null when it is not found. */
+    public String resolveOrganisationName(RequestInfo requestInfo, String tenantId, String organisationId) {
+        Object name = findOrganisationById(requestInfo, tenantId, organisationId).get("name");
+        return name == null || name.toString().isBlank() ? null : name.toString().trim();
+    }
+
+    private Map<String, Object> findOrganisationById(RequestInfo requestInfo, String tenantId, String organisationId) {
         if (organisationId == null || organisationId.isBlank()) {
-            return false;
+            return Map.of();
         }
         String uri = config.getVendorHost() + config.getVendorOrganisationSearchPath();
 
@@ -101,11 +112,7 @@ public class VendorRegistryUtil {
 
         Map<String, Object> response = castToMap(serviceRequestRepository.fetchResult(new StringBuilder(uri), body));
         List<Map<String, Object>> organisations = castToListOfMaps(response.get("organisations"));
-        if (CollectionUtils.isEmpty(organisations)) {
-            return false;
-        }
-        Object orgType = organisations.get(0).get("orgType");
-        return orgType != null && "VENDOR".equalsIgnoreCase(orgType.toString());
+        return CollectionUtils.isEmpty(organisations) ? Map.of() : organisations.get(0);
     }
 
     public boolean isUuid(String value) {

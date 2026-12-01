@@ -13,6 +13,7 @@ import org.egov.im.util.LivelihoodTenantUtil;
 import org.egov.im.util.LivelihoodVendorScopeService;
 import org.egov.im.util.AssetRegistryUtil;
 import org.egov.im.util.MDMSUtils;
+import org.egov.im.util.VendorRegistryUtil;
 import org.egov.im.web.models.AuditDetails;
 import org.egov.im.web.models.Boundary;
 import org.egov.im.web.models.Document;
@@ -82,6 +83,8 @@ public class EnrichmentService {
 
     private AssetRegistryUtil assetRegistryUtil;
 
+    private VendorRegistryUtil vendorRegistryUtil;
+
     @Autowired
     public EnrichmentService(
             IMUtils utils, HRMSUtil hrmsUtil, MDMSUtils mdmsUtils, IdGenRepository idGenRepository,
@@ -91,7 +94,8 @@ public class EnrichmentService {
             LivelihoodPocScopeService livelihoodPocScopeService,
             LivelihoodVendorScopeService livelihoodVendorScopeService,
             LivelihoodTenantUtil livelihoodTenantUtil,
-            AssetRegistryUtil assetRegistryUtil) {
+            AssetRegistryUtil assetRegistryUtil,
+            VendorRegistryUtil vendorRegistryUtil) {
         this.utils = utils;
         this.hrmsUtil = hrmsUtil;
         this.mdmsUtils = mdmsUtils;
@@ -107,6 +111,7 @@ public class EnrichmentService {
         this.livelihoodVendorScopeService = livelihoodVendorScopeService;
         this.livelihoodTenantUtil = livelihoodTenantUtil;
         this.assetRegistryUtil = assetRegistryUtil;
+        this.vendorRegistryUtil = vendorRegistryUtil;
     }
 
 
@@ -525,8 +530,10 @@ public class EnrichmentService {
                 org.egov.common.contract.request.User vendorUser = notificationService.fetchUserByUUID(
                         vendorUuid, incidentRequest.getRequestInfo(), incident.getTenantId());
                 if (vendorUser != null) {
-                    if (StringUtils.isNotBlank(vendorUser.getName())) {
-                        indexView.setMappedVendorName(vendorUser.getName());
+                    String ownerName = resolveOwnerNameForIndex(
+                            incidentRequest.getRequestInfo(), incident.getTenantId(), vendorUuid, vendorUser.getName());
+                    if (StringUtils.isNotBlank(ownerName)) {
+                        indexView.setMappedVendorName(ownerName);
                     }
                     if (StringUtils.isNotBlank(vendorUser.getUserName())) {
                         indexView.setMappedVendorUserName(vendorUser.getUserName());
@@ -543,6 +550,22 @@ public class EnrichmentService {
 
         indexView.setAttachmentUrls(buildAttachmentUrls(incidentRequest));
         indexView.setDocumentUrls(indexView.getAttachmentUrls());
+    }
+
+    /**
+     * Owner name for the Kibana index: the assignee's vendor organisation, like the inbox. Falls back to the
+     * user's own name when they are not in an org (end user after Resolve) or the lookup fails (never throws).
+     */
+    private String resolveOwnerNameForIndex(RequestInfo requestInfo, String tenantId, String userUuid, String userName) {
+        try {
+            String organisationId = vendorRegistryUtil.resolvePrimaryOrganisationIdForUser(requestInfo, tenantId, userUuid);
+            String orgName = organisationId == null ? null
+                    : vendorRegistryUtil.resolveOrganisationName(requestInfo, tenantId, organisationId);
+            return orgName != null ? orgName : userName;
+        } catch (Exception e) {
+            log.warn("Could not resolve organisation for assignee={}; indexing the user name", userUuid, e);
+            return userName;
+        }
     }
 
     /**
