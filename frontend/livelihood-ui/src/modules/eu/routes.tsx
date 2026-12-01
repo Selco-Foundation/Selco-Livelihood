@@ -1,7 +1,7 @@
 import { contextPath, employeeHomePath, translateOr, useAuthStore, useModuleI18n, useTranslate } from "@/shared";
 import type { AnyRoute } from "@tanstack/react-router";
 import { createRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
-import { Building2, MapPinned } from "lucide-react";
+import { Building2, MapPinned, PhoneMissed } from "lucide-react";
 import { EuKpis } from "./components/EuOverview";
 import { EU_ROUTES } from "./constants/routes";
 import { BoundaryListPage } from "./pages/employee/BoundaryListPage";
@@ -9,6 +9,7 @@ import { ActivityDetailPage } from "./pages/employee/ActivityDetailPage";
 import { BulkAddFacilitiesPage } from "./pages/employee/BulkAddFacilitiesPage";
 import { FacilityDetailPage } from "./pages/employee/FacilityDetailPage";
 import { FacilityListPage } from "./pages/employee/FacilityListPage";
+import { UnregisteredUsersPage } from "./pages/employee/UnregisteredUsersPage";
 import { UploadBoundaryPage } from "./pages/employee/UploadBoundaryPage";
 import { EU_ROLES, hasEuAccess } from "./utils/access";
 
@@ -39,6 +40,7 @@ export function createEuRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
   const facilitiesBulkAddPath = `/${basePath}${EU_ROUTES.facilitiesBulkAdd}`;
   const boundariesPath = `/${basePath}${EU_ROUTES.boundaries}`;
   const boundaryUploadPath = `/${basePath}${EU_ROUTES.boundaryUpload}`;
+  const unregisteredUsersPath = `/${basePath}${EU_ROUTES.unregisteredUsers}`;
 
   // Parent route — loads rainmaker-eu translations and gates the whole EU
   // subtree behind EU_ROLES before any EU page renders. Without this, a
@@ -109,6 +111,12 @@ export function createEuRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
     component: UploadBoundaryPage,
   });
 
+  const unregisteredUsersRoute = createRoute({
+    getParentRoute: () => euParentRoute,
+    path: unregisteredUsersPath,
+    component: UnregisteredUsersPage,
+  });
+
   return {
     routes: [
       euParentRoute,
@@ -119,6 +127,7 @@ export function createEuRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
       activityDetailRoute,
       boundariesRoute,
       boundaryUploadRoute,
+      unregisteredUsersRoute,
     ],
     navItems: [
       {
@@ -139,6 +148,14 @@ export function createEuRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
         to: boundariesPath,
         icon: MapPinned,
         matchPrefixes: [boundaryUploadPath],
+        roles: [...EU_ROLES],
+      },
+      {
+        id: "eu-unregistered-users",
+        label: "Unregistered Users",
+        labelKey: "EU_UNREGISTERED_USERS",
+        to: unregisteredUsersPath,
+        icon: PhoneMissed,
         roles: [...EU_ROLES],
       },
     ],
