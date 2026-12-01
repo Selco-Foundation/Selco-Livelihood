@@ -190,7 +190,7 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
   }) {
     if (isar == null || appConfig == null) {
       return MaterialApp.router(
-        title: 'Livelihood',
+        title: 'Setu for Livelihood',
         debugShowCheckedModeBanner: false,
         theme: DigitTheme.instance.mobileTheme,
         scaffoldMessengerKey: AppErrorNotifier.messengerKey,
@@ -239,7 +239,7 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
                   : const Locale('en');
 
           return MaterialApp.router(
-            title: 'Livelihood',
+            title: 'Setu for Livelihood',
             debugShowCheckedModeBanner: false,
             theme: DigitTheme.instance.mobileTheme,
             scaffoldMessengerKey: AppErrorNotifier.messengerKey,

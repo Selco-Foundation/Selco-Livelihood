@@ -28,7 +28,7 @@
         android:required="false" />
 
     <application
-        android:label="Livelihood"
+        android:label="Setu for Livelihood"
         android:name="${applicationName}"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
