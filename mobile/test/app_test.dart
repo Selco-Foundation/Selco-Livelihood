@@ -4564,6 +4564,98 @@ void main() {
     }
   }
 
+  // Leaving a success page (Android Back or its main button) must neither
+  // reveal the finished report's pages underneath nor bring back the New
+  // Reports/Home screens opened before the report: they are rebuilt, so the
+  // list is fetched again.
+  for (final (name, route, buttonKey, expected) in [
+    (
+      'solar submitted',
+      const SubmittedSaveSuccessRoute() as PageRouteInfo,
+      'solar-success-new-reports-button',
+      [
+        HomeRoute.name,
+        InstallationReportHomeRoute.name,
+        NewReportFacilitiesRoute.name
+      ]
+    ),
+    (
+      'machine submitted',
+      MachineReportSuccessRoute(mode: MachineReportSuccessMode.submitted),
+      'machine-success-new-reports-button',
+      [
+        HomeRoute.name,
+        InstallationReportHomeRoute.name,
+        NewReportFacilitiesRoute.name
+      ]
+    ),
+    (
+      'machine draft',
+      MachineReportSuccessRoute(mode: MachineReportSuccessMode.draft),
+      'machine-success-home-button',
+      [HomeRoute.name]
+    ),
+  ]) {
+    for (final systemBack in [true, false]) {
+      testWidgets(
+          '$name success: ${systemBack ? 'Android Back' : 'main button'} '
+          'opens freshly built pages, not the report', (tester) async {
+        setMobileViewport(tester, const Size(390, 844));
+        final router = AppRouter();
+        await tester
+            .pumpWidget(LivelihoodApp(key: UniqueKey(), router: router));
+        await tester.pumpAndSettle();
+        // The stack a field staff has when they open a report.
+        await router.replaceAll(const [
+          AuthenticatedRouteWrapper(children: [
+            HomeRoute(),
+            InstallationReportHomeRoute(),
+            NewReportFacilitiesRoute(),
+          ])
+        ]);
+        await tester.pumpAndSettle();
+        final homeBefore =
+            tester.element(find.byType(HomePage, skipOffstage: false));
+        final listBefore = tester.element(find.byType(NewReportFacilitiesPage));
+
+        final inner =
+            router.innerRouterOf<StackRouter>(AuthenticatedRouteWrapper.name)!;
+        unawaited(inner.push(route));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+
+        if (systemBack) {
+          await tester.binding.handlePopRoute();
+        } else {
+          final button = find.byKey(ValueKey(buttonKey));
+          await tester.ensureVisible(button);
+          await tester.tap(button);
+        }
+        await tester.pumpAndSettle();
+
+        final current =
+            router.innerRouterOf<StackRouter>(AuthenticatedRouteWrapper.name)!;
+        expect(current.stack.map((page) => page.name).toList(), expected);
+        expect(find.byType(SubmittedSaveSuccessPage), findsNothing);
+        expect(find.byType(MachineReportSuccessPage), findsNothing);
+        expect(
+            identical(
+                tester.element(find.byType(HomePage, skipOffstage: false)),
+                homeBefore),
+            isFalse,
+            reason: 'Home must be rebuilt');
+        if (expected.last == NewReportFacilitiesRoute.name) {
+          expect(
+              identical(tester.element(find.byType(NewReportFacilitiesPage)),
+                  listBefore),
+              isFalse,
+              reason: 'New Reports must be rebuilt so it fetches again');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('machine success screens match E4H panel and DIGIT footer', (
     tester,
   ) async {
