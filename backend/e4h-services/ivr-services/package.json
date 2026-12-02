@@ -1,0 +1,26 @@
+{
+  "name": "setu-voice-bot",
+  "version": "1.0.0",
+  "description": "Setu4Livelihood IVR PoC backend (Plivo + Postgres)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "node --test --test-isolation=none test/unregistered-flow.test.js",
+    "generate-audio-manifest": "node scripts/generate-audio-manifest.js",
+    "build-api-docs": "node scripts/build-api-docs-html.js"
+  },
+  "nodemonConfig": {
+    "ignore": ["audio_cache/**"]
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0",
+    "plivo": "^4.79.0"
+  },
+  "devDependencies": {
+    "js-yaml": "^5.5.0",
+    "nodemon": "^3.1.4"
+  }
+}
