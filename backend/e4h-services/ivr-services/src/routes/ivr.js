@@ -8,6 +8,7 @@ const { sendTicketSms } = require('../services/sms');
 const setu = require('../services/setu4livelihood');
 const sarvam = require('../services/sarvam');
 const location = require('../services/location');
+const { contextPath } = require('../contextPath');
 const {
     isValidIndianMobile,
     isUsableRecordingDuration,
@@ -30,8 +31,14 @@ function toLocalPhone(phone) {
     return phone.startsWith('91') && phone.length === 12 ? phone.slice(2) : phone;
 }
 
+// Public origin (scheme + host) that Plivo reaches us on, without the context path.
+function publicOrigin(req) {
+    return (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+}
+
+// Base for URLs we hand to Plivo (callbacks, audio); includes the context path.
 function baseUrl(req) {
-    return process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+    return `${publicOrigin(req)}${contextPath}`;
 }
 
 function verifyPlivoSignature(req, res, next) {
@@ -43,7 +50,8 @@ function verifyPlivoSignature(req, res, next) {
         return res.sendStatus(403);
     }
 
-    const url = `${baseUrl(req)}${req.originalUrl}`;
+    // originalUrl already contains the context path, so use the bare origin here.
+    const url = `${publicOrigin(req)}${req.originalUrl}`;
     const isValid = plivo.validateV3Signature(
         'POST',
         url,
