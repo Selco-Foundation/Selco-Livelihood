@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const xml = require('../plivoXml');
-const { isMeaningfulTranscript } = require('../validation');
+const { isMeaningfulTranscript, safeLogMessage } = require('../validation');
 
 const CACHE_DIR = path.join(__dirname, '..', '..', 'audio_cache');
 fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -105,7 +105,7 @@ async function assessConcern(transcript) {
         const result = await response.json();
         return JSON.parse(result.choices?.[0]?.message?.content || '');
     } catch (err) {
-        console.error('Sarvam concern check skipped:', err.message);
+        console.error('Sarvam concern check skipped:', safeLogMessage(err));
         return null;
     }
 }
@@ -188,7 +188,7 @@ async function translate(text, language) {
         fs.writeFileSync(TRANSLATION_CACHE_PATH, JSON.stringify(translationCache));
         return translated;
     } catch (err) {
-        console.error('Sarvam translation error:', err.message);
+        console.error('Sarvam translation error:', safeLogMessage(err));
         throw err;
     }
 }
@@ -203,7 +203,7 @@ async function speakXml(text, language, baseUrl) {
         const filename = await synthesize(text, language);
         return xml.play(`${baseUrl}/audio-cache/${filename}`);
     } catch (err) {
-        console.error('Sarvam TTS synthesis failed, falling back to Plivo Speak:', err.message);
+        console.error('Sarvam TTS synthesis failed, falling back to Plivo Speak:', safeLogMessage(err));
         return xml.speak(text, language);
     }
 }

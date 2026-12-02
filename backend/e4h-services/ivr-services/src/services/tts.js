@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const xml = require('../plivoXml');
+const { safeLogMessage } = require('../validation');
 
 const CACHE_DIR = path.join(__dirname, '..', '..', 'audio_cache');
 fs.mkdirSync(CACHE_DIR, { recursive: true });
@@ -48,7 +49,7 @@ async function speakXml(text, language, baseUrl) {
         const filename = await synthesize(text, language);
         return xml.play(`${baseUrl}/audio-cache/${filename}`);
     } catch (err) {
-        console.error('TTS synthesis failed, falling back to Plivo Speak:', err.message);
+        console.error('TTS synthesis failed, falling back to Plivo Speak:', safeLogMessage(err));
         return xml.speak(text, language);
     }
 }

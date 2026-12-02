@@ -8,7 +8,12 @@ const { sendTicketSms } = require('../services/sms');
 const setu = require('../services/setu4livelihood');
 const sarvam = require('../services/sarvam');
 const location = require('../services/location');
-const { isValidIndianMobile, isUsableRecordingDuration } = require('../validation');
+const {
+    isValidIndianMobile,
+    isUsableRecordingDuration,
+    isAllowedPlivoRecordingUrl,
+    safeLogMessage,
+} = require('../validation');
 
 const router = express.Router();
 
@@ -49,7 +54,7 @@ function verifyPlivoSignature(req, res, next) {
     );
 
     if (!isValid) {
-        console.error('Rejected request: invalid Plivo signature for', url);
+        console.error('Rejected request: invalid Plivo signature');
         return res.sendStatus(403);
     }
 
@@ -235,10 +240,17 @@ async function retryRegisteredNumber({ req, res, callId, language, retry, reason
 }
 
 async function fetchRecording(recordingUrl) {
-    let response = await fetch(recordingUrl);
+    if (!isAllowedPlivoRecordingUrl(recordingUrl)) {
+        throw new Error('Recording download URL is not an allowed Plivo media URL');
+    }
+    const requestOptions = { redirect: 'error' };
+    let response = await fetch(recordingUrl, requestOptions);
     if (response.status === 401) {
         const credentials = Buffer.from(`${process.env.PLIVO_AUTH_ID}:${process.env.PLIVO_AUTH_TOKEN}`).toString('base64');
-        response = await fetch(recordingUrl, { headers: { Authorization: `Basic ${credentials}` } });
+        response = await fetch(recordingUrl, {
+            ...requestOptions,
+            headers: { Authorization: `Basic ${credentials}` },
+        });
     }
     if (!response.ok) throw new Error(`Recording download failed (${response.status})`);
     return Buffer.from(await response.arrayBuffer());
@@ -310,7 +322,7 @@ async function processRecording(callId, recordingUrl, recordingId, language) {
         console.log('Unregistered request processed', { callId });
         return { ok: true, noInput: false };
     } catch (err) {
-        console.error('Unregistered request processing failed', { callId, error: err.message });
+        console.error('Unregistered request processing failed', { callId, error: safeLogMessage(err) });
         const noInput = err.message === 'Sarvam STT returned no transcript'
             || err.message === 'Sarvam STT returned no meaningful transcript';
         const retryable = noInput;
@@ -321,7 +333,7 @@ async function processRecording(callId, recordingUrl, recordingId, language) {
                 failureReason: err.message,
             }).catch((updateErr) => console.error('Unregistered failure update failed', {
                 callId,
-                error: updateErr.message,
+                error: safeLogMessage(updateErr),
             }));
         }
         if (!retryable) {
@@ -373,7 +385,7 @@ async function retryRecordingOrEnd({
             failureReason,
         }).catch((err) => console.error('Unregistered failure update failed', {
             callId,
-            error: err.message,
+            error: safeLogMessage(err),
         }));
     }
     await pool.query(
@@ -551,7 +563,7 @@ router.post('/unregistered/existing', async (req, res) => {
             onGiveUp: () => markSession(callId, { status: 'ABANDONED', ended_at: new Date() }),
         });
     } catch (err) {
-        console.error('Existing unregistered request error', { callId, error: err.message });
+        console.error('Existing unregistered request error', { callId, error: safeLogMessage(err) });
         await markSession(callId, { status: 'FAILED', ended_at: new Date() });
         const speakEl = await speech.phraseXml(prompts.genericErrorPieces(language), language, baseUrl(req));
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
@@ -602,7 +614,7 @@ router.post('/unregistered/selco', async (req, res) => {
             onGiveUp: () => markSession(callId, { status: 'ABANDONED', ended_at: new Date() }),
         });
     } catch (err) {
-        console.error('SELCO selection error', { callId, error: err.message });
+        console.error('SELCO selection error', { callId, error: safeLogMessage(err) });
         await markSession(callId, { status: 'FAILED', ended_at: new Date() });
         const speakEl = await speech.phraseXml(prompts.genericErrorPieces(language), language, baseUrl(req));
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
@@ -672,7 +684,7 @@ router.post('/unregistered/registered-number', async (req, res) => {
             enteredPhoneNumber,
         });
     } catch (err) {
-        console.error('Registered number check error', { callId, error: err.message });
+        console.error('Registered number check error', { callId, error: safeLogMessage(err) });
         await markSession(callId, { status: 'FAILED', ended_at: new Date() });
         const speakEl = await speech.phraseXml(prompts.genericErrorPieces(language), language, baseUrl(req));
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
@@ -698,7 +710,7 @@ router.post('/unregistered/pincode', async (req, res) => {
             try {
                 foundLocation = await location.findByPincode(pincode);
             } catch (err) {
-                console.log('PIN not found', { callId, retry, error: err.message });
+                console.log('PIN not found', { callId, retry, error: safeLogMessage(err) });
             }
         }
 
@@ -747,7 +759,7 @@ router.post('/unregistered/pincode', async (req, res) => {
             locationXml + concernXml + xml.record({ actionUrl })
         ));
     } catch (err) {
-        console.error('Unregistered PIN error', { callId, error: err.message });
+        console.error('Unregistered PIN error', { callId, error: safeLogMessage(err) });
         await markSession(callId, { status: 'FAILED', ended_at: new Date() });
         const speakEl = await speech.phraseXml(prompts.genericErrorPieces(language), language, baseUrl(req));
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
@@ -816,7 +828,7 @@ router.post('/unregistered/recording', async (req, res) => {
         );
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
     } catch (err) {
-        console.error('Recording callback error', { callId, error: err.message });
+        console.error('Recording callback error', { callId, error: safeLogMessage(err) });
         await markSession(callId, { status: 'FAILED', ended_at: new Date() });
         const speakEl = await speech.phraseXml(prompts.genericErrorPieces(language), language, baseUrl(req));
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));

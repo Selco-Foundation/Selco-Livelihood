@@ -3,7 +3,13 @@ const assert = require('node:assert/strict');
 const xml = require('../src/plivoXml');
 const sarvam = require('../src/services/sarvam');
 const { locationFromPostalResponse } = require('../src/services/location');
-const { isValidIndianMobile, isUsableRecordingDuration, isMeaningfulTranscript } = require('../src/validation');
+const {
+    isValidIndianMobile,
+    isUsableRecordingDuration,
+    isMeaningfulTranscript,
+    isAllowedPlivoRecordingUrl,
+    safeLogMessage,
+} = require('../src/validation');
 const {
     assetSelectionPieces,
     existingUnregisteredPieces,
@@ -52,6 +58,20 @@ test('rejects recordings shorter than one second', () => {
     assert.equal(isUsableRecordingDuration(1), true);
     assert.equal(isUsableRecordingDuration(0), false);
     assert.equal(isUsableRecordingDuration(Number.NaN), false);
+});
+
+test('allows only HTTPS Plivo media recording URLs', () => {
+    assert.equal(
+        isAllowedPlivoRecordingUrl('https://aps1.media.plivo.com/v1/Account/MA123/Recording/abc.mp3'),
+        true
+    );
+    assert.equal(isAllowedPlivoRecordingUrl('http://aps1.media.plivo.com/v1/Account/MA123/Recording/abc.mp3'), false);
+    assert.equal(isAllowedPlivoRecordingUrl('https://127.0.0.1/v1/Account/MA123/Recording/abc.mp3'), false);
+    assert.equal(isAllowedPlivoRecordingUrl('https://media.plivo.com.evil.example/v1/Account/MA123/Recording/abc.mp3'), false);
+});
+
+test('removes line breaks from external log messages', () => {
+    assert.equal(safeLogMessage(new Error('first\r\nforged')), 'first forged');
 });
 
 test('rejects silence hallucinations as meaningless transcripts', () => {
