@@ -143,6 +143,12 @@ public class ActivityConfiguration {
     @Value("${egov.iccreport.pulverizer.key}")
     private String iccreportPulverizer;
 
+    @Value("${egov.iccreport.pulverizer3hpbatteryless.key}")
+    private String iccreportPulverizer3hpBatteryless;
+
+    @Value("${egov.iccreport.pulverizer75hpbatteryless.key}")
+    private String iccreportPulverizer75hpBatteryless;
+
     @Value("${egov.iccreport.refrigerator.key}")
     private String iccreportRefrigerator;
 
