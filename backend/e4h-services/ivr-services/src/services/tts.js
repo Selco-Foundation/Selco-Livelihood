@@ -9,7 +9,7 @@ fs.mkdirSync(CACHE_DIR, { recursive: true });
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2';
 
 function cacheFilename(text, language) {
-    const hash = crypto.createHash('sha1').update(`${language}:${text}`).digest('hex');
+    const hash = crypto.createHash('sha256').update(`${language}:${text}`).digest('hex');
     return `${hash}.mp3`;
 }
 

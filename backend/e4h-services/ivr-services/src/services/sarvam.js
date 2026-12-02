@@ -111,7 +111,7 @@ async function assessConcern(transcript) {
 }
 
 function cacheFilename(text, language) {
-    const hash = crypto.createHash('sha1').update(`sarvam:${SPEAKER}:${PACE}:${language}:${text}`).digest('hex');
+    const hash = crypto.createHash('sha256').update(`sarvam:${SPEAKER}:${PACE}:${language}:${text}`).digest('hex');
     return `${hash}.mp3`;
 }
 
