@@ -29,6 +29,8 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.egov.inbox.util.InboxConstants.*;
@@ -68,6 +70,7 @@ public class InboxServiceV2 {
     private VendorMappedAssetResolver vendorMappedAssetResolver;
 
 
+
     /**
      *
      * @param inboxRequest
@@ -102,6 +105,8 @@ public class InboxServiceV2 {
             applyVendorMappedAssetScope(inboxRequest);
         }
 
+        applyAssetTypeScope(inboxRequest);
+
         // Gestion du tenantId pour les vendors
         Object tenantIdFromRequest = inboxRequest.getInbox().getModuleSearchCriteria().get("tenantId");
         if (isVendor && tenantIdFromRequest instanceof String) {
@@ -111,6 +116,8 @@ public class InboxServiceV2 {
                 log.debug("🔄 Overridden tenantId from request with vendor tenantIds={}", tenantIds);
             }
         }
+
+        applyActionableStatusScope(inboxRequest);
 
         // Récupération de la configuration
         InboxQueryConfiguration inboxQueryConfiguration = mdmsUtil.getConfigFromMDMS(
@@ -130,6 +137,11 @@ public class InboxServiceV2 {
         // Enrichissement des items
         enrichProcessInstanceInInboxItems(items);
         log.debug("✨ Enriched inbox items with process instance details");
+
+        // Livelihood: "Current Owner" shows the assignee's vendor organisation, not the individual user.
+        if (StringUtils.equalsIgnoreCase(inboxRequest.getInbox().getTenantId(), config.getLivelihoodTenantId())) {
+            enrichAssigneeOrgNames(inboxRequest, items);
+        }
 
         // Compteurs
         Integer totalCount = getTotalApplicationCount(inboxRequest, inboxQueryConfiguration.getIndex());
@@ -280,6 +292,66 @@ public class InboxServiceV2 {
         });
     }
 
+    /** Upper bound on the time spent looking up assignee organisations for one inbox page. */
+    private static final long ASSIGNEE_ORG_LOOKUP_BUDGET_MS = 3000;
+
+    /**
+     * Adds businessObject.assigneeOrgName (the assignee's vendor organisation), looked up once per assignee.
+     * Rows whose lookup failed, or was skipped because the time budget is spent, get assigneeOrgUnavailable=true.
+     */
+    private void enrichAssigneeOrgNames(InboxRequest inboxRequest, List<Inbox> items) {
+        long deadline = System.currentTimeMillis() + ASSIGNEE_ORG_LOOKUP_BUDGET_MS;
+        Map<String, String> orgNameByUser = new HashMap<>();
+        for (Inbox item : items) {
+            String assigneeUuid = firstAssigneeUuid(item);
+            if (assigneeUuid == null) {
+                continue;
+            }
+            if (!orgNameByUser.containsKey(assigneeUuid)) {
+                orgNameByUser.put(assigneeUuid,
+                        lookupAssigneeOrgName(inboxRequest, assigneeUuid, deadline - System.currentTimeMillis()));
+            }
+            String orgName = orgNameByUser.get(assigneeUuid);
+            if (orgName == null) {
+                item.getBusinessObject().put("assigneeOrgUnavailable", true);
+            } else if (!orgName.isEmpty()) {
+                item.getBusinessObject().put("assigneeOrgName", orgName);
+            }
+        }
+    }
+
+    /**
+     * Org name of the assignee, "" when the assignee is not an org member, or null when the lookup failed or did
+     * not finish within remainingMs. Waits only for the rest of the budget, so a hung vendor-registry call cannot
+     * block the inbox.
+     */
+    private String lookupAssigneeOrgName(InboxRequest inboxRequest, String assigneeUuid, long remainingMs) {
+        if (remainingMs <= 0) {
+            return null;
+        }
+        try {
+            return StringUtils.defaultString(CompletableFuture.supplyAsync(() ->
+                    vendorMappedAssetResolver.resolveOrganisationName(inboxRequest.getRequestInfo(),
+                            inboxRequest.getInbox().getTenantId(), assigneeUuid))
+                    .get(remainingMs, TimeUnit.MILLISECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.warn("Could not resolve vendor organisation for assignee={}", assigneeUuid, e);
+        }
+        return null;
+    }
+
+    private String firstAssigneeUuid(Inbox item) {
+        ProcessInstance processInstance = item.getProcessInstance();
+        if (item.getBusinessObject() == null || processInstance == null
+                || CollectionUtils.isEmpty(processInstance.getAssignes())
+                || processInstance.getAssignes().get(0) == null) {
+            return null;
+        }
+        return StringUtils.trimToNull(processInstance.getAssignes().get(0).getUuid());
+    }
+
     private ProcessInstance trimRolesFromProcessInstance(ProcessInstance processInstance) {
         if(processInstance.getAssigner()!=null)
             processInstance.getAssigner().setRoles(new ArrayList<>());
@@ -353,6 +425,55 @@ public class InboxServiceV2 {
         return inboxItemsList;
     }
 
+
+    /**
+     * Narrows the inbox to the statuses the caller's roles can actually act on, when the client asked
+     * for the tickets waiting on them.
+     * <p>
+     * A Program POC ticket carries no assignee - im-services pools that state so that any holder of
+     * the role can pick the ticket up - so "assigned to me" cannot mean "assigned to my uuid". It means
+     * the ticket sits in a state one of my roles can act on. The roles on each state's actions are, by
+     * definition, the roles that state is waiting on, which is what
+     * {@link #enrichActionableStatusesFromRole} reads off the business service.
+     * <p>
+     * Without the flag the inbox is the "all tickets" view: jurisdiction alone decides what comes back,
+     * in whatever states the client asked for.
+     * <p>
+     * Every count on the response (total, status map, nearing SLA) rebuilds its query from the same
+     * request, so narrowing it here covers them as well as the items.
+     * <p>
+     * Fails closed: when the statuses cannot be resolved, or none of them is actionable (including a
+     * status filter the caller's roles cannot act on), the inbox loads empty rather than falling back
+     * to every ticket in the jurisdiction.
+     */
+    private void applyActionableStatusScope(InboxRequest inboxRequest) {
+        if (!Boolean.TRUE.equals(inboxRequest.getInbox().getAssignedToMe())) {
+            log.debug("🗂️ assignedToMe not set, leaving the inbox scoped by jurisdiction alone");
+            return;
+        }
+        ProcessInstanceSearchCriteria processCriteria = inboxRequest.getInbox().getProcessSearchCriteria();
+        try {
+            List<BusinessService> businessServices = workflowService.getBusinessServices(inboxRequest);
+            if (CollectionUtils.isEmpty(businessServices)) {
+                log.warn("⚠️ No business services returned, assignedToMe inbox scoped to no statuses");
+                processCriteria.setStatus(new ArrayList<>(Collections.singletonList(NO_ACTIONABLE_STATUS_SENTINEL)));
+                return;
+            }
+            enrichActionableStatusesFromRole(inboxRequest, businessServices);
+        } catch (Exception e) {
+            log.error("❌ Failed to scope the inbox to the caller's actionable statuses, "
+                    + "assignedToMe inbox scoped to no statuses", e);
+            processCriteria.setStatus(new ArrayList<>(Collections.singletonList(NO_ACTIONABLE_STATUS_SENTINEL)));
+            return;
+        }
+        // The query builder drops null statuses (the start state has none) and reads an empty list as
+        // "no status filter", which would return every ticket in the jurisdiction.
+        List<String> statuses = processCriteria.getStatus();
+        if (statuses == null || statuses.stream().allMatch(Objects::isNull)) {
+            log.info("🗂️ No actionable statuses for the caller, assignedToMe inbox scoped to no statuses");
+            processCriteria.setStatus(new ArrayList<>(Collections.singletonList(NO_ACTIONABLE_STATUS_SENTINEL)));
+        }
+    }
 
     private void enrichActionableStatusesFromRole(InboxRequest inboxRequest, List<BusinessService> businessServices) {
         ProcessInstanceSearchCriteria processCriteria = inboxRequest.getInbox().getProcessSearchCriteria();
@@ -827,6 +948,49 @@ public class InboxServiceV2 {
             moduleSearchCriteria.put(ASSET_ID_PARAM, mappedAssetIds);
             log.info("Vendor inbox scoped to {} mapped asset(s)", mappedAssetIds.size());
         }
+    }
+
+    /**
+     * Filters by asset type via the incident's indexed assetId, resolving the matching assets from
+     * asset-registry (the source of truth for the type). Gated to Livelihood — E4H shares this inbox.
+     */
+    private void applyAssetTypeScope(InboxRequest inboxRequest) {
+        HashMap<String, Object> moduleSearchCriteria = inboxRequest.getInbox().getModuleSearchCriteria();
+        if (!StringUtils.equalsIgnoreCase(inboxRequest.getInbox().getTenantId(), config.getLivelihoodTenantId())
+                || CollectionUtils.isEmpty(moduleSearchCriteria)
+                || !moduleSearchCriteria.containsKey(ASSET_TYPE_PARAM)) {
+            return;
+        }
+
+        List<String> assetTypes = asStringList(moduleSearchCriteria.remove(ASSET_TYPE_PARAM));
+        if (CollectionUtils.isEmpty(assetTypes)) {
+            return;
+        }
+
+        List<String> assetIds = vendorMappedAssetResolver.resolveAssetIdsByTypes(
+                inboxRequest.getRequestInfo(), inboxRequest.getInbox().getTenantId(), assetTypes);
+
+        // A vendor's mapped-asset scope is already narrower, so intersect rather than replace it.
+        List<String> vendorScopedAssetIds = asStringList(moduleSearchCriteria.get(ASSET_ID_PARAM));
+        if (!CollectionUtils.isEmpty(vendorScopedAssetIds)) {
+            assetIds = new ArrayList<>(assetIds);
+            assetIds.retainAll(new HashSet<>(vendorScopedAssetIds));
+        }
+
+        moduleSearchCriteria.put(ASSET_ID_PARAM, CollectionUtils.isEmpty(assetIds)
+                ? Collections.singletonList(NO_MAPPED_ASSETS_SENTINEL)
+                : assetIds);
+        log.info("Inbox scoped to {} asset(s) for assetTypes={}", assetIds.size(), assetTypes);
+    }
+
+    private List<String> asStringList(Object value) {
+        if (value instanceof Collection) {
+            return ((Collection<?>) value).stream()
+                    .filter(Objects::nonNull)
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+        }
+        return value == null ? Collections.emptyList() : Collections.singletonList(value.toString());
     }
 
     /**

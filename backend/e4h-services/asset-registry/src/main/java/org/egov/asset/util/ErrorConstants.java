@@ -18,6 +18,16 @@ public class ErrorConstants {
     public static final String FACILITY_SEARCH_REQUIRED_PARAMS_CODE = "ERR_FACILITY_SEARCH_PARAMS";
     public static final String FACILITY_SEARCH_REQUIRED_PARAMS_MSG = "TenantId and facility is mandatory for facility search.";
 
+    public static final String VENDOR_SERVICE_ERROR_CODE = "ERR_VENDOR_SERVICE";
+    public static final String VENDOR_SERVICE_ERROR_MSG = "Error while fetching the data from vendor registry.";
+
+    public static final String VENDOR_ORG_NOT_FOUND_CODE = "ERR_VENDOR_ORG_NOT_FOUND";
+    public static final String VENDOR_ORG_NOT_VENDOR_CODE = "ERR_NOT_VENDOR_ORG";
+    public static final String VENDOR_ORG_NOT_ACTIVE_CODE = "ERR_VENDOR_ORG_NOT_ACTIVE";
+    public static final String VENDOR_USER_NOT_IN_ORG_CODE = "ERR_VENDOR_USER_NOT_IN_ORG";
+
+    public static final String ASSET_VENDOR_UPDATE_INVALID_CODE = "ERR_ASSET_VENDOR_UPDATE_INVALID";
+
     public static final String KAFKA_PUSH_ERROR_CODE = "ERR_KAFKA_PUSH";
     public static final String KAFKA_PUSH_ERROR_MSG = "Failed to push asset creation event";
 
@@ -173,15 +183,6 @@ public class ErrorConstants {
     public static final String ASSET_NOT_FOUND_CODE = "ERR_ASSET_NOT_FOUND";
     public static final String ASSET_NOT_FOUND_MSG = "Provided asset does not exist or invalid";
 
-    public static final String ASSET_ITEM_CODE_REQUIRED_CODE = "ERR_ASSET_ITEM_CODE_REQUIRED";
-    public static final String ASSET_ITEM_CODE_REQUIRED_MSG = "itemCode is required for Livelihood assets";
-
-    public static final String ASSET_ITEM_CODE_MDMS_DATA_CODE = "ERR_ASSET_ITEM_CODE_MDMS_DATA";
-    public static final String ASSET_ITEM_CODE_MDMS_DATA_MSG = "MDMS data for Livelihood item codes does not exist or is invalid";
-
-    public static final String ASSET_ITEM_CODE_VALIDATION_CODE = "ERR_ASSET_ITEM_CODE_VALIDATION";
-    public static final String ASSET_ITEM_CODE_VALIDATION_MSG = "Provided itemCode does not match an active Livelihood ItemCode in MDMS";
-
     public static final String FACILITY_BOUNDARY_NOT_FOUND_CODE = "ERR_FACILITY_BOUNDARY_NOT_FOUND";
     public static final String FACILITY_BOUNDARY_NOT_FOUND_MSG = "Facility boundary code is required before creating a Livelihood asset";
 
@@ -205,6 +206,9 @@ public class ErrorConstants {
     public static final String MOBILE_NOT_REGISTERED_MSG =
             "No phone number is registered for the end user. Contact support.";
 
+    public static final String VENDOR_JURISDICTION_UPDATE_ERROR_CODE = "VENDOR_JURISDICTION_UPDATE_ERROR";
+    public static final String VENDOR_JURISDICTION_UPDATE_ERROR_MSG =
+            "Failed to add the asset's state jurisdiction to the vendor user in HRMS";
     public static final String HRMS_COMPLAINANT_ERROR_CODE = "HRMS_COMPLAINANT_ERROR";
     public static final String HRMS_COMPLAINANT_ERROR_MSG =
             "Failed to resolve facility manager from HRMS";

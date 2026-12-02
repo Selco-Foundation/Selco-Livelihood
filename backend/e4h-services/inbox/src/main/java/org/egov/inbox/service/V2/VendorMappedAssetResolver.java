@@ -44,6 +44,23 @@ public class VendorMappedAssetResolver {
         return new ArrayList<>(assetIds);
     }
 
+    /**
+     * Name of the vendor organisation the user belongs to, or null when the user is not an org
+     * member. Throws when vendor-registry fails, so the caller can tell a failure from "no org".
+     */
+    public String resolveOrganisationName(RequestInfo requestInfo, String tenantId, String userUuid) {
+        if (requestInfo == null || StringUtils.isBlank(tenantId) || StringUtils.isBlank(userUuid)
+                || StringUtils.isBlank(config.getVendorHost())) {
+            return null;
+        }
+        List<String> organisationIds = findOrganisationIdsByUserUuid(requestInfo, tenantId, userUuid.trim());
+        if (organisationIds.isEmpty()) {
+            return null;
+        }
+        Object name = findOrganisationById(requestInfo, tenantId, organisationIds.get(0)).get("name");
+        return name != null ? StringUtils.trimToNull(name.toString()) : null;
+    }
+
     private Set<String> resolveVendorOrgKeys(RequestInfo requestInfo, String tenantId, String userUuid) {
         Set<String> keys = new LinkedHashSet<>();
         keys.add(userUuid);
@@ -100,6 +117,11 @@ public class VendorMappedAssetResolver {
     }
 
     private String findOrganisationCodeById(RequestInfo requestInfo, String tenantId, String organisationId) {
+        Object code = findOrganisationById(requestInfo, tenantId, organisationId).get("code");
+        return code != null ? code.toString() : null;
+    }
+
+    private Map<String, Object> findOrganisationById(RequestInfo requestInfo, String tenantId, String organisationId) {
         String uri = config.getVendorHost() + config.getVendorOrganisationSearchPath();
 
         Map<String, Object> searchCriteria = new HashMap<>();
@@ -118,10 +140,23 @@ public class VendorMappedAssetResolver {
         Map<String, Object> response = castToMap(serviceRequestRepository.fetchResult(new StringBuilder(uri), body));
         List<Map<String, Object>> organisations = castToListOfMaps(response.get("organisations"));
         if (CollectionUtils.isEmpty(organisations)) {
-            return null;
+            return Collections.emptyMap();
         }
-        Object code = organisations.get(0).get("code");
-        return code != null ? code.toString() : null;
+        return organisations.get(0);
+    }
+
+    /**
+     * Asset ids for the given asset types. Lets the inbox filter tickets by asset type using the
+     * incident's indexed assetId, with asset-registry staying the source of truth for the type.
+     */
+    public List<String> resolveAssetIdsByTypes(RequestInfo requestInfo, String tenantId, List<String> assetTypes) {
+        if (requestInfo == null || StringUtils.isBlank(tenantId) || CollectionUtils.isEmpty(assetTypes)) {
+            return Collections.emptyList();
+        }
+        Map<String, Object> criteria = new HashMap<>();
+        criteria.put("tenantId", tenantId);
+        criteria.put("assetType", assetTypes);
+        return new ArrayList<>(collectAssetIds(requestInfo, criteria));
     }
 
     private Set<String> searchAssetIdsByVendorKeys(RequestInfo requestInfo, String tenantId, Set<String> vendorKeys) {
@@ -134,38 +169,43 @@ public class VendorMappedAssetResolver {
             if (StringUtils.isBlank(vendorKey)) {
                 continue;
             }
-            int offset = 0;
-            while (true) {
-                List<Map<String, Object>> page = searchAssetsPage(requestInfo, tenantId, vendorKey.trim(), offset);
-                if (CollectionUtils.isEmpty(page)) {
-                    break;
-                }
-                for (Map<String, Object> asset : page) {
-                    Object assetId = asset.get("assetId");
-                    if (assetId != null && StringUtils.isNotBlank(assetId.toString())) {
-                        assetIds.add(assetId.toString().trim());
-                    }
-                }
-                if (page.size() < ASSET_PAGE_SIZE) {
-                    break;
-                }
-                offset += ASSET_PAGE_SIZE;
+            Map<String, Object> criteria = new HashMap<>();
+            criteria.put("tenantId", tenantId);
+            criteria.put("vendorId", vendorKey.trim());
+            assetIds.addAll(collectAssetIds(requestInfo, criteria));
+        }
+        return assetIds;
+    }
+
+    private Set<String> collectAssetIds(RequestInfo requestInfo, Map<String, Object> criteria) {
+        Set<String> assetIds = new LinkedHashSet<>();
+        int offset = 0;
+        while (true) {
+            List<Map<String, Object>> page = searchAssetsPage(requestInfo, criteria, offset);
+            if (CollectionUtils.isEmpty(page)) {
+                break;
             }
+            for (Map<String, Object> asset : page) {
+                Object assetId = asset.get("assetId");
+                if (assetId != null && StringUtils.isNotBlank(assetId.toString())) {
+                    assetIds.add(assetId.toString().trim());
+                }
+            }
+            if (page.size() < ASSET_PAGE_SIZE) {
+                break;
+            }
+            offset += ASSET_PAGE_SIZE;
         }
         return assetIds;
     }
 
     private List<Map<String, Object>> searchAssetsPage(
-            RequestInfo requestInfo, String tenantId, String vendorId, int offset) {
+            RequestInfo requestInfo, Map<String, Object> criteria, int offset) {
         String uri = UriComponentsBuilder
                 .fromUriString(config.getAssetHost() + config.getAssetSearchPath())
                 .queryParam("limit", ASSET_PAGE_SIZE)
                 .queryParam("offset", offset)
                 .toUriString();
-
-        Map<String, Object> criteria = new HashMap<>();
-        criteria.put("tenantId", tenantId);
-        criteria.put("vendorId", vendorId);
 
         Map<String, Object> body = new HashMap<>();
         body.put("RequestInfo", requestInfo);
@@ -178,9 +218,9 @@ public class VendorMappedAssetResolver {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Failed to search assets for vendorId={} uri={}", vendorId, uri, e);
+            log.error("Failed to search assets for criteria={} uri={}", criteria, uri, e);
             throw new CustomException("ASSET_REGISTRY_ERROR",
-                    "Failed to search assets for vendor scope: " + e.getMessage());
+                    "Failed to search assets: " + e.getMessage());
         }
     }
 

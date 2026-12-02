@@ -21,12 +21,17 @@ export interface Incident {
   district?: string;
   block?: string;
   boundaryCode?: string;
+  /** The end user site and the (top-level) asset the ticket was raised on. */
+  facilityId?: string;
+  assetId?: string;
   comments?: string;
   phcSubType?: string;
   filedDate?: number;
   auditDetails?: IncidentAuditDetails;
   additionalDetail?: IncidentAdditionalDetail;
-  reporter?: { uuid?: string; tenantId?: string; name?: string };
+  reporter?: { uuid?: string; tenantId?: string; name?: string; mobileNumber?: string };
+  entryChannel?: string;
+  createdOnBehalf?: boolean;
 }
 
 export interface IncidentWorkflow {
@@ -138,33 +143,6 @@ export interface WorkflowDetailsData {
 
 export interface WorkflowProcessSearchResponse {
   ProcessInstances?: WorkflowProcessInstance[];
-}
-
-export interface WorkflowBusinessServiceState {
-  uuid?: string;
-  state?: string;
-  applicationStatus?: string;
-  isStateUpdatable?: boolean;
-  actions?: Array<{
-    action?: string;
-    roles?: string[];
-    nextState?: string;
-  }>;
-}
-
-export interface WorkflowBusinessServiceResponse {
-  BusinessServices?: Array<{
-    states?: WorkflowBusinessServiceState[];
-  }>;
-}
-
-export interface FileStoreUrlEntry {
-  id?: string;
-  url?: string;
-}
-
-export interface FileStoreUrlResponse {
-  fileStoreIds?: FileStoreUrlEntry[];
 }
 
 export interface MdmsReasonOption {

@@ -10,9 +10,7 @@ interface EndUserAssetsListProps {
 }
 
 function assetSubtitle(asset: EndUserAsset) {
-  const category = asset.modelNumber ?? asset.assetTypeId;
-  const serial = asset.serialNumber ? `#${asset.serialNumber}` : undefined;
-  return [category, serial].filter(Boolean).join(" • ");
+  return asset.modelNumber ?? asset.assetTypeId ?? "";
 }
 
 function AssetThumbnail({ asset, name }: { asset: EndUserAsset; name: string }) {
@@ -38,7 +36,7 @@ function AssetThumbnail({ asset, name }: { asset: EndUserAsset; name: string }) 
 
 function AssetBlock({ asset }: { asset: EndUserAsset }) {
   const { t } = useTranslate();
-  const name = translateOr(t, `ASSETTYPE_${asset.assetTypeId}`, asset.name);
+  const name = translateOr(t, `BOUNDARY_${asset.boundaryCode}`, asset.name);
   const subtitle = assetSubtitle(asset);
 
   return (

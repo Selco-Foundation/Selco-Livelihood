@@ -248,6 +248,12 @@ public class IMConfiguration {
     @Value("${im.delete.rms.inactive.topic}")
     private String deleteRmsInactiveIncident;
 
+    @Value("${im.save.ivr.unregistered.topic}")
+    private String saveIvrUnregisteredRequestTopic;
+
+    @Value("${im.update.ivr.unregistered.topic}")
+    private String updateIvrUnregisteredRequestTopic;
+
 
     // central-instance configs
 
@@ -335,6 +341,12 @@ public class IMConfiguration {
 
     @Value("${egov.asset.search.path}")
     private String assetRegistrySearchPath;
+
+    @Value("${egov.asset.update.path:/asset-registry/v1/asset/_update}")
+    private String assetRegistryUpdatePath;
+
+    @Value("${egov.asset.vendor.update.path:/asset-registry/v1/asset/vendor/_update}")
+    private String assetRegistryVendorUpdatePath;
 
     @Value("${egov.vendor.host:}")
     private String vendorHost;

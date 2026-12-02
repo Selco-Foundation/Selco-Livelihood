@@ -156,3 +156,70 @@ serviceMaps:
           basePath: $.incident
           jsonMaps:
             - jsonPath: $.incident.id
+
+    - version: 1
+      description: Persists an IVR call from an unregistered number
+      fromTopic: save-im-ivr-unregistered-request
+      isTransaction: true
+      queryMaps:
+        - query: >-
+            INSERT INTO eg_im_ivr_unregistered_request (id, tenant_id, call_id, phone_number, entered_phone_number,
+            knows_selco, language, pincode, state, district, postal_response, recording_filestore_id,
+            transcript_original, transcript_english, status, failure_reason,
+            createdby, createdtime, lastmodifiedby, lastmodifiedtime)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+          basePath: $.UnregisteredRequest
+          jsonMaps:
+            - jsonPath: $.UnregisteredRequest.id
+            - jsonPath: $.UnregisteredRequest.tenantId
+            - jsonPath: $.UnregisteredRequest.callId
+            - jsonPath: $.UnregisteredRequest.phoneNumber
+            - jsonPath: $.UnregisteredRequest.enteredPhoneNumber
+            - jsonPath: $.UnregisteredRequest.knowsSelco
+            - jsonPath: $.UnregisteredRequest.language
+            - jsonPath: $.UnregisteredRequest.pincode
+            - jsonPath: $.UnregisteredRequest.state
+            - jsonPath: $.UnregisteredRequest.district
+            - jsonPath: $.UnregisteredRequest.postalResponse
+              type: JSON
+              dbType: JSONB
+            - jsonPath: $.UnregisteredRequest.recordingFileStoreId
+            - jsonPath: $.UnregisteredRequest.transcriptOriginal
+            - jsonPath: $.UnregisteredRequest.transcriptEnglish
+            - jsonPath: $.UnregisteredRequest.status
+            - jsonPath: $.UnregisteredRequest.failureReason
+            - jsonPath: $.UnregisteredRequest.auditDetails.createdBy
+            - jsonPath: $.UnregisteredRequest.auditDetails.createdTime
+            - jsonPath: $.UnregisteredRequest.auditDetails.lastModifiedBy
+            - jsonPath: $.UnregisteredRequest.auditDetails.lastModifiedTime
+
+    - version: 1
+      description: Updates an IVR call from an unregistered number
+      fromTopic: update-im-ivr-unregistered-request
+      isTransaction: true
+      queryMaps:
+        - query: >-
+            UPDATE eg_im_ivr_unregistered_request SET phone_number = ?, entered_phone_number = ?, knows_selco = ?,
+            language = ?, pincode = ?, state = ?, district = ?, postal_response = ?,
+            recording_filestore_id = ?, transcript_original = ?, transcript_english = ?, status = ?,
+            failure_reason = ?, lastmodifiedby = ?, lastmodifiedtime = ? WHERE id = ?;
+          basePath: $.UnregisteredRequest
+          jsonMaps:
+            - jsonPath: $.UnregisteredRequest.phoneNumber
+            - jsonPath: $.UnregisteredRequest.enteredPhoneNumber
+            - jsonPath: $.UnregisteredRequest.knowsSelco
+            - jsonPath: $.UnregisteredRequest.language
+            - jsonPath: $.UnregisteredRequest.pincode
+            - jsonPath: $.UnregisteredRequest.state
+            - jsonPath: $.UnregisteredRequest.district
+            - jsonPath: $.UnregisteredRequest.postalResponse
+              type: JSON
+              dbType: JSONB
+            - jsonPath: $.UnregisteredRequest.recordingFileStoreId
+            - jsonPath: $.UnregisteredRequest.transcriptOriginal
+            - jsonPath: $.UnregisteredRequest.transcriptEnglish
+            - jsonPath: $.UnregisteredRequest.status
+            - jsonPath: $.UnregisteredRequest.failureReason
+            - jsonPath: $.UnregisteredRequest.auditDetails.lastModifiedBy
+            - jsonPath: $.UnregisteredRequest.auditDetails.lastModifiedTime
+            - jsonPath: $.UnregisteredRequest.id

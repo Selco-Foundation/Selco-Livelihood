@@ -24,6 +24,7 @@ import {
   Avatar,
   AvatarFallback,
   Button,
+  LanguageSwitcher,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -47,7 +48,6 @@ import {
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Home, LogOut, Menu } from "lucide-react";
 import { useState } from "react";
-import { LanguageSwitcher } from "../components/LanguageSwitcher";
 
 function isNavItemActive(item: NavItem, pathname: string, homePath: string): boolean {
   const matchAgainst = [item.to, ...(item.matchPrefixes ?? [])];
@@ -57,10 +57,10 @@ function isNavItemActive(item: NavItem, pathname: string, homePath: string): boo
 }
 
 export function AppShell() {
-  const navItems = getModuleNavItems();
   const basePath = `/${contextPath()}`;
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const navItems = getModuleNavItems(user?.roles);
   const accessToken = useAuthStore((state) => state.accessToken);
   const employeeTenantId = useAuthStore((state) => state.employeeTenantId);
   const clearSession = useAuthStore((state) => state.clearSession);
@@ -97,8 +97,8 @@ export function AppShell() {
         <SidebarHeader className="items-center gap-6 px-2 pt-12 pb-5 md:px-7">
           <div className="flex h-10 w-10 items-center justify-center rounded-[3px] p-1 md:h-[80px] md:w-[80px]">
             <img
-              src={getConfigString("SELCO_LOGO")}
-              alt={translateOr(t, "CORE_LOGO_ALT", "Selco Foundation Logo")}
+              src={getConfigString("LOGO_WHITE")}
+              alt={translateOr(t, "CORE_LOGO_ALT", "Livelihood Logo")}
               className="h-full w-full object-contain"
             />
           </div>
@@ -194,8 +194,8 @@ export function AppShell() {
                   <div className="flex flex-col gap-5">
                     <div className="flex flex-col items-center gap-6">
                       <img
-                        src={getConfigString("SELCO_LOGO")}
-                        alt={translateOr(t, "CORE_LOGO_ALT", "Selco Foundation Logo")}
+                        src={getConfigString("LOGO_WHITE")}
+                        alt={translateOr(t, "CORE_LOGO_ALT", "Livelihood Logo")}
                         className="h-15 w-15 object-contain"
                       />
                       <div className="h-px w-full bg-white/60" />
@@ -269,7 +269,9 @@ export function AppShell() {
           <LanguageSwitcher compact />
         </header>
 
-        <SidebarInset className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto bg-page px-4 py-4 lg:rounded-tl-[48px] lg:rounded-bl-[48px] lg:pt-12 lg:pr-8 lg:pb-10 lg:pl-8">
+        {/* A page that scrolls in its own inner region (data-inner-scroll) doesn't overflow this box,
+            so the reserved gutter is dropped and its scrollbar can sit at the right edge. */}
+        <SidebarInset className="min-h-0 flex-1 [scrollbar-gutter:stable] has-[[data-inner-scroll]]:[scrollbar-gutter:auto] overflow-y-auto bg-page px-4 py-4 lg:rounded-tl-[48px] lg:rounded-bl-[48px] lg:pt-12 lg:pr-8 lg:pb-10 lg:pl-8">
           <Outlet />
         </SidebarInset>
       </div>

@@ -1,5 +1,13 @@
-import { translateOr, useAuthStore, useTranslate } from "@/shared";
-import { Button } from "@/ui";
+import {
+  amcErrorText,
+  amcFieldStaffChangeText,
+  amcVendorChangeWarning,
+  hasAmcFieldStaffChanged,
+  translateOr,
+  useAuthStore,
+  useTranslate,
+} from "@/shared";
+import { Button, SearchableSelect, toast } from "@/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Files, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -8,12 +16,15 @@ import {
   isQuotationRequiredAction,
   isSupportedWorkflowAction,
 } from "../../constants/workflow-actions";
-import type { UploadedMediaEntry } from "../../types/create-incident";
+import type { SelectOption, UploadedMediaEntry } from "../../types/create-incident";
 import type {
   ComplaintDetailsData,
   MdmsReasonOption,
 } from "../../types/incident-details";
+import { useAssignVendorAmc } from "../../hooks/use-assign-vendor-amc";
+import { updateAmcFieldStaff } from "../../services/amc";
 import { uploadIncidentFile } from "../../services/file-upload";
+import { fetchVendorOptions } from "../../services/vendor";
 import {
   fetchReasonOptions,
   updateIncidentAction,
@@ -22,14 +33,16 @@ import { buildUploadedDocuments } from "../../utils/create-incident-documents";
 import {
   MAX_COMMENT_LENGTH,
   MAX_IMAGE_COUNT,
+  MAX_QUOTATION_COUNT,
   MAX_QUOTATION_SIZE_MB,
   validateQuotationFiles,
 } from "../../utils/media-validation";
-import { FormSelectField } from "../create/FormSelectField";
 
 interface ComplaintActionDialogProps {
   action: string;
   complaintDetails: ComplaintDetailsData;
+  /** Vendor to exclude from the ASSIGN_VENDOR picker — reassigning to them is REASSIGN's job. */
+  excludeVendorUuid?: string;
   onClose: () => void;
   onComplete: () => Promise<void>;
 }
@@ -77,6 +90,22 @@ interface ActionDocumentsFieldProps {
   t: (key: string) => string;
 }
 
+function getMaxFilesHintText(
+  t: (key: string) => string,
+  requiresQuotation: boolean,
+  maxFilesReached: boolean,
+  maxFiles: number,
+): string {
+  if (requiresQuotation) {
+    return translateOr(t, "WF_QUOTATION_MAX_FILES_REACHED", "You can upload 1 file");
+  }
+  const key = maxFilesReached ? "WF_MAX_FILES_REACHED" : "WF_MAX_FILES_HINT";
+  return translateOr(t, key, "You can upload up to {MAX_COUNT} files").replace(
+    "{MAX_COUNT}",
+    String(maxFiles),
+  );
+}
+
 function ActionDocumentsField({
   requiresQuotation,
   documentsRequired,
@@ -117,16 +146,7 @@ function ActionDocumentsField({
         </span>
       </button>
       <p className="text-xs text-ink-400">
-        {maxFilesReached
-          ? translateOr(
-              t,
-              "WF_MAX_FILES_REACHED",
-              "You can upload up to {MAX_COUNT} files",
-            ).replace("{MAX_COUNT}", String(maxFiles))
-          : translateOr(t, "WF_MAX_FILES_HINT", "You can upload up to {MAX_COUNT} files").replace(
-              "{MAX_COUNT}",
-              String(maxFiles),
-            )}
+        {getMaxFilesHintText(t, requiresQuotation, maxFilesReached, maxFiles)}
       </p>
       <input
         ref={inputRef}
@@ -176,6 +196,7 @@ function ActionDocumentsField({
 export function ComplaintActionDialog({
   action,
   complaintDetails,
+  excludeVendorUuid,
   onClose,
   onComplete,
 }: ComplaintActionDialogProps) {
@@ -188,9 +209,29 @@ export function ComplaintActionDialog({
   const [comments, setComments] = useState("");
   const [reasonOptions, setReasonOptions] = useState<MdmsReasonOption[]>([]);
   const [selectedReason, setSelectedReason] = useState<MdmsReasonOption | null>(null);
+  const [vendorOptions, setVendorOptions] = useState<SelectOption[]>([]);
+  const [selectedVendor, setSelectedVendor] = useState<SelectOption | null>(null);
+  const [pickedAmcFieldStaff, setPickedAmcFieldStaff] = useState<string>();
   const [uploads, setUploads] = useState<UploadedMediaEntry[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Moving the ticket's asset to another vendor must also move its running AMC (if any) to a field
+  // staff of that vendor's organisation; the backend does not link the two.
+  const assignVendorAmc = useAssignVendorAmc(
+    {
+      tenantId: complaintDetails.tenantId,
+      facilityId: complaintDetails.incident.facilityId,
+      assetId: complaintDetails.incident.assetId,
+    },
+    selectedVendor?.code,
+    Boolean(actionConfig?.requiresVendorAssignee),
+  );
+  const { amc, vendorOrgId, fieldStaffOptions } = assignVendorAmc;
+  // Keep the AMC's current field staff when they also work for the new vendor's organisation.
+  const amcFieldStaffId =
+    pickedAmcFieldStaff ??
+    (fieldStaffOptions.some((option) => option.code === amc?.fieldStaffId) ? amc?.fieldStaffId : undefined);
 
   useEffect(() => {
     if (!actionConfig?.reasonMaster || !accessToken) {
@@ -206,6 +247,27 @@ export function ComplaintActionDialog({
     });
   }, [accessToken, actionConfig?.reasonMaster, user]);
 
+  useEffect(() => {
+    const boundaryCode = complaintDetails.incident.boundaryCode;
+    if (!actionConfig?.requiresVendorAssignee || !accessToken || !boundaryCode) {
+      setVendorOptions([]);
+      return;
+    }
+    void fetchVendorOptions(accessToken, user, boundaryCode)
+      .then((options) => {
+        setVendorOptions(options.filter((option) => option.code !== excludeVendorUuid));
+      })
+      .catch(() => {
+        setError(translateOr(t, "WF_VENDOR_LOAD_FAILED", "Could not load vendors. Please try again."));
+      });
+  }, [
+    accessToken,
+    actionConfig?.requiresVendorAssignee,
+    complaintDetails.incident.boundaryCode,
+    excludeVendorUuid,
+    user,
+  ]);
+
   const mutation = useMutation({
     mutationFn: async () => {
       if (!user || !accessToken || !actionConfig || !isSupportedWorkflowAction(action)) {
@@ -220,13 +282,43 @@ export function ComplaintActionDialog({
       if (actionConfig.reasonMaster && !selectedReason) {
         throw new Error("REASON_REQUIRED");
       }
+      if (actionConfig.requiresVendorAssignee && !selectedVendor) {
+        throw new Error("VENDOR_REQUIRED");
+      }
+      if (amc && !amcFieldStaffId) {
+        throw new Error("AMC_FIELD_STAFF_REQUIRED");
+      }
       if (actionConfig.documents === "required" && uploads.length === 0) {
         throw new Error("FILES_REQUIRED");
+      }
+
+      // The AMC moves first: if that is refused, nothing has changed and the POC can retry.
+      if (amc && amcFieldStaffId && vendorOrgId) {
+        const { AmcFieldStaffUpdates: results } = await updateAmcFieldStaff(
+          [
+            {
+              tenantId: complaintDetails.tenantId,
+              activityFacilityId: amc.activityFacilityId,
+              fieldStaffUserId: amcFieldStaffId,
+              vendorOrgId,
+            },
+          ],
+          complaintDetails.tenantId,
+          accessToken,
+          user,
+        );
+        // Told now, not after the ticket: the AMC has moved even if the ticket action then fails.
+        if (hasAmcFieldStaffChanged(results)) {
+          toast.success(translateOr(t, "ES_AMC_FIELD_STAFF_CHANGED", "AMC field staff changed"), {
+            description: amcFieldStaffChangeText(results, t),
+          });
+        }
       }
 
       return updateIncidentAction({
         complaintDetails,
         action,
+        assigneeUuid: selectedVendor?.code ?? null,
         comments: comments.trim(),
         documents: buildUploadedDocuments(uploads),
         outOfScopeReason: action === "OUT_OF_SCOPE" ? selectedReason : null,
@@ -247,25 +339,24 @@ export function ComplaintActionDialog({
       await onComplete();
     },
     onError: (mutationError: Error) => {
-      const code = mutationError.message;
+      const messages = new Map([
+        ["COMMENT_REQUIRED", translateOr(t, "WF_COMMENT_REQUIRED", "Please enter a comment")],
+        [
+          "COMMENT_TOO_LONG",
+          translateOr(t, "WF_COMMENT_MAX_LENGTH", "Comments cannot exceed {MAX_COUNT} characters.").replace(
+            "{MAX_COUNT}",
+            String(MAX_COMMENT_LENGTH),
+          ),
+        ],
+        ["FILES_REQUIRED", translateOr(t, "WF_QUOTATION_REQUIRED", "Please upload a quotation document")],
+        ["REASON_REQUIRED", translateOr(t, "WF_REASON_REQUIRED", "Please select a reason")],
+        ["VENDOR_REQUIRED", translateOr(t, "WF_VENDOR_REQUIRED", "Please select a vendor")],
+        ["AMC_FIELD_STAFF_REQUIRED", translateOr(t, "WF_AMC_FIELD_STAFF_REQUIRED", "Please select the AMC field staff")],
+      ]);
       const message =
-        code === "COMMENT_REQUIRED"
-          ? translateOr(t, "WF_COMMENT_REQUIRED", "Please enter a comment")
-          : code === "COMMENT_TOO_LONG"
-            ? translateOr(
-                t,
-                "WF_COMMENT_MAX_LENGTH",
-                "Comments cannot exceed {MAX_COUNT} characters.",
-              ).replace("{MAX_COUNT}", String(MAX_COMMENT_LENGTH))
-            : code === "FILES_REQUIRED"
-              ? translateOr(
-                  t,
-                  "WF_QUOTATION_REQUIRED",
-                  "Please upload a quotation document",
-                )
-              : code === "REASON_REQUIRED"
-                ? translateOr(t, "WF_REASON_REQUIRED", "Please select a reason")
-                : translateOr(t, "CS_COMMON_SOMETHING_WENT_WRONG", "Something went wrong!");
+        messages.get(mutationError.message) ??
+        amcErrorText(mutationError, t) ??
+        translateOr(t, "CS_COMMON_SOMETHING_WENT_WRONG", "Something went wrong!");
       setError(message);
     },
   });
@@ -276,13 +367,16 @@ export function ComplaintActionDialog({
     }
 
     const filesToUpload = Array.from(files);
-    if (uploads.length + filesToUpload.length > MAX_IMAGE_COUNT) {
+    const maxFiles = requiresQuotation ? MAX_QUOTATION_COUNT : MAX_IMAGE_COUNT;
+    if (uploads.length + filesToUpload.length > maxFiles) {
       setError(
-        translateOr(
-          t,
-          "WF_MAX_FILES_REACHED",
-          "You can upload up to {MAX_COUNT} files",
-        ).replace("{MAX_COUNT}", String(MAX_IMAGE_COUNT)),
+        requiresQuotation
+          ? translateOr(t, "WF_QUOTATION_MAX_FILES_REACHED", "You can upload 1 file")
+          : translateOr(
+              t,
+              "WF_MAX_FILES_REACHED",
+              "You can upload up to {MAX_COUNT} files",
+            ).replace("{MAX_COUNT}", String(maxFiles)),
       );
       return;
     }
@@ -384,7 +478,7 @@ export function ComplaintActionDialog({
 
         <div className="mt-4 space-y-4">
           {actionConfig.reasonMaster ? (
-            <FormSelectField
+            <SearchableSelect
               label={reasonLabel}
               required
               value={selectedReason?.code ?? ""}
@@ -405,6 +499,50 @@ export function ComplaintActionDialog({
                 )
               }
             />
+          ) : null}
+
+          {actionConfig.requiresVendorAssignee ? (
+            <SearchableSelect
+              label={translateOr(t, "WF_ASSIGN_VENDOR_LABEL", "Assign to vendor")}
+              required
+              value={selectedVendor?.code ?? ""}
+              options={vendorOptions}
+              onChange={(option) => {
+                setSelectedVendor(option);
+                setPickedAmcFieldStaff(undefined);
+              }}
+            />
+          ) : null}
+
+          {actionConfig.requiresVendorAssignee && amc ? (
+            <div className="space-y-1.5">
+              <SearchableSelect
+                label={translateOr(t, "WF_AMC_FIELD_STAFF_LABEL", "AMC field staff")}
+                required
+                value={amcFieldStaffId ?? ""}
+                options={fieldStaffOptions}
+                disabled={!selectedVendor}
+                placeholder={translateOr(t, "WF_SELECT_AMC_FIELD_STAFF", "Select AMC field staff")}
+                onChange={(option) => setPickedAmcFieldStaff(option?.code ?? "")}
+                error={
+                  selectedVendor && !assignVendorAmc.isFieldStaffLoading && fieldStaffOptions.length === 0
+                    ? translateOr(t, "WF_AMC_FIELD_STAFF_NONE", "No AMC field staff in this vendor's organization")
+                    : undefined
+                }
+              />
+              <p className="text-xs text-ink-400">
+                {translateOr(
+                  t,
+                  "WF_AMC_FIELD_STAFF_HINT",
+                  "This asset has an AMC. Its upcoming visits move to the field staff you pick from the new vendor's organization.",
+                )}
+              </p>
+              {amc.isActive && vendorOrgId && vendorOrgId !== amc.vendorOrgId ? (
+                <p role="note" className="rounded-lg bg-warning p-3 text-sm text-foreground">
+                  {amcVendorChangeWarning(t)}
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="space-y-1.5">
@@ -432,14 +570,14 @@ export function ComplaintActionDialog({
               documentsRequired={actionConfig.documents === "required"}
               uploads={uploads}
               isUploading={isUploading}
-              maxFiles={MAX_IMAGE_COUNT}
+              maxFiles={requiresQuotation ? MAX_QUOTATION_COUNT : MAX_IMAGE_COUNT}
               onUpload={handleUpload}
               onRemove={handleRemoveUpload}
               t={t}
             />
           ) : null}
 
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <p className="text-sm text-destructive wrap-anywhere">{error}</p> : null}
 
           {outOfWarrantyHelperText ? (
             <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -449,13 +587,13 @@ export function ComplaintActionDialog({
         </div>
 
         <div className="mt-6 flex justify-center gap-3">
-          <Button type="button" variant="outline" size="lg" onClick={onClose}>
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {translateOr(t, "TL_COMMON_CANCEL", "Cancel")}
           </Button>
           <Button
             type="button"
-            size="lg"
-            disabled={mutation.isPending || isUploading}
+            size="sm"
+            disabled={mutation.isPending || isUploading || (Boolean(actionConfig.requiresVendorAssignee) && assignVendorAmc.isAmcLoading)}
             onClick={() => {
               setError(null);
               mutation.mutate();

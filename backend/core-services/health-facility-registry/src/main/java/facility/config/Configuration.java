@@ -33,9 +33,6 @@ public class Configuration {
     @Value("${egov.user.update.path}")
     private String userUpdateEndpoint;
 
-    @Value("${user.default.password}")
-    private String defaultUserPassword;
-
 
     //Idgen Config
     @Value("${egov.idgen.host}")
@@ -117,6 +114,10 @@ public class Configuration {
     @Value("${onm-non-ready.allowed.roles}")
     private List<String> onmNonReadyAllowedRoles;
 
+    /** Roles permitted to edit an end user; see facility.edit.allowed.roles. */
+    @Value("${facility.edit.allowed.roles}")
+    private List<String> facilityEditAllowedRoles;
+
     //Localization
     @Value("${egov.localization.host}")
     private String localizationHost;
@@ -129,6 +130,10 @@ public class Configuration {
 
     @Value("${egov.localization.search.endpoint}")
     private String localizationSearchEndpoint;
+
+
+    @Value("${livelihood.url.link:}")
+    private String livelihoodUrlLink;
 
     /**
      * Base URL for im-services (e.g. {@code http://localhost:8880}). When blank, incident boundary sync after facility block update is skipped.

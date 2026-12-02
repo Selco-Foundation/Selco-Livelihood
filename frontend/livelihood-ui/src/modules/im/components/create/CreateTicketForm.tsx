@@ -1,5 +1,6 @@
-import { Button } from "@/ui";
+import { Button, SearchableSelect } from "@/ui";
 import {
+  Ban,
   Camera,
   Factory,
   FileText,
@@ -8,12 +9,11 @@ import {
   Send,
   Video,
 } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 import { useCreateIncidentForm } from "../../hooks/use-create-incident-form";
-import { DuplicateTicketsDialog } from "./DuplicateTicketsDialog";
+import { ExistingTicketNotice } from "./ExistingTicketNotice";
 import { FormSectionCard } from "./FormSectionCard";
-import { FormSelectField } from "./FormSelectField";
 import { MediaUploadZone } from "./MediaUploadZone";
 import { TicketSubmittedDialog } from "./TicketSubmittedDialog";
 
@@ -22,7 +22,6 @@ interface CreateTicketFormProps {
 }
 
 export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
-  const navigate = useNavigate();
   const {
     t,
     translateOr,
@@ -43,8 +42,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
     isImageUploading,
     isVideoUploading,
     disableUpload,
-    duplicateTickets,
-    setDuplicateTickets,
+    existingTicket,
     canSubmit,
     submitError,
     setSubmitError,
@@ -87,14 +85,6 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
           )
         : null}
 
-      {duplicateTickets.length > 0 ? (
-        <DuplicateTicketsDialog
-          tickets={duplicateTickets}
-          onContinue={() => setDuplicateTickets([])}
-          onCancel={() => void navigate({ to: inboxPath })}
-        />
-      ) : null}
-
       {submittedIncidentId ? (
         <TicketSubmittedDialog incidentId={submittedIncidentId} inboxPath={inboxPath} />
       ) : null}
@@ -117,7 +107,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
         >
           <div className="grid gap-4 md:grid-cols-2">
             {showEndUserDropdown ? (
-              <FormSelectField
+              <SearchableSelect
                 label={translateOr(t, "INCIDENT_END_USER", "End User")}
                 required
                 value={form.endUser?.facilityId ?? ""}
@@ -136,12 +126,12 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                   {translateOr(t, "INCIDENT_END_USER", "End User")}
                 </p>
                 <p className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm text-foreground">
-                  {form.endUser.facilityPocName}
+                  {translateOr(t, `BOUNDARY_${form.endUser.boundaryCode}`, form.endUser.facilityPocName)}
                 </p>
               </div>
             ) : null}
 
-            <FormSelectField
+            <SearchableSelect
               label={translateOr(t, "INCIDENT_ASSET", "Asset")}
               required
               value={form.asset?.assetId ?? ""}
@@ -165,7 +155,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
           )}
         >
           <div className="grid gap-4 md:grid-cols-2">
-            <FormSelectField
+            <SearchableSelect
               label={translateOr(t, "TICKET_TYPE", "Issue Type")}
               required
               value={form.complaintType?.code ?? ""}
@@ -205,7 +195,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
               />
               <div className="flex items-center justify-between gap-2">
                 {fieldErrors.comments ? (
-                  <p className="text-xs text-destructive">{fieldErrors.comments}</p>
+                  <p className="min-w-0 text-xs text-destructive wrap-anywhere">{fieldErrors.comments}</p>
                 ) : (
                   <span />
                 )}
@@ -258,21 +248,40 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
         </FormSectionCard>
 
         {submitError ? (
-          <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive wrap-anywhere">
             {submitError}
           </p>
         ) : null}
 
-        <div className="flex justify-end">
-          <Button
-            type="submit"
-            size="lg"
-            className="gap-2"
-            disabled={!canSubmit || createMutation.isPending}
-          >
-            <Send className="size-4" />
-            {translateOr(t, "FILE_INCIDENT", "Submit ticket")}
-          </Button>
+        {existingTicket ? <ExistingTicketNotice ticket={existingTicket} /> : null}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          {existingTicket ? (
+            <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-destructive sm:mr-auto">
+              <Ban className="size-4 shrink-0" />
+              <span className="wrap-anywhere">
+                {translateOr(
+                  t,
+                  "IM_DUPLICATE_CANNOT_PROCEED",
+                  "Cannot proceed while ticket {ticketId} is active",
+                ).replace("{ticketId}", existingTicket.ticketId)}
+              </span>
+            </p>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to={inboxPath}>{translateOr(t, "ES_IM_VIEW_INBOX", "View inbox")}</Link>
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              className="gap-2"
+              disabled={!canSubmit || createMutation.isPending}
+            >
+              <Send className="size-4" />
+              {translateOr(t, "FILE_INCIDENT", "Submit ticket")}
+            </Button>
+          </div>
         </div>
       </form>
     </>

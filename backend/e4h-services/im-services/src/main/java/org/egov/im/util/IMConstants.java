@@ -1,15 +1,13 @@
 package org.egov.im.util;
 
-import lombok.NoArgsConstructor;
-import org.springframework.stereotype.Component;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-@Component
-@NoArgsConstructor
-public class IMConstants {
+public final class IMConstants {
+
+    private IMConstants() {
+    }
 
 
     public static final String IM_BUSINESSSERVICE = "Incident";
@@ -78,9 +76,31 @@ public class IMConstants {
 
     public static final String LIVELIHOOD_OOW_ENTERED_AT_DETAIL_KEY = "oowEnteredAt";
 
+    public static final String LIVELIHOOD_VENDOR_REMAP_HISTORY_DETAIL_KEY = "vendorRemapHistory";
+
     public static final String ROLE_LIVELIHOOD_VENDOR = "LIVELIHOOD_VENDOR";
 
     public static final String ROLE_LIVELIHOOD_POC = "LIVELIHOOD_POC";
+
+    /**
+     * Roles whose work is pooled rather than owned: a ticket waiting on one of them is left with no
+     * assignee, so that every holder of the role in the ticket's state sees it and can act on it.
+     *
+     * @see org.egov.im.service.WorkflowService#clearAssigneesForPooledState
+     */
+    public static final List<String> POOLED_ROLES = Collections.unmodifiableList(Arrays.asList(
+            ROLE_LIVELIHOOD_POC)); // Program POC
+
+    /**
+     * Workflow roles that no real user acts through. They appear on auto-escalation and system-close
+     * actions, so they say nothing about who a state is waiting on and are ignored when deciding
+     * whether a state is pooled.
+     */
+    public static final List<String> MACHINE_ROLES = Collections.unmodifiableList(Arrays.asList(
+            "SYSTEM", "SYSTEM_USER", "AUTO_ESCALATE", "COMPLAINT_CLOSER"));
+
+    /** What the index shows as the ticket's vendor while it waits, unassigned, on the Program POC. */
+    public static final String PROGRAM_POC_OWNER_LABEL = "Assigned to Program POC";
 
     public static final String LIVELIHOOD_LOCALIZATION_MODULE = "rainmaker-livelihood";
 
@@ -122,9 +142,9 @@ public class IMConstants {
 
     public static final String LIV_TPL_017 = "LIV-TPL-017";
 
-    public static final String LIV_TPL_018 = "LIV-TPL-018";
+    public static final String LIV_TPL_019 = "LIV-TPL-019";
 
-    public static final String LIVELIHOOD_EMAIL_SUBJECT_SUFFIX = "-SUBJECT";
+    public static final String LIV_TPL_020 = "LIV-TPL-020";
 
     public static final String LIV_TPL_032 = "LIV-TPL-032";
 
@@ -158,6 +178,13 @@ public class IMConstants {
     public static final String LIVELIHOOD_CATCH_ALL_MENU_PATH = "I Cannot Identify The Issue";
 
     public static final String LIVELIHOOD_ASSET_CATEGORY_DETAIL_KEY = "assetCategory";
+
+    public static final String LIVELIHOOD_INDEX_ASSET_GROUP_MACHINE = "Machine";
+
+    public static final String LIVELIHOOD_INDEX_ASSET_GROUP_SOLAR = "Solar";
+
+    public static final List<String> LIVELIHOOD_SOLAR_ASSET_TYPE_IDS =
+            Collections.unmodifiableList(Arrays.asList("SOLAR", "SOLAR PANEL", "BATTERY", "INVERTER", "PANEL"));
 
     public static final String LIVELIHOOD_RAISED_BY_POC_DETAIL_KEY = "raisedByPocUuid";
 
