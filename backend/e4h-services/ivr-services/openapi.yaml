@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: Setu4Livelihood IVR API
+  version: 1.0.0
+  description: >
+    This document describes the backend for the Setu4Livelihood IVR. These endpoints are not called by a browser or an app, they are only called by Plivo, automatically, during an actual phone call. Plivo requests data in simple form format and expects a response in XML. Every request is checked to confirm it really came from Plivo using a signature.
+servers:
+  - url: https://spinal-uneatable-lemon.ngrok-free.dev
+    description: Local development (via ngrok tunnel)
+
+components:
+  parameters:
+    plivoSignatureHeader:
+      name: X-Plivo-Signature-V3
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Verified by verifyPlivoSignature in src/routes/ivr.js. Requires the nonce header below.
+    plivoNonceHeader:
+      name: X-Plivo-Signature-V3-Nonce
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Nonce used with the signature header for verification.
+    retryParam:
+      name: retry
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 0
+      description: Retry counter appended by this backend's own callback URLs.
+
+  schemas:
+    PlivoXmlResponse:
+      type: string
+      description: Plivo call-control XML response.
+
+  responses:
+    Forbidden:
+      description: Missing or invalid Plivo signature.
+
+paths:
+  /ivr/answer:
+    post:
+      summary: Incoming call entry point
+      operationId: answerCall
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID, From]
+              properties:
+                CallUUID:
+                  type: string
+                  description: Correlation ID used across every subsequent request for this call.
+                  example: 587ec9fd-81e8-4ff4-89db-54c97783947f
+                From:
+                  type: string
+                  description: Caller's phone number, with country code, no plus sign.
+                  example: "916361782350"
+      responses:
+        '200':
+          description: |
+            Plays a message and, unless unregistered, collects one keypress. Example:
+            ```xml
+            <?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <GetDigits action="https://setuivr.selcofoundation.org/ivr/language?retry=0" method="POST" numDigits="1" timeout="10" retries="1">
+                    <Play>https://setuivr.selcofoundation.org/audio/english/welcome_language.mp3</Play>
+                </GetDigits>
+            </Response>
+            ```
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/PlivoXmlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ivr/language:
+    post:
+      summary: Language selection
+      operationId: selectLanguage
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+        - $ref: '#/components/parameters/retryParam'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID]
+              properties:
+                CallUUID:
+                  type: string
+                  example: 587ec9fd-81e8-4ff4-89db-54c97783947f
+                Digits:
+                  type: string
+                  description: "1 English, 2 Kannada, 3 Assamese, 4 Hindi, 5 Odia, 6 Marathi."
+                  example: "2"
+      responses:
+        '200':
+          description: Asset menu, a re-prompt, or a hangup.
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/PlivoXmlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ivr/language-confirm:
+    post:
+      summary: Returning caller confirms or changes their saved language
+      operationId: confirmLanguage
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+        - $ref: '#/components/parameters/retryParam'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID]
+              properties:
+                CallUUID:
+                  type: string
+                Digits:
+                  type: string
+                  description: "1 to continue in the saved language, 2 to change it."
+                  example: "1"
+      responses:
+        '200':
+          description: Asset menu (digit 1), full language menu (digit 2), a re-prompt, or a hangup.
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/PlivoXmlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ivr/asset:
+    post:
+      summary: Asset selection
+      operationId: selectAsset
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+        - $ref: '#/components/parameters/retryParam'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID]
+              properties:
+                CallUUID:
+                  type: string
+                Digits:
+                  type: string
+                  description: 1-based position of the asset in that caller's own asset list.
+                  example: "1"
+      responses:
+        '200':
+          description: Issue menu, a re-prompt, or a hangup.
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/PlivoXmlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ivr/issue:
+    post:
+      summary: Issue selection, duplicate check, ticket creation, SMS trigger
+      operationId: selectIssue
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+        - $ref: '#/components/parameters/retryParam'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID]
+              properties:
+                CallUUID:
+                  type: string
+                Digits:
+                  type: string
+                  description: 1-based position of the issue in the active issue_types list.
+                  example: "1"
+      responses:
+        '200':
+          description: |
+            Reads back an existing or newly created ticket number, a re-prompt, or a hangup. Example:
+            ```xml
+            <?xml version="1.0" encoding="UTF-8"?>
+            <Response>
+                <Play>https://setuivr.selcofoundation.org/audio-cache/ticket-created-prefix.mp3</Play>
+                <Play>https://setuivr.selcofoundation.org/audio-cache/tkt-002-digits.mp3</Play>
+                <Hangup/>
+            </Response>
+            ```
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/PlivoXmlResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ivr/status:
+    post:
+      summary: Call status / hangup callback
+      operationId: callStatus
+      parameters:
+        - $ref: '#/components/parameters/plivoSignatureHeader'
+        - $ref: '#/components/parameters/plivoNonceHeader'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [CallUUID]
+              properties:
+                CallUUID:
+                  type: string
+                CallStatus:
+                  type: string
+                  description: Plivo's final call status (e.g. completed, no-answer, busy). Received but not currently branched on.
+      responses:
+        '200':
+          description: Plain acknowledgement, no response body.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /audio/{language}/{filename}:
+    get:
+      summary: Pre-recorded audio clip
+      operationId: getAudioClip
+      description: Not signature-protected; falls back to /audio-cache if the clip doesn't exist.
+      parameters:
+        - name: language
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [english, kannada, hindi]
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          example: select_asset.mp3
+      responses:
+        '200':
+          description: Audio file.
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: No clip exists at that path.
+
+  /audio-cache/{filename}:
+    get:
+      summary: Automatically generated audio clip
+      operationId: getAudioCacheClip
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          example: 9cd2eca881635f970488822d616272e77d1e82dd.mp3
+      responses:
+        '200':
+          description: Audio file.
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: No cached clip exists at that path.
