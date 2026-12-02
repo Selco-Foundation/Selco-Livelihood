@@ -44,10 +44,10 @@ jobs:
           commit_hash=$(git log -1 --pretty=format:%H -- backend/e4h-services/ivr-services)
           echo "commit_hash=$commit_hash" >> $GITHUB_ENV
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24  # npm test uses --test-isolation=none (not supported on Node 22)
           cache: npm
           cache-dependency-path: backend/e4h-services/ivr-services/package-lock.json
 
