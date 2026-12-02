@@ -1,0 +1,9 @@
+node_modules/
+.env
+audio_cache/
+recordings/
+selco-livelihood/
+.vscode/
+.claude/
+voice_samples/
+GITFLOW.md
