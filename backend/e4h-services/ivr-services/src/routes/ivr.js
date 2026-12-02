@@ -11,7 +11,7 @@ const location = require('../services/location');
 const {
     isValidIndianMobile,
     isUsableRecordingDuration,
-    isAllowedPlivoRecordingUrl,
+    buildPlivoRecordingUrl,
     safeLogMessage,
 } = require('../validation');
 
@@ -239,19 +239,17 @@ async function retryRegisteredNumber({ req, res, callId, language, retry, reason
     ));
 }
 
-async function fetchRecording(recordingUrl) {
-    if (!isAllowedPlivoRecordingUrl(recordingUrl)) {
-        throw new Error('Recording download URL is not an allowed Plivo media URL');
-    }
-    const requestOptions = { redirect: 'error' };
-    let response = await fetch(recordingUrl, requestOptions);
-    if (response.status === 401) {
-        const credentials = Buffer.from(`${process.env.PLIVO_AUTH_ID}:${process.env.PLIVO_AUTH_TOKEN}`).toString('base64');
-        response = await fetch(recordingUrl, {
-            ...requestOptions,
-            headers: { Authorization: `Basic ${credentials}` },
-        });
-    }
+async function fetchRecording(recordingId) {
+    const recordingUrl = buildPlivoRecordingUrl(
+        process.env.PLIVO_MEDIA_BASE_URL || 'https://media.plivo.com',
+        process.env.PLIVO_AUTH_ID,
+        recordingId
+    );
+    const credentials = Buffer.from(`${process.env.PLIVO_AUTH_ID}:${process.env.PLIVO_AUTH_TOKEN}`).toString('base64');
+    const response = await fetch(recordingUrl, {
+        redirect: 'error',
+        headers: { Authorization: `Basic ${credentials}` },
+    });
     if (!response.ok) throw new Error(`Recording download failed (${response.status})`);
     return Buffer.from(await response.arrayBuffer());
 }
@@ -259,7 +257,7 @@ async function fetchRecording(recordingUrl) {
 async function processRecording(callId, recordingUrl, recordingId, language) {
     let remoteCreated = false;
     try {
-        const audio = await fetchRecording(recordingUrl);
+        const audio = await fetchRecording(recordingId);
         const safeId = String(recordingId || callId).replace(/[^a-zA-Z0-9_-]/g, '');
         const fileStoreId = await setu.uploadIvrRecording(audio, `${safeId}.mp3`);
         const { rows } = await pool.query(

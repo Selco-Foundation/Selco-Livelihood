@@ -7,7 +7,7 @@ const {
     isValidIndianMobile,
     isUsableRecordingDuration,
     isMeaningfulTranscript,
-    isAllowedPlivoRecordingUrl,
+    buildPlivoRecordingUrl,
     safeLogMessage,
 } = require('../src/validation');
 const {
@@ -60,14 +60,15 @@ test('rejects recordings shorter than one second', () => {
     assert.equal(isUsableRecordingDuration(Number.NaN), false);
 });
 
-test('allows only HTTPS Plivo media recording URLs', () => {
+test('builds recording URLs only for trusted Plivo media hosts', () => {
     assert.equal(
-        isAllowedPlivoRecordingUrl('https://aps1.media.plivo.com/v1/Account/MA123/Recording/abc.mp3'),
-        true
+        buildPlivoRecordingUrl('https://aps1.media.plivo.com', 'MA123', 'recording-123'),
+        'https://aps1.media.plivo.com/v1/Account/MA123/Recording/recording-123.mp3'
     );
-    assert.equal(isAllowedPlivoRecordingUrl('http://aps1.media.plivo.com/v1/Account/MA123/Recording/abc.mp3'), false);
-    assert.equal(isAllowedPlivoRecordingUrl('https://127.0.0.1/v1/Account/MA123/Recording/abc.mp3'), false);
-    assert.equal(isAllowedPlivoRecordingUrl('https://media.plivo.com.evil.example/v1/Account/MA123/Recording/abc.mp3'), false);
+    assert.throws(() => buildPlivoRecordingUrl('http://aps1.media.plivo.com', 'MA123', 'recording-123'));
+    assert.throws(() => buildPlivoRecordingUrl('https://127.0.0.1', 'MA123', 'recording-123'));
+    assert.throws(() => buildPlivoRecordingUrl('https://media.plivo.com.evil.example', 'MA123', 'recording-123'));
+    assert.throws(() => buildPlivoRecordingUrl('https://media.plivo.com', 'MA123', '../admin'));
 });
 
 test('removes line breaks from external log messages', () => {

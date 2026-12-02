@@ -11,20 +11,24 @@ function isMeaningfulTranscript(value) {
     return words.length >= 3 && words.join('').length >= 8;
 }
 
-function isAllowedPlivoRecordingUrl(value) {
-    try {
-        const url = new URL(value);
-        const isPlivoMediaHost = url.hostname === 'media.plivo.com'
-            || /^[a-z0-9-]+\.media\.plivo\.com$/i.test(url.hostname);
-        return url.protocol === 'https:'
-            && !url.username
-            && !url.password
-            && (!url.port || url.port === '443')
-            && isPlivoMediaHost
-            && /^\/v1\/Account\/[^/]+\/Recording\/[^/]+$/i.test(url.pathname);
-    } catch {
-        return false;
+function buildPlivoRecordingUrl(baseValue, authIdValue, recordingIdValue) {
+    const base = new URL(baseValue);
+    const isPlivoMediaHost = base.hostname === 'media.plivo.com'
+        || /^[a-z0-9-]+\.media\.plivo\.com$/i.test(base.hostname);
+    if (base.protocol !== 'https:' || base.username || base.password || base.port || !isPlivoMediaHost) {
+        throw new Error('PLIVO_MEDIA_BASE_URL must be an HTTPS Plivo media host');
     }
+
+    const authId = String(authIdValue || '');
+    const recordingId = String(recordingIdValue || '');
+    if (!/^[a-z0-9]+$/i.test(authId) || !/^[a-z0-9-]+$/i.test(recordingId)) {
+        throw new Error('Plivo account or recording ID is invalid');
+    }
+
+    return new URL(
+        `/v1/Account/${encodeURIComponent(authId)}/Recording/${encodeURIComponent(recordingId)}.mp3`,
+        base.origin
+    ).toString();
 }
 
 function safeLogMessage(error) {
@@ -37,6 +41,6 @@ module.exports = {
     isValidIndianMobile,
     isUsableRecordingDuration,
     isMeaningfulTranscript,
-    isAllowedPlivoRecordingUrl,
+    buildPlivoRecordingUrl,
     safeLogMessage,
 };
