@@ -38,6 +38,8 @@ public class StartupRunner implements CommandLineRunner {
         configMap.put("202526PASF0000371", activityConfiguration.getIccreportRiceHuller());
         configMap.put("202526PASF0000390", activityConfiguration.getIccreportOilMill());
         configMap.put("202526PASF0000110", activityConfiguration.getIccreportMilking());
+        configMap.put("202627PASF0000395", activityConfiguration.getIccreportPulverizer3hpBatteryless());
+        configMap.put("202627PASF0000397", activityConfiguration.getIccreportPulverizer75hpBatteryless());
 
         // MACHINE-component installation reports use a fixed template, not a solution-specific one.
         configMap.put("MACHINE", activityConfiguration.getMachineInstallationReportKey());
