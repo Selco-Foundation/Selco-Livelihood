@@ -248,6 +248,12 @@ public class IMConfiguration {
     @Value("${im.delete.rms.inactive.topic}")
     private String deleteRmsInactiveIncident;
 
+    @Value("${im.save.ivr.unregistered.topic}")
+    private String saveIvrUnregisteredRequestTopic;
+
+    @Value("${im.update.ivr.unregistered.topic}")
+    private String updateIvrUnregisteredRequestTopic;
+
 
     // central-instance configs
 
