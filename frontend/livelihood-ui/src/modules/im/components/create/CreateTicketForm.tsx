@@ -33,6 +33,9 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
     assetById,
     complaintTypes,
     showEndUserDropdown,
+    onEndUserSearchChange,
+    isEndUserSearching,
+    endUserListHint,
     isFacilitiesLoading,
     isAssetsLoading,
     imageUploads,
@@ -114,6 +117,9 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 options={endUserOptions}
                 disabled={isFacilitiesLoading}
                 error={fieldErrors.endUser}
+                onSearchChange={onEndUserSearchChange}
+                isSearching={isEndUserSearching}
+                hint={endUserListHint}
                 onChange={(option) =>
                   handleEndUserChange(
                     option ? (facilityById.get(option.code) ?? null) : null,
