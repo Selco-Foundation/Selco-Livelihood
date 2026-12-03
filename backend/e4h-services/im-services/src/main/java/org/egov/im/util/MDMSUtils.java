@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+import static org.egov.im.util.IMConstants.MDMS_ISSUE_SUB_TYPES;
 import static org.egov.im.util.IMConstants.MDMS_MODULE_NAME;
 import static org.egov.im.util.IMConstants.MDMS_SERVICEDEF;
 
@@ -79,6 +80,7 @@ public class MDMSUtils {
         final String filterCode = "$.[?(@.active==true)]";
 
         pgrMasterDetails.add(MasterDetail.builder().name(MDMS_SERVICEDEF).filter(filterCode).build());
+        pgrMasterDetails.add(MasterDetail.builder().name(MDMS_ISSUE_SUB_TYPES).filter(filterCode).build());
 
         ModuleDetail pgrModuleDtls = ModuleDetail.builder().masterDetails(pgrMasterDetails)
                 .moduleName(MDMS_MODULE_NAME).build();

@@ -149,5 +149,32 @@ public class RMSConfiguration {
 
     @Value("${rms.kafka.ticket.pause.topic.indexer:save-rms-ticket-pause-indexer}")
     private String ticketPauseAuditTopicIndexer;
+
+    // Livelihood test flow: tickets from a fixed file of end users and alerts, no RMS vendor API calls
+    @Value("${rms.livelihood.test.flow.enabled:false}")
+    private Boolean livelihoodTestFlowEnabled;
+
+    @Value("${rms.livelihood.test.flow.file:classpath:livelihood-rms-test-alerts.json}")
+    private String livelihoodTestFlowFile;
+
+    @Value("${rms.livelihood.tenant.id:livelihood}")
+    private String livelihoodTenantId;
+
+    /** ServiceDefs serviceCode of the livelihood "Solar System" issue type. */
+    @Value("${rms.livelihood.issue.type.code:SOLAR}")
+    private String livelihoodIssueTypeCode;
+
+    /** User name of the SYSTEM_USER account on the livelihood tenant that raises RMS tickets (searched in egov-user). */
+    @Value("${rms.livelihood.system.user.username:rms_user}")
+    private String livelihoodSystemUserName;
+
+    @Value("${rms.livelihood.system.user.auth.token:}")
+    private String livelihoodSystemUserAuthToken;
+
+    @Value("${egov.asset.host:http://localhost:8087}")
+    private String assetRegistryHost;
+
+    @Value("${egov.asset.search.path:/asset-registry/v1/asset/_search}")
+    private String assetRegistrySearchPath;
 }
 

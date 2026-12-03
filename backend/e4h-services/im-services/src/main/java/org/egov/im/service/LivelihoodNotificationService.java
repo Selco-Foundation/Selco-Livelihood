@@ -63,7 +63,11 @@ public class LivelihoodNotificationService {
             return;
         }
 
-        if (Boolean.TRUE.equals(incident.getCreatedOnBehalf())) {
+        if (ENTRY_CHANNEL_RMS.equalsIgnoreCase(incident.getEntryChannel())) {
+            // Auto-generated from Remote Monitoring data, auto-assigned (LIV-TPL-RMS-001 / 002).
+            notifyComplainantSms(request, LIV_TPL_RMS_001);
+            notifyVendorSms(request, LIV_TPL_RMS_002);
+        } else if (Boolean.TRUE.equals(incident.getCreatedOnBehalf())) {
             // POC raised on behalf of end user (LIV-TPL-002 / 003)
             notifyComplainantSms(request, LIV_TPL_002);
             notifyVendorSms(request, LIV_TPL_003);

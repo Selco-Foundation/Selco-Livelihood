@@ -49,4 +49,8 @@ public class Asset {
 
     @JsonProperty("serialNumber")
     private String serialNumber;
+
+    /** Set on a unit (e.g. the PANEL/BATTERY/INVERTER of a SOLAR asset): the assetId of its parent. */
+    @JsonProperty("parentId")
+    private String parentId;
 }

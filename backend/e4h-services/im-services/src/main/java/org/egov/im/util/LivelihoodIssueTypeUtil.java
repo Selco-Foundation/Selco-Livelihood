@@ -2,6 +2,7 @@ package org.egov.im.util;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
+import com.jayway.jsonpath.PathNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
@@ -87,12 +88,56 @@ public class LivelihoodIssueTypeUtil {
         incident.setAdditionalDetail(details);
     }
 
+    /**
+     * Validates incidentSubType against MDMS Incident.IssueSubTypes: the code must be active and apply to the
+     * unit's type (row subAssetType == unit assetTypeID, e.g. NO_CHARGING on a BATTERY).
+     *
+     * @return the matching MDMS row
+     */
+    public Map<String, Object> validateIssueSubType(String subTypeCode, Asset unit, Object incidentMdmsData) {
+        String code = subTypeCode.trim();
+        Map<String, Object> row = findIssueSubType(code, incidentMdmsData);
+        if (row == null) {
+            throw new CustomException("INVALID_ISSUE_SUBTYPE", "Issue sub type '" + code + "' is not configured");
+        }
+        Object subAssetType = row.get("subAssetType");
+        if (subAssetType == null || unit.getAssetTypeID() == null
+                || !String.valueOf(subAssetType).trim().equalsIgnoreCase(unit.getAssetTypeID().trim())) {
+            throw new CustomException(
+                    "INVALID_ISSUE_SUBTYPE",
+                    "Issue sub type '" + code + "' does not apply to sub-asset type: " + unit.getAssetTypeID()
+            );
+        }
+        return row;
+    }
+
+    /**
+     * Records the sub-asset (a unit such as the BATTERY of a SOLAR asset) the ticket is raised on, and the issue
+     * sub type's display name when there is one, so the UI shows them without another asset-registry call.
+     */
+    public void storeSubAsset(Incident incident, Asset unit, Map<String, Object> issueSubTypeRow) {
+        Map<String, Object> details = toMutableMap(incident.getAdditionalDetail());
+        details.put(LIVELIHOOD_SUB_ASSET_TYPE_DETAIL_KEY, unit.getAssetTypeID());
+        details.put(LIVELIHOOD_PARENT_ASSET_ID_DETAIL_KEY, unit.getParentId());
+        if (StringUtils.isNotBlank(unit.getName())) {
+            details.put(LIVELIHOOD_SUB_ASSET_NAME_DETAIL_KEY, unit.getName());
+        }
+        if (issueSubTypeRow != null && issueSubTypeRow.get("name") != null) {
+            details.put(LIVELIHOOD_ISSUE_SUB_TYPE_NAME_DETAIL_KEY, String.valueOf(issueSubTypeRow.get("name")));
+        }
+        incident.setAdditionalDetail(details);
+    }
+
     public String extractAssetCategory(Incident incident) {
+        return extractDetail(incident, LIVELIHOOD_ASSET_CATEGORY_DETAIL_KEY);
+    }
+
+    public String extractDetail(Incident incident, String key) {
         if (incident == null || incident.getAdditionalDetail() == null) {
             return null;
         }
         Map<String, Object> details = toMutableMap(incident.getAdditionalDetail());
-        Object value = details.get(LIVELIHOOD_ASSET_CATEGORY_DETAIL_KEY);
+        Object value = details.get(key);
         return value != null ? String.valueOf(value) : null;
     }
 
@@ -110,6 +155,29 @@ public class LivelihoodIssueTypeUtil {
             log.error("Failed to validate issue type against MDMS | serviceCode={} menuPath={}", serviceCode, menuPath, e);
             throw new CustomException("JSONPATH_ERROR", "Failed to parse MDMS response for issue type validation");
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> findIssueSubType(String code, Object mdmsData) {
+        List<Map<String, Object>> rows;
+        try {
+            rows = JsonPath.read(mdmsData, "$.MdmsRes." + MDMS_MODULE_NAME + "." + MDMS_ISSUE_SUB_TYPES);
+        } catch (PathNotFoundException e) {
+            return null;
+        } catch (Exception e) {
+            log.error("Failed to resolve issue sub type for code={}", code, e);
+            throw new CustomException("JSONPATH_ERROR", "Failed to parse IssueSubTypes MDMS response");
+        }
+        if (CollectionUtils.isEmpty(rows)) {
+            return null;
+        }
+        for (Map<String, Object> row : rows) {
+            Object rowCode = row.get("code");
+            if (rowCode != null && code.equalsIgnoreCase(String.valueOf(rowCode).trim())) {
+                return row;
+            }
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")
