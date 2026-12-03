@@ -13,6 +13,7 @@ import org.egov.rms.model.IMServiceRequest;
 import org.egov.rms.model.IMServiceResponse;
 import org.egov.rms.model.LivelihoodTestAlert;
 import org.egov.rms.model.LivelihoodTicketResult;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpEntity;
@@ -195,8 +196,7 @@ public class LivelihoodRmsTestFlowService {
     }
 
     /** The facility's unit (an asset with a parent) of the given type, e.g. its BATTERY. */
-    @SuppressWarnings("unchecked")
-    private String findSubAssetId(RequestInfo requestInfo, String facilityId, String subAssetType) throws IOException {
+    private String findSubAssetId(RequestInfo requestInfo, String facilityId, String subAssetType) {
         Map<String, Object> criteria = new LinkedHashMap<>();
         criteria.put("tenantId", config.getLivelihoodTenantId());
         criteria.put("facilityID", facilityId);
@@ -208,14 +208,14 @@ public class LivelihoodRmsTestFlowService {
         String url = config.getAssetRegistryHost() + config.getAssetRegistrySearchPath() + "?limit=50&offset=0";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<String> response = restTemplate.exchange(
-                url, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
-        if (!StringUtils.hasText(response.getBody())) {
+        // asset-registry search returns a bare JSON array of assets.
+        ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(
+                url, HttpMethod.POST, new HttpEntity<>(body, headers),
+                new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+        List<Map<String, Object>> assets = response.getBody();
+        if (assets == null) {
             return null;
         }
-
-        List<Map<String, Object>> assets = objectMapper.readValue(
-                response.getBody(), new TypeReference<List<Map<String, Object>>>() {});
         for (Map<String, Object> asset : assets) {
             Object parentId = asset.get("parentId");
             Object type = asset.get("assetTypeID");
