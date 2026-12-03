@@ -487,15 +487,7 @@ public class EnrichmentService {
     }
 
     private String resolveFacilityBoundaryForComplainant(Incident incident) {
-        String assetBoundary = incident.getBoundaryCode();
-        String assetId = incident.getAssetId();
-        if (StringUtils.isNotBlank(assetBoundary) && StringUtils.isNotBlank(assetId)) {
-            String suffix = "_" + assetId;
-            if (assetBoundary.endsWith(suffix)) {
-                return assetBoundary.substring(0, assetBoundary.length() - suffix.length());
-            }
-        }
-        return assetBoundary;
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     private void enrichLivelihoodIndexView(IncidentRequestWrapper wrapper, IndexView indexView) {
@@ -733,14 +725,14 @@ public class EnrichmentService {
         if (boundary != null && StringUtils.isNotBlank(boundary.getFacilityCode())) {
             return boundary.getFacilityCode();
         }
-        return BoundaryService.resolveFacilityBoundaryCode(incident.getBoundaryCode(), incident.getAssetId());
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     private String resolveFacilityBoundaryForLookup(Incident incident) {
         if (!livelihoodTenantUtil.isLivelihood(incident.getTenantId())) {
             return incident.getBoundaryCode();
         }
-        return BoundaryService.resolveFacilityBoundaryCode(incident.getBoundaryCode(), incident.getAssetId());
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     public void enrichFieldsForAuditIndexing(IncidentRequestWrapper wrapper, String startingStatus) {

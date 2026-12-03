@@ -180,15 +180,7 @@ public class UserService {
     }
 
     private String resolveFacilityBoundaryForComplainant(Incident incident) {
-        String assetBoundary = incident.getBoundaryCode();
-        String assetId = incident.getAssetId();
-        if (!StringUtils.isEmpty(assetBoundary) && !StringUtils.isEmpty(assetId)) {
-            String suffix = "_" + assetId;
-            if (assetBoundary.endsWith(suffix)) {
-                return assetBoundary.substring(0, assetBoundary.length() - suffix.length());
-            }
-        }
-        return assetBoundary;
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
 

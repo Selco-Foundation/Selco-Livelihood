@@ -414,15 +414,7 @@ public class LivelihoodNotificationService {
     }
 
     private String resolveFacilityBoundaryForComplainant(Incident incident) {
-        String assetBoundary = incident.getBoundaryCode();
-        String assetId = incident.getAssetId();
-        if (StringUtils.isNotBlank(assetBoundary) && StringUtils.isNotBlank(assetId)) {
-            String suffix = "_" + assetId;
-            if (assetBoundary.endsWith(suffix)) {
-                return assetBoundary.substring(0, assetBoundary.length() - suffix.length());
-            }
-        }
-        return assetBoundary;
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     private String fetchUserMobile(String uuid, RequestInfo requestInfo, String tenantId) {

@@ -458,22 +458,7 @@ public class LivelihoodCreateService {
      * COMPLAINANT HRMS users are registered at facility boundary; incident boundary is asset-level.
      */
     private String resolveFacilityBoundary(Incident incident) {
-        String assetBoundary = incident.getBoundaryCode();
-        if (StringUtils.isBlank(assetBoundary)) {
-            return assetBoundary;
-        }
-        // A unit shares its parent's boundary, which ends with the parent's assetId.
-        Object parentAssetId = toMutableMap(incident.getAdditionalDetail()).get(LIVELIHOOD_PARENT_ASSET_ID_DETAIL_KEY);
-        for (Object assetId : Arrays.asList(incident.getAssetId(), parentAssetId)) {
-            if (assetId == null || StringUtils.isBlank(String.valueOf(assetId))) {
-                continue;
-            }
-            String suffix = "_" + String.valueOf(assetId).trim();
-            if (assetBoundary.endsWith(suffix)) {
-                return assetBoundary.substring(0, assetBoundary.length() - suffix.length());
-            }
-        }
-        return assetBoundary;
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     private void storeRaisedByPoc(Incident incident, String pocUuid) {
