@@ -137,4 +137,68 @@ describe("SearchableSelect", () => {
     expect(screen.getByLabelText("No staff")).toBeInTheDocument();
     expect(screen.queryByText("No staff")).not.toBeInTheDocument();
   });
+
+  describe("server-side search (onSearchChange)", () => {
+    it("passes the typed text to onSearchChange and does not filter the options itself", async () => {
+      const user = userEvent.setup();
+      const onSearchChange = vi.fn();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+      await user.type(screen.getByPlaceholderText("Search"), "two");
+
+      expect(onSearchChange).toHaveBeenLastCalledWith("two");
+      expect(screen.getByText("Vendor One")).toBeInTheDocument();
+      expect(screen.getByText("Vendor Two")).toBeInTheDocument();
+    });
+
+    it("resets the search text through onSearchChange after a pick", async () => {
+      const user = userEvent.setup();
+      const onSearchChange = vi.fn();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+      await user.type(screen.getByPlaceholderText("Search"), "v");
+      await user.click(screen.getByText("Vendor One"));
+
+      expect(onSearchChange).toHaveBeenLastCalledWith("");
+    });
+
+    it("shows Searching instead of the options while searching, and the hint under the list", async () => {
+      const user = userEvent.setup();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={vi.fn()}
+          isSearching
+          hint="Showing 2 of 9"
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+
+      expect(screen.getByText("Searching…")).toBeInTheDocument();
+      expect(screen.queryByText("Vendor One")).not.toBeInTheDocument();
+      expect(screen.getByText("Showing 2 of 9")).toBeInTheDocument();
+    });
+  });
 });
