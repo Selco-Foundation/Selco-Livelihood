@@ -3,16 +3,30 @@ import type { FacilityBulkSearchCriteria } from "../types/facility-asset";
 
 const HIERARCHY_KEYS = ["state", "district", "block"] as const;
 
+export const DEFAULT_FACILITY_LIMIT = 100;
+
+interface FacilitySearchOptions {
+  /** End-user name text to match (partial, case-insensitive, on the backend). */
+  pocName?: string;
+  limit?: number;
+}
+
 export function buildFacilitySearchCriteria(
   jurisdiction: JurisdictionBoundaries | null | undefined,
   tenantId: string,
+  { pocName, limit = DEFAULT_FACILITY_LIMIT }: FacilitySearchOptions = {},
 ): FacilityBulkSearchCriteria {
   const criteria: FacilityBulkSearchCriteria = {
-    limit: 100,
+    limit,
     offset: 0,
     isOnmReady: false,
     tenantId: [tenantId],
   };
+
+  const trimmedName = pocName?.trim();
+  if (trimmedName) {
+    criteria.facilityPocNames = [trimmedName];
+  }
 
   if (!jurisdiction) {
     return criteria;
