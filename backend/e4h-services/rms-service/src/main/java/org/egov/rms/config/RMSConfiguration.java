@@ -161,7 +161,7 @@ public class RMSConfiguration {
     private String livelihoodTenantId;
 
     /** ServiceDefs serviceCode of the livelihood "Solar System" issue type. */
-    @Value("${rms.livelihood.issue.type.code:SOLAR}")
+    @Value("${rms.livelihood.issue.type.code:SolarNotWorking}")
     private String livelihoodIssueTypeCode;
 
     /** User name of the SYSTEM_USER account on the livelihood tenant that raises RMS tickets (searched in egov-user). */
