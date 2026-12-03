@@ -10,7 +10,6 @@ import org.egov.common.contract.request.User;
 import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.Alert;
 import org.egov.rms.model.IMServiceRequest;
-import org.egov.rms.model.IMServiceResponse;
 import org.egov.rms.model.LivelihoodTestAlert;
 import org.egov.rms.model.LivelihoodTicketResult;
 import org.springframework.core.ParameterizedTypeReference;
@@ -184,15 +183,19 @@ public class LivelihoodRmsTestFlowService {
         String url = config.getImServiceBaseUrl() + config.getImServiceCreateEndpoint();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<IMServiceResponse> response = restTemplate.exchange(
-                url, HttpMethod.POST, new HttpEntity<>(request, headers), IMServiceResponse.class);
+        // Read as a map: only the incident id is needed, and the livelihood response carries more
+        // (e.g. processHistory) than IMServiceResponse models.
+        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
+                url, HttpMethod.POST, new HttpEntity<>(request, headers),
+                new ParameterizedTypeReference<Map<String, Object>>() {});
 
-        IMServiceResponse body = response.getBody();
-        if (body == null || body.getIncidentWrappers() == null || body.getIncidentWrappers().isEmpty()
-                || body.getIncidentWrappers().get(0).getIncident() == null) {
-            throw new IllegalStateException("im-services response has no incident");
+        Map<String, Object> body = response.getBody();
+        Object wrappers = body != null ? body.get("IncidentWrappers") : null;
+        if (wrappers instanceof List<?> list && !list.isEmpty() && list.get(0) instanceof Map<?, ?> wrapper
+                && wrapper.get("incident") instanceof Map<?, ?> incident && incident.get("incidentId") != null) {
+            return String.valueOf(incident.get("incidentId"));
         }
-        return body.getIncidentWrappers().get(0).getIncident().getIncidentId();
+        throw new IllegalStateException("im-services response has no incident id");
     }
 
     /** The facility's unit (an asset with a parent) of the given type, e.g. its BATTERY. */
