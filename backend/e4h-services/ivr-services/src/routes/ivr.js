@@ -8,6 +8,7 @@ const { sendTicketSms } = require('../services/sms');
 const setu = require('../services/setu4livelihood');
 const sarvam = require('../services/sarvam');
 const location = require('../services/location');
+const { downloadRecording, recordingUrlMismatch } = require('../services/recordingDownload');
 const { contextPath } = require('../contextPath');
 const {
     isValidIndianMobile,
@@ -247,25 +248,26 @@ async function retryRegisteredNumber({ req, res, callId, language, retry, reason
     ));
 }
 
-async function fetchRecording(recordingId) {
+async function fetchRecording(callId, recordingId, plivoRecordUrl) {
     const recordingUrl = buildPlivoRecordingUrl(
         process.env.PLIVO_MEDIA_BASE_URL || 'https://media.plivo.com',
         process.env.PLIVO_AUTH_ID,
         recordingId
     );
+    const mismatch = recordingUrlMismatch(recordingUrl, plivoRecordUrl);
+    if (mismatch) console.warn('Recording URL does not match Plivo RecordUrl', { callId, mismatch });
+
     const credentials = Buffer.from(`${process.env.PLIVO_AUTH_ID}:${process.env.PLIVO_AUTH_TOKEN}`).toString('base64');
-    const response = await fetch(recordingUrl, {
+    return downloadRecording(recordingUrl, {
         redirect: 'error',
         headers: { Authorization: `Basic ${credentials}` },
     });
-    if (!response.ok) throw new Error(`Recording download failed (${response.status})`);
-    return Buffer.from(await response.arrayBuffer());
 }
 
 async function processRecording(callId, recordingUrl, recordingId, language) {
     let remoteCreated = false;
     try {
-        const audio = await fetchRecording(recordingId);
+        const audio = await fetchRecording(callId, recordingId, recordingUrl);
         const safeId = String(recordingId || callId).replace(/[^a-zA-Z0-9_-]/g, '');
         const fileStoreId = await setu.uploadIvrRecording(audio, `${safeId}.mp3`);
         const { rows } = await pool.query(
