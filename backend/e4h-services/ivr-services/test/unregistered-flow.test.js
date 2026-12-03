@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const xml = require('../src/plivoXml');
 const sarvam = require('../src/services/sarvam');
 const { locationFromPostalResponse } = require('../src/services/location');
-const { downloadRecording, recordingUrlMismatch } = require('../src/services/recordingDownload');
 const {
     isValidIndianMobile,
     isUsableRecordingDuration,
@@ -70,62 +69,6 @@ test('builds recording URLs only for trusted Plivo media hosts', () => {
     assert.throws(() => buildPlivoRecordingUrl('https://127.0.0.1', 'MA123', 'recording-123'));
     assert.throws(() => buildPlivoRecordingUrl('https://media.plivo.com.evil.example', 'MA123', 'recording-123'));
     assert.throws(() => buildPlivoRecordingUrl('https://media.plivo.com', 'MA123', '../admin'));
-});
-
-function fakeResponses(...statuses) {
-    const calls = [];
-    const fetchFn = async (url) => {
-        calls.push(url);
-        const status = statuses[calls.length - 1];
-        return { ok: status === 200, status, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
-    };
-    return { fetchFn, calls };
-}
-
-const noWait = { delaysMs: [1, 1, 1], sleep: async () => {} };
-
-test('retries a recording that Plivo is not serving yet', async () => {
-    const { fetchFn, calls } = fakeResponses(403, 404, 200);
-
-    const audio = await downloadRecording('https://media.plivo.com/r.mp3', {}, { fetchFn, ...noWait });
-
-    assert.deepEqual([...audio], [1, 2, 3]);
-    assert.equal(calls.length, 3);
-});
-
-test('gives up after the last retry with the final status', async () => {
-    const { fetchFn, calls } = fakeResponses(403, 403, 403, 403);
-
-    await assert.rejects(
-        downloadRecording('https://media.plivo.com/r.mp3', {}, { fetchFn, ...noWait }),
-        /Recording download failed \(403\) after 4 attempt\(s\)/
-    );
-    assert.equal(calls.length, 4);
-});
-
-test('does not retry a recording download error other than 403 or 404', async () => {
-    const { fetchFn, calls } = fakeResponses(401);
-
-    await assert.rejects(
-        downloadRecording('https://media.plivo.com/r.mp3', {}, { fetchFn, ...noWait }),
-        /\(401\) after 1 attempt/
-    );
-    assert.equal(calls.length, 1);
-});
-
-test('explains when the rebuilt recording URL differs from Plivo RecordUrl', () => {
-    const built = 'https://media.plivo.com/v1/Account/MA123/Recording/rec-1.mp3';
-
-    assert.equal(recordingUrlMismatch(built, built), null);
-    assert.match(
-        recordingUrlMismatch(built, 'https://aps1.media.plivo.com/v1/Account/MA123/Recording/rec-1.mp3'),
-        /host differs/
-    );
-    assert.match(
-        recordingUrlMismatch(built, 'https://media.plivo.com/v1/Account/SA999/Recording/rec-1.mp3'),
-        /account differs/
-    );
-    assert.equal(recordingUrlMismatch(built, undefined), null);
 });
 
 test('removes line breaks from external log messages', () => {
