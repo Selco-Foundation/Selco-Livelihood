@@ -839,4 +839,41 @@ describe("useCreateIncidentForm - end user search", () => {
     expect(result.current.endUserOptions.map((option) => option.code)).toEqual(["ED/2026/0988", "fac-1", "fac-2"]);
     expect(result.current.facilityById.get("ED/2026/0988")).toEqual(rsk);
   });
+
+  it("says when a search is capped and more end users match", async () => {
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation(async (criteria) =>
+      criteria.facilityPocNames ? { facilities: [rsk], total: 73 } : { facilities: base, total: 1482 },
+    );
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk"));
+
+    await waitFor(() =>
+      expect(result.current.endUserListHint).toBe(
+        "Showing 1 of 73 matches. Type more of the name to narrow it down.",
+      ),
+    );
+  });
+
+  it("says when the search fails instead of showing an empty list silently", async () => {
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation(async (criteria) => {
+      if (criteria.facilityPocNames) {
+        throw new Error("network down");
+      }
+      return { facilities: base, total: 1482 };
+    });
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk"));
+
+    await waitFor(() =>
+      expect(result.current.endUserListHint).toBe("Could not search end users. Please try again."),
+    );
+    expect(result.current.isEndUserSearching).toBe(false);
+    expect(result.current.endUserOptions).toEqual([]);
+  });
 });

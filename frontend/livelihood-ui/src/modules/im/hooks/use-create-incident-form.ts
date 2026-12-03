@@ -41,6 +41,7 @@ import {
 const DRAFT_STORAGE_KEY = "livelihood-im-create-draft";
 const END_USER_SEARCH_DEBOUNCE_MS = 300;
 const END_USER_SEARCH_LIMIT = 50;
+const NO_FACILITIES: LivelihoodFacility[] = [];
 
 interface FieldErrors {
   endUser?: string;
@@ -57,6 +58,34 @@ const EMPTY_FORM: CreateIncidentFormValues = {
   complaintType: null,
   comments: "",
 };
+
+/**
+ * Note under the end-user options: a failed search, a search capped at its limit, or a base list
+ * that holds only part of the user's end users. Undefined when the list is complete.
+ */
+function buildEndUserListHint(
+  t: (key: string) => string,
+  list: { isSearch: boolean; isError: boolean; shown: number; total: number },
+): string | undefined {
+  if (list.isSearch && list.isError) {
+    return translateOr(t, "INCIDENT_END_USER_SEARCH_FAILED", "Could not search end users. Please try again.");
+  }
+  if (list.total <= list.shown) {
+    return undefined;
+  }
+  const template = list.isSearch
+    ? translateOr(
+        t,
+        "INCIDENT_END_USER_SEARCH_MORE",
+        "Showing {SHOWN} of {TOTAL} matches. Type more of the name to narrow it down.",
+      )
+    : translateOr(
+        t,
+        "INCIDENT_END_USER_SEARCH_HINT",
+        "Showing {SHOWN} of {TOTAL} end users. Type a name to search all.",
+      );
+  return template.replace("{SHOWN}", String(list.shown)).replace("{TOTAL}", String(list.total));
+}
 
 function buildMediaErrorMessage(
   t: (key: string) => string,
@@ -185,7 +214,7 @@ export function useCreateIncidentForm(inboxPath: string) {
       searchFacilitiesByJurisdiction(endUserSearchCriteria!, accessToken!, user),
   });
 
-  const searchedFacilities = endUserSearchQuery.data?.facilities ?? [];
+  const searchedFacilities = endUserSearchQuery.data?.facilities ?? NO_FACILITIES;
   const isEndUserSearching =
     isEndUserSearchActive &&
     (trimmedEndUserSearch !== debouncedEndUserSearch || endUserSearchQuery.isFetching);
@@ -231,16 +260,17 @@ export function useCreateIncidentForm(inboxPath: string) {
     [facilities, searchedFacilities, optionFacilities],
   );
 
-  const endUserListHint =
-    !isEndUserSearchActive && totalFacilities > facilities.length
-      ? translateOr(
-          t,
-          "INCIDENT_END_USER_SEARCH_HINT",
-          "Showing {SHOWN} of {TOTAL} end users. Type a name to search all.",
-        )
-          .replace("{SHOWN}", String(facilities.length))
-          .replace("{TOTAL}", String(totalFacilities))
-      : undefined;
+  const endUserListSummary = isEndUserSearchActive
+    ? {
+        isSearch: true,
+        isError: endUserSearchQuery.isError,
+        shown: searchedFacilities.length,
+        total: endUserSearchQuery.data?.total ?? searchedFacilities.length,
+      }
+    : { isSearch: false, isError: false, shown: facilities.length, total: totalFacilities };
+  const endUserListHint = isEndUserSearching
+    ? undefined
+    : buildEndUserListHint(t, endUserListSummary);
 
   const assetById = useMemo(
     () => new Map(assets.map((asset) => [asset.assetId, asset])),
