@@ -39,6 +39,8 @@ import {
 } from "../utils/media-validation";
 
 const DRAFT_STORAGE_KEY = "livelihood-im-create-draft";
+const END_USER_SEARCH_DEBOUNCE_MS = 300;
+const END_USER_SEARCH_LIMIT = 50;
 
 interface FieldErrors {
   endUser?: string;
@@ -147,6 +149,46 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const facilities = facilitiesQuery.data?.facilities ?? [];
   const showEndUserDropdown = facilities.length !== 1;
+  const totalFacilities = facilitiesQuery.data?.total ?? facilities.length;
+
+  // The base list above is only the first page of the user's end users. Typing in the end-user
+  // box searches the backend by name instead, so every end user in the jurisdiction can be found.
+  // The results only feed the dropdown options, never the auto-select logic below.
+  const [endUserSearch, setEndUserSearch] = useState("");
+  const [debouncedEndUserSearch, setDebouncedEndUserSearch] = useState("");
+  const trimmedEndUserSearch = endUserSearch.trim();
+  const isEndUserSearchActive = trimmedEndUserSearch.length > 0;
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedEndUserSearch(trimmedEndUserSearch),
+      END_USER_SEARCH_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [trimmedEndUserSearch]);
+
+  const endUserSearchCriteria = useMemo(
+    () =>
+      employeeTenantId && debouncedEndUserSearch
+        ? buildFacilitySearchCriteria(boundaries, employeeTenantId, {
+            pocName: debouncedEndUserSearch,
+            limit: END_USER_SEARCH_LIMIT,
+          })
+        : null,
+    [boundaries, employeeTenantId, debouncedEndUserSearch],
+  );
+
+  const endUserSearchQuery = useQuery({
+    queryKey: ["create-incident-facility-search", endUserSearchCriteria, accessToken],
+    enabled: Boolean(accessToken && endUserSearchCriteria && isEndUserSearchActive),
+    queryFn: () =>
+      searchFacilitiesByJurisdiction(endUserSearchCriteria!, accessToken!, user),
+  });
+
+  const searchedFacilities = endUserSearchQuery.data?.facilities ?? [];
+  const isEndUserSearching =
+    isEndUserSearchActive &&
+    (trimmedEndUserSearch !== debouncedEndUserSearch || endUserSearchQuery.isFetching);
 
   const assetsQuery = useQuery({
     queryKey: [
@@ -167,10 +209,38 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const assets = assetsQuery.data ?? [];
 
+  // End users offered in the dropdown: the search results while text is typed, otherwise the base
+  // list. The chosen end user is always kept, so it stays shown (and selectable) whatever the search.
+  const optionFacilities = useMemo(() => {
+    const source = isEndUserSearchActive ? searchedFacilities : facilities;
+    const selected = form.endUser;
+    if (!selected || source.some((facility) => facility.facilityId === selected.facilityId)) {
+      return source;
+    }
+    return [selected, ...source];
+  }, [isEndUserSearchActive, searchedFacilities, facilities, form.endUser]);
+
   const facilityById = useMemo(
-    () => new Map(facilities.map((facility) => [facility.facilityId, facility])),
-    [facilities],
+    () =>
+      new Map(
+        [...facilities, ...searchedFacilities, ...optionFacilities].map((facility) => [
+          facility.facilityId,
+          facility,
+        ]),
+      ),
+    [facilities, searchedFacilities, optionFacilities],
   );
+
+  const endUserListHint =
+    !isEndUserSearchActive && totalFacilities > facilities.length
+      ? translateOr(
+          t,
+          "INCIDENT_END_USER_SEARCH_HINT",
+          "Showing {SHOWN} of {TOTAL} end users. Type a name to search all.",
+        )
+          .replace("{SHOWN}", String(facilities.length))
+          .replace("{TOTAL}", String(totalFacilities))
+      : undefined;
 
   const assetById = useMemo(
     () => new Map(assets.map((asset) => [asset.assetId, asset])),
@@ -179,7 +249,7 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const endUserOptions = useMemo(
     () =>
-      facilities.map((facility) => {
+      optionFacilities.map((facility) => {
         const endUserName = translateOr(
           t,
           `BOUNDARY_${facility.boundaryCode}`,
@@ -190,7 +260,7 @@ export function useCreateIncidentForm(inboxPath: string) {
           name: endUserName,
         };
       }),
-    [facilities, t],
+    [optionFacilities, t],
   );
 
   const assetOptions = useMemo(
@@ -537,6 +607,9 @@ export function useCreateIncidentForm(inboxPath: string) {
     assetById,
     complaintTypes,
     showEndUserDropdown,
+    onEndUserSearchChange: setEndUserSearch,
+    isEndUserSearching,
+    endUserListHint,
     isFacilitiesLoading: facilitiesQuery.isLoading,
     isAssetsLoading: assetsQuery.isLoading,
     imageUploads,
