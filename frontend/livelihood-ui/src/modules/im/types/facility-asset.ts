@@ -41,4 +41,6 @@ export interface FacilityBulkSearchCriteria {
   district?: string[];
   block?: string[];
   boundaryCodes?: string[];
+  /** Partial, case-insensitive match on the end user's (POC) name. */
+  facilityPocNames?: string[];
 }

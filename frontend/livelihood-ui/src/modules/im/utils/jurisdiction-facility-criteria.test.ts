@@ -3,6 +3,20 @@ import type { JurisdictionBoundaries } from "@/shared";
 import { buildFacilitySearchCriteria, deriveDistrictBlockCodes } from "./jurisdiction-facility-criteria";
 
 describe("buildFacilitySearchCriteria", () => {
+  it("adds a trimmed end-user name and the given limit for a name search", () => {
+    const result = buildFacilitySearchCriteria({ state: ["STATE_1"] }, "tenant-1", {
+      pocName: "  rsk mor ",
+      limit: 50,
+    });
+    expect(result).toMatchObject({ limit: 50, state: ["STATE_1"], facilityPocNames: ["rsk mor"] });
+  });
+
+  it("leaves out the name filter when the name is blank", () => {
+    const result = buildFacilitySearchCriteria(null, "tenant-1", { pocName: "   " });
+    expect(result.facilityPocNames).toBeUndefined();
+    expect(result.limit).toBe(100);
+  });
+
   it("returns the base criteria when jurisdiction is null", () => {
     expect(buildFacilitySearchCriteria(null, "tenant-1")).toEqual({
       limit: 100,
