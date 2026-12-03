@@ -74,6 +74,16 @@ jobs:
           cache-from: type=gha,scope=ivr-services
           cache-to: type=gha,mode=max,scope=ivr-services
 
+      - name: Build and push DB migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend/e4h-services/ivr-services/db
+          file: backend/e4h-services/ivr-services/db/Dockerfile
+          push: true
+          tags: selcohub/ivr-services-db-lh:${{ env.VERSION }}-${{ env.commit_hash }}
+          cache-from: type=gha,scope=ivr-services-db
+          cache-to: type=gha,mode=max,scope=ivr-services-db
+
   Workflow_Trigger:
     if: startsWith(github.ref, 'refs/heads/develop')
     runs-on: ubuntu-latest
