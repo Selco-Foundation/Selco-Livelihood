@@ -61,6 +61,32 @@ extension SolarAssetTypeLabel on SolarAssetType {
   String get bomProductField => bomFields.product.first;
 }
 
+/// Solar asset types the installer must record for [bom]. Battery is the only
+/// optional one: a solution without batteries has no battery columns in its
+/// BOM at all. A battery field that is present — even with a zero quantity,
+/// which the backend sometimes sends by mistake — still requires batteries.
+/// [alsoInclude] keeps types that already hold recorded data (submitted
+/// assets, a saved draft) visible.
+List<SolarAssetType> solarTypesRequiredByBom(
+  Map<String, dynamic> bom, {
+  Iterable<SolarAssetType> alsoInclude = const [],
+}) {
+  final fields = SolarAssetType.battery.bomFields;
+  final hasBattery = [
+    ...fields.product,
+    ...fields.make,
+    ...fields.capacity,
+    ...fields.quantity,
+  ].any(bom.containsKey);
+  return [
+    for (final type in SolarAssetType.values)
+      if (type != SolarAssetType.battery ||
+          hasBattery ||
+          alsoInclude.contains(type))
+        type,
+  ];
+}
+
 enum SolarWorkflowMode { newReport, pending, resubmission, approved }
 
 enum SolarFileKind { image, video, pdf }

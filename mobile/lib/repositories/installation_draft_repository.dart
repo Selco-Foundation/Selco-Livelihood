@@ -340,7 +340,6 @@ class InstallationDraftRepository {
         draft.workflow.activityFacility.billOfMaterial?.solutionId;
     draft.solutionName = _mdmsRepository.solutionName(draft.solutionId);
     draft.systemCode = 'SOLAR';
-    draft.applicableTypes = SolarAssetType.values;
 
     for (final type in SolarAssetType.values) {
       final mdmsType = _mdmsRepository.assetTypes
@@ -377,6 +376,13 @@ class InstallationDraftRepository {
         }
       }
     }
+
+    // Counts are seeded above from the BOM, or come from submitted assets /
+    // a saved draft, so a positive count also covers recorded batteries.
+    draft.applicableTypes = solarTypesRequiredByBom(
+      draft.mergedBom,
+      alsoInclude: SolarAssetType.values.where((t) => draft.countFor(t) > 0),
+    );
 
     draft.bomFormNames
       ..clear()

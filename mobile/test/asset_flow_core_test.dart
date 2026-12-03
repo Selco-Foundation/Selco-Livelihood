@@ -577,6 +577,98 @@ void main() {
     expect(draft.allCountsEntered, isTrue);
   });
 
+  test('battery is hidden only when the BOM has no battery fields', () {
+    for (final bom in <Map<String, dynamic>>[
+      {'bom_battery_quantity': 2},
+      // A zero/blank quantity is a backend data mistake, not "no batteries".
+      {'bom_battery_quantity': 0},
+      {'bom_battery_quantity': ''},
+      {'bom_battery_quantity': null},
+      {'bom_battery_product': 'BATTERY-ITEM'},
+    ]) {
+      expect(solarTypesRequiredByBom(bom), SolarAssetType.values,
+          reason: '$bom');
+    }
+    expect(solarTypesRequiredByBom({'bom_solar_panel_quantity': 3}),
+        [SolarAssetType.inverter, SolarAssetType.panel]);
+    expect(
+      solarTypesRequiredByBom({}, alsoInclude: [SolarAssetType.battery]),
+      SolarAssetType.values,
+    );
+  });
+
+  test('Solar draft without BOM batteries hides and skips battery validation',
+      () {
+    const workflow = ActivityFacilityWorkflow(
+      activityFacility: ActivityFacility(
+        id: 'solar-no-battery',
+        componentType: 'SOLAR',
+        billOfMaterial: BillOfMaterial(
+          name: 'Solar',
+          data: {
+            'bom_inverter_pcu_quantity': 1,
+            'bom_solar_panel_quantity': 3,
+          },
+        ),
+      ),
+    );
+
+    final draft = InstallationDraftRepository()
+        .createSolar(workflow, SolarWorkflowMode.newReport);
+
+    expect(draft.applicableTypes,
+        [SolarAssetType.inverter, SolarAssetType.panel]);
+    expect(draft.allCountsEntered, isTrue);
+    expect(draft.mergedBom.containsKey('bom_battery_quantity'), isFalse);
+  });
+
+  test('Solar draft with a zero BOM battery quantity still requires batteries',
+      () {
+    const workflow = ActivityFacilityWorkflow(
+      activityFacility: ActivityFacility(
+        id: 'solar-zero-battery',
+        componentType: 'SOLAR',
+        billOfMaterial: BillOfMaterial(
+          name: 'Solar',
+          data: {
+            'bom_battery_quantity': 0,
+            'bom_inverter_pcu_quantity': 1,
+            'bom_solar_panel_quantity': 3,
+          },
+        ),
+      ),
+    );
+
+    final draft = InstallationDraftRepository()
+        .createSolar(workflow, SolarWorkflowMode.newReport);
+
+    expect(draft.applicableTypes, contains(SolarAssetType.battery));
+    expect(draft.countFor(SolarAssetType.battery), 0);
+    expect(draft.allCountsEntered, isFalse);
+  });
+
+  test('Solar draft keeps batteries already recorded despite no BOM batteries',
+      () {
+    const workflow = ActivityFacilityWorkflow(
+      activityFacility: ActivityFacility(
+        id: 'solar-recorded-battery',
+        componentType: 'SOLAR',
+        billOfMaterial: BillOfMaterial(
+          name: 'Solar',
+          data: {'bom_solar_panel_quantity': 3},
+        ),
+      ),
+    );
+    final repository = InstallationDraftRepository();
+    final draft = repository.createSolar(workflow, SolarWorkflowMode.newReport);
+    expect(draft.applicableTypes, isNot(contains(SolarAssetType.battery)));
+
+    draft.setCount(SolarAssetType.battery, 1);
+    repository.applyBomDerivedValues(draft);
+
+    expect(draft.applicableTypes, contains(SolarAssetType.battery));
+  });
+
   test('charge controller BOM fields drive the Inverter asset flow', () {
     const workflow = ActivityFacilityWorkflow(
       activityFacility: ActivityFacility(
