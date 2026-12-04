@@ -19,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -84,7 +85,15 @@ public class LivelihoodSmsNotificationService {
                             + "Reason: {reason}. Please respond at the earliest or track ticket details on {url} - SELCO Foundation"),
             Map.entry(LIV_TPL_033,
                     "A follow-up action is required for livelihood ticket for {ticket_type} with ID {incidentId} submitted on {date}. "
-                            + "Reason: {reason}. Please take necessary action or track ticket details on {url} - SELCO Foundation")
+                            + "Reason: {reason}. Please take necessary action or track ticket details on {url} - SELCO Foundation"),
+            Map.entry(LIV_TPL_RMS_001,
+                    "Our remote monitoring detected an issue with your solar system: {sub_asset} - {issue_sub_type}. "
+                            + "A livelihood support ticket with ID {incidentId} has been raised on {date} and assigned to your "
+                            + "vendor. Track your ticket on {url} - SELCO Foundation"),
+            Map.entry(LIV_TPL_RMS_002,
+                    "An RMS auto-generated livelihood ticket with ID {incidentId} has been raised on {date} for end user "
+                            + "{end_user_name}: {sub_asset} - {issue_sub_type}. Please review and take necessary action. "
+                            + "Track the ticket on {url} - SELCO Foundation")
     );
 
     private final IMConfiguration config;
@@ -163,12 +172,34 @@ public class LivelihoodSmsNotificationService {
         placeholders.put("raised_date", formatRaisedDate(incident));
         placeholders.put("url", resolveAppUrl(request));
         placeholders.put("end_user_name", resolveEndUserName(incident));
+        placeholders.put("sub_asset", resolveSubAsset(incident));
+        placeholders.put("issue_sub_type", resolveIssueSubType(incident));
         placeholders.put("reason", resolveReason(request));
         placeholders.put("out_of_scope_reason", resolveOutOfScopeReason(request));
         String quotationLink = resolveQuotationLink(request);
         placeholders.put("quotation_link", quotationLink);
         placeholders.put("quotation_short_link", quotationLink);
         return placeholders;
+    }
+
+    private String resolveSubAsset(Incident incident) {
+        String subAssetType = livelihoodIssueTypeUtil.extractDetail(incident, LIVELIHOOD_SUB_ASSET_TYPE_DETAIL_KEY);
+        return StringUtils.isNotBlank(subAssetType) ? capitalize(subAssetType) : "";
+    }
+
+    private String resolveIssueSubType(Incident incident) {
+        String name = livelihoodIssueTypeUtil.extractDetail(incident, LIVELIHOOD_ISSUE_SUB_TYPE_NAME_DETAIL_KEY);
+        if (StringUtils.isNotBlank(name)) {
+            return name.trim();
+        }
+        String code = incident.getIncidentSubType();
+        return StringUtils.isNotBlank(code) ? capitalize(code.replace('_', ' ')) : "";
+    }
+
+    /** "BATTERY" → "Battery", "NO CHARGING" → "No charging". */
+    private static String capitalize(String value) {
+        String lower = value.trim().toLowerCase(Locale.ROOT);
+        return lower.isEmpty() ? lower : Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
     private String resolveAssetType(Incident incident) {

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.rms.service.CenterIdMappingService;
 import org.egov.rms.service.DataCollectorService;
+import org.egov.rms.service.LivelihoodRmsTestFlowService;
 import org.egov.rms.service.RMSOrchestratorService;
 import org.egov.rms.service.TicketPauseService;
 import org.egov.rms.service.TicketStatusUpdateService;
@@ -40,13 +41,18 @@ public class RMSController {
     private final TicketStatusUpdateService ticketStatusUpdateService;
     private final TicketPauseService ticketPauseService;
     private final RMSConfiguration config;
+    private final LivelihoodRmsTestFlowService livelihoodRmsTestFlowService;
 
     /**
      * Manual trigger endpoint for RMS workflow
      */
     @PostMapping("/trigger")
-    public ResponseEntity<String> triggerWorkflow() {
+    public ResponseEntity<?> triggerWorkflow() {
         try {
+            if (Boolean.TRUE.equals(config.getLivelihoodTestFlowEnabled())) {
+                log.info("Manual trigger received: running the livelihood RMS test flow");
+                return ResponseEntity.ok(livelihoodRmsTestFlowService.run());
+            }
             log.info("Manual trigger received for RMS workflow");
             orchestratorService.executeWorkflow();
             return ResponseEntity.ok("RMS workflow executed successfully");

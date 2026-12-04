@@ -24,9 +24,9 @@ export function ComplaintSummarySection({
         {complaintDetails.rows.map((row) => (
           <div key={row.labelKey} className="min-w-0 space-y-1">
             <dt className="text-sm font-normal text-ink-600">
-              {translateOr(t, row.labelKey, row.labelKey)}
+              {translateOr(t, row.labelKey, row.labelFallback ?? row.labelKey)}
             </dt>
-            <dd className="text-sm font-medium break-words text-ink-950">
+            <dd className="text-sm font-medium break-words whitespace-pre-line text-ink-950">
               {translateDetailValue(row.value, t)}
             </dd>
           </div>
