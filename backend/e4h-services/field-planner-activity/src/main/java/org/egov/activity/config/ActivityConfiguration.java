@@ -357,7 +357,8 @@ public class ActivityConfiguration {
     @Value("${egov.otp.validate.url}")
     private String otpServiceValidateUrl;
 
-    @Value("${activity.facility.otp.sms.message.template:Your OTP for facility verification is {otp}.}")
+    // DLT template 1777179628785240812: the text must match the registered one exactly
+    @Value("${activity.facility.otp.sms.message.template:Your Installation Completion Code is {otp}. Please share this code with the technician to confirm that the installation is complete. - SELCO Foundation}")
     private String otpSmsTemplate;
 
     /**
