@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -49,4 +50,12 @@ public class Asset {
 
     @JsonProperty("serialNumber")
     private String serialNumber;
+
+    /** Set on a unit (e.g. the PANEL/BATTERY/INVERTER of a SOLAR asset): the assetId of its parent. */
+    @JsonProperty("parentId")
+    private String parentId;
+
+    /** Units of this asset; only returned when the search asks for includeChildren. */
+    @JsonProperty("children")
+    private List<Asset> children;
 }

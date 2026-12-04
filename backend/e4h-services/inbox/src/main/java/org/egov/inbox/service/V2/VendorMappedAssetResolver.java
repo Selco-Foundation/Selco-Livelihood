@@ -179,16 +179,20 @@ public class VendorMappedAssetResolver {
 
     private Set<String> collectAssetIds(RequestInfo requestInfo, Map<String, Object> criteria) {
         Set<String> assetIds = new LinkedHashSet<>();
+        // asset-registry hides units (PANEL/BATTERY/INVERTER of a SOLAR asset) from end users, POCs and
+        // vendors, but tickets can be raised on a unit (e.g. RMS), so take each asset's units too.
+        Map<String, Object> withChildren = new HashMap<>(criteria);
+        withChildren.put("includeChildren", Boolean.TRUE);
         int offset = 0;
         while (true) {
-            List<Map<String, Object>> page = searchAssetsPage(requestInfo, criteria, offset);
+            List<Map<String, Object>> page = searchAssetsPage(requestInfo, withChildren, offset);
             if (CollectionUtils.isEmpty(page)) {
                 break;
             }
             for (Map<String, Object> asset : page) {
-                Object assetId = asset.get("assetId");
-                if (assetId != null && StringUtils.isNotBlank(assetId.toString())) {
-                    assetIds.add(assetId.toString().trim());
+                addAssetId(assetIds, asset);
+                for (Map<String, Object> child : castToListOfMaps(asset.get("children"))) {
+                    addAssetId(assetIds, child);
                 }
             }
             if (page.size() < ASSET_PAGE_SIZE) {
@@ -197,6 +201,13 @@ public class VendorMappedAssetResolver {
             offset += ASSET_PAGE_SIZE;
         }
         return assetIds;
+    }
+
+    private static void addAssetId(Set<String> assetIds, Map<String, Object> asset) {
+        Object assetId = asset != null ? asset.get("assetId") : null;
+        if (assetId != null && StringUtils.isNotBlank(assetId.toString())) {
+            assetIds.add(assetId.toString().trim());
+        }
     }
 
     private List<Map<String, Object>> searchAssetsPage(

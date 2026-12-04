@@ -6,6 +6,7 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.im.config.IMConfiguration;
 import org.egov.im.util.LivelihoodTenantUtil;
 import org.egov.im.web.models.Boundary;
+import org.egov.im.web.models.Incident;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -21,6 +22,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static org.egov.im.util.IMConstants.LIVELIHOOD_PARENT_ASSET_ID_DETAIL_KEY;
 
 @Slf4j
 @Service
@@ -151,6 +154,22 @@ public class BoundaryService {
             log.error("Error enriching boundary details for boundaryCode={} boundaryType={}", boundaryCode, boundaryType, e);
             return null;
         }
+    }
+
+    /**
+     * The facility boundary of a livelihood ticket: its asset boundary without the trailing "_<assetId>". A unit
+     * (PANEL/BATTERY/INVERTER of a SOLAR asset) shares its parent's boundary, which ends with the parent's id.
+     */
+    static String resolveFacilityBoundaryCode(Incident incident) {
+        String facilityBoundary = resolveFacilityBoundaryCode(incident.getBoundaryCode(), incident.getAssetId());
+        if (facilityBoundary == null || !facilityBoundary.equals(incident.getBoundaryCode())) {
+            return facilityBoundary;
+        }
+        Object parentAssetId = incident.getAdditionalDetail() instanceof Map<?, ?> details
+                ? details.get(LIVELIHOOD_PARENT_ASSET_ID_DETAIL_KEY) : null;
+        return parentAssetId != null
+                ? resolveFacilityBoundaryCode(incident.getBoundaryCode(), String.valueOf(parentAssetId))
+                : facilityBoundary;
     }
 
     static String resolveFacilityBoundaryCode(String boundaryCode, String assetId) {
