@@ -29,6 +29,12 @@ SECTION_SOLAR = "bill of material"
 SECTION_MACHINE = "associated machines"
 SECTION_TECHNICIAN = "system functionality parameters"
 
+# The components that define the system. The technician app shows their Make read-only from this
+# template and blocks submit without it, so the Project Manager must fill it here.
+# "Charge Controller" is the DC Solutions' name for the Inverter / PCU slot. A batteryless
+# Solution has no Battery row, so it is never checked for one.
+MAKE_REQUIRED_CATEGORIES = frozenset({"Solar Panel", "Battery", "Inverter / PCU", "Charge Controller"})
+
 # Column positions within the BOM sections, 1-based.
 COL_SL_NO = 1
 COL_PRODUCT = 2
@@ -214,6 +220,10 @@ def validate_line_items(parsed: ParsedTemplate) -> Tuple[Dict[int, List[str]], L
         quantity_error = _validate_quantity(item.quantity)
         if quantity_error:
             add(item.row, quantity_error)
+        if (item.section == "solar"
+                and item.category in MAKE_REQUIRED_CATEGORIES
+                and not item.make):
+            add(item.row, f"Make is required for {item.category}")
         # A line item with no category above it means rows were inserted before the first
         # category header, which would silently lose the item's grouping.
         if item.section == "solar" and not item.category:
