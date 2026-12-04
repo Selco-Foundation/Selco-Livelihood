@@ -70,6 +70,7 @@ function baseState(overrides: Record<string, unknown> = {}) {
     complaintTypes: [],
     showEndUserDropdown: true,
     isFacilitiesLoading: false,
+    isEndUserListLoading: false,
     isAssetsLoading: false,
     imageUploads: [],
     videoUploads: [],
@@ -201,7 +202,7 @@ describe("CreateTicketForm - asset field", () => {
   });
 
   it("keeps the End User field usable and shows Loading while end users load", () => {
-    renderForm({ isFacilitiesLoading: true });
+    renderForm({ isEndUserListLoading: true });
 
     expect(selectTriggerFor("End User")).toBeEnabled();
     expect(selectTriggerFor("End User")).toHaveTextContent("Loading...");

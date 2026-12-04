@@ -87,10 +87,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   const triggerId = useId();
   const labelId = `${triggerId}-label`;
   const errorId = `${triggerId}-error`;
-  const loadingText = translateOr(t, "CORE_COMMON_LOADING", "Loading...");
-  const resolvedPlaceholder = isLoading
-    ? loadingText
-    : (placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select"));
+  const resolvedPlaceholder = triggerPlaceholder(t, isLoading, placeholder);
 
   const sortedOptions = useMemo(
     () => (keepOrder ? options : [...options].sort((a, b) => a.name.localeCompare(b.name))),
@@ -227,7 +224,9 @@ function OptionList<TOption extends SearchableSelectOption>({
 
   if (isSearching || options.length === 0) {
     return (
-      <p className="px-2 py-1.5 text-sm text-muted-foreground">
+      // role="status" so screen readers hear "Loading..." turn into "No options found" without
+      // focus leaving the search box.
+      <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
         {emptyListText(t, isSearching, isLoading)}
       </p>
     );
@@ -248,7 +247,14 @@ function OptionList<TOption extends SearchableSelectOption>({
   ));
 }
 
-function emptyListText(t: ReturnType<typeof useTranslate>["t"], isSearching: boolean, isLoading: boolean) {
+type Translate = ReturnType<typeof useTranslate>["t"];
+
+function triggerPlaceholder(t: Translate, isLoading: boolean, placeholder: string | undefined) {
+  if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
+  return placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select");
+}
+
+function emptyListText(t: Translate, isSearching: boolean, isLoading: boolean) {
   if (isSearching) return translateOr(t, "ES_COMMON_SEARCHING", "Searching…");
   if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
   return translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found");

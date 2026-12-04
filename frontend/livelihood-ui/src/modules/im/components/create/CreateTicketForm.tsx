@@ -36,7 +36,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
     onEndUserSearchChange,
     isEndUserSearching,
     endUserListHint,
-    isFacilitiesLoading,
+    isEndUserListLoading,
     isAssetsLoading,
     imageUploads,
     videoUploads,
@@ -115,7 +115,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 required
                 value={form.endUser?.facilityId ?? ""}
                 options={endUserOptions}
-                isLoading={isFacilitiesLoading}
+                isLoading={isEndUserListLoading}
                 error={fieldErrors.endUser}
                 onSearchChange={onEndUserSearchChange}
                 isSearching={isEndUserSearching}

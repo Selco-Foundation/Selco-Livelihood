@@ -220,7 +220,7 @@ describe("SearchableSelect", () => {
 
       // Once on the trigger, once as the list's empty-state line.
       expect(screen.getAllByText("Loading...")).toHaveLength(2);
-      expect(screen.getByText("Loading...", { selector: "p" })).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Loading...");
       expect(screen.queryByText("No options found")).not.toBeInTheDocument();
     });
 
