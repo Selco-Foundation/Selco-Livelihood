@@ -23,6 +23,21 @@ interface SearchableSelectBaseProps<TOption extends SearchableSelectOption> {
   /** Keeps the given order (e.g. 1 month, 6 months, 1 year) instead of sorting by name. */
   keepOrder?: boolean;
   onChange: (option: TOption | null) => void;
+  /**
+   * Server-side search: when set, the typed text is passed here (and "" when the list closes) and the
+   * options are shown as given, without filtering them in the browser. Use it when `options` is only
+   * a page of a larger list, so the caller can fetch matches from the backend.
+   */
+  onSearchChange?: (query: string) => void;
+  /** Shows a "Searching…" line in place of the options while the caller fetches matches. */
+  isSearching?: boolean;
+  /**
+   * The options are still being fetched. Unlike `disabled`, the list can still be opened (and searched,
+   * in server-search mode); the trigger and the empty list say "Loading…" until options arrive.
+   */
+  isLoading?: boolean;
+  /** Muted note under the options, e.g. that only part of the list is loaded. */
+  hint?: string;
 }
 
 /**
@@ -59,6 +74,10 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   errorAsTooltip = false,
   keepOrder = false,
   onChange,
+  onSearchChange,
+  isSearching = false,
+  isLoading = false,
+  hint,
 }: Readonly<SearchableSelectProps<TOption>>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -68,7 +87,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   const triggerId = useId();
   const labelId = `${triggerId}-label`;
   const errorId = `${triggerId}-error`;
-  const resolvedPlaceholder = placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select");
+  const resolvedPlaceholder = triggerPlaceholder(t, isLoading, placeholder);
 
   const sortedOptions = useMemo(
     () => (keepOrder ? options : [...options].sort((a, b) => a.name.localeCompare(b.name))),
@@ -82,9 +101,14 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
 
   const filteredOptions = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) return sortedOptions;
+    if (!normalizedQuery || onSearchChange) return sortedOptions;
     return sortedOptions.filter((option) => option.name.toLowerCase().includes(normalizedQuery));
-  }, [sortedOptions, query]);
+  }, [sortedOptions, query, onSearchChange]);
+
+  const updateQuery = (nextQuery: string) => {
+    setQuery(nextQuery);
+    onSearchChange?.(nextQuery);
+  };
 
   return (
     <div className={cn("min-w-0 space-y-1.5", errorAsTooltip && "relative")}>
@@ -104,7 +128,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
         open={open}
         onOpenChange={(nextOpen) => {
           setOpen(nextOpen);
-          if (!nextOpen) setQuery("");
+          if (!nextOpen) updateQuery("");
         }}
       >
         <PopoverTrigger asChild>
@@ -119,6 +143,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
             aria-labelledby={label ? `${labelId} ${triggerId}` : undefined}
             aria-label={label ? undefined : ariaLabel}
             aria-describedby={error ? errorId : undefined}
+            aria-busy={isLoading || undefined}
             className={cn(
               "livelihood-filter-select flex items-center justify-between gap-2 pr-3 text-left disabled:cursor-not-allowed disabled:opacity-50",
               !selectedOption && "text-muted-foreground",
@@ -139,36 +164,25 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
             <Input
               autoFocus
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => updateQuery(event.target.value)}
               placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
               className="h-8 pl-8 text-sm"
             />
           </div>
           <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto pr-2">
-            {filteredOptions.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
-                {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
-              </p>
-            ) : (
-              filteredOptions.map((option) => (
-                <button
-                  key={option.code}
-                  type="button"
-                  onClick={() => {
-                    onChange(option);
-                    setOpen(false);
-                    setQuery("");
-                  }}
-                  className={cn(
-                    "w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-sm hover:underline",
-                    option.code === value && "bg-accent text-accent-foreground",
-                  )}
-                >
-                  {option.name}
-                </button>
-              ))
-            )}
+            <OptionList
+              options={filteredOptions}
+              value={value}
+              isSearching={isSearching}
+              isLoading={isLoading}
+              onPick={(option) => {
+                onChange(option);
+                setOpen(false);
+                updateQuery("");
+              }}
+            />
           </div>
+          {hint ? <p className="mt-2 border-t px-2 pt-2 text-xs text-muted-foreground">{hint}</p> : null}
         </PopoverContent>
       </Popover>
       {error && errorAsTooltip ? (
@@ -189,4 +203,59 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
       ) : null}
     </div>
   );
+}
+
+interface OptionListProps<TOption extends SearchableSelectOption> {
+  options: TOption[];
+  value: string;
+  isSearching: boolean;
+  isLoading: boolean;
+  onPick: (option: TOption) => void;
+}
+
+function OptionList<TOption extends SearchableSelectOption>({
+  options,
+  value,
+  isSearching,
+  isLoading,
+  onPick,
+}: Readonly<OptionListProps<TOption>>) {
+  const { t } = useTranslate();
+
+  if (isSearching || options.length === 0) {
+    return (
+      // <output> has the implicit "status" role, so screen readers hear "Loading..." turn into
+      // "No options found" without focus leaving the search box.
+      <output className="block px-2 py-1.5 text-sm text-muted-foreground">
+        {emptyListText(t, isSearching, isLoading)}
+      </output>
+    );
+  }
+
+  return options.map((option) => (
+    <button
+      key={option.code}
+      type="button"
+      onClick={() => onPick(option)}
+      className={cn(
+        "w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-sm hover:underline",
+        option.code === value && "bg-accent text-accent-foreground",
+      )}
+    >
+      {option.name}
+    </button>
+  ));
+}
+
+type Translate = ReturnType<typeof useTranslate>["t"];
+
+function triggerPlaceholder(t: Translate, isLoading: boolean, placeholder: string | undefined) {
+  if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
+  return placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select");
+}
+
+function emptyListText(t: Translate, isSearching: boolean, isLoading: boolean) {
+  if (isSearching) return translateOr(t, "ES_COMMON_SEARCHING", "Searching…");
+  if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
+  return translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found");
 }

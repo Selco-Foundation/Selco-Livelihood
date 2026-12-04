@@ -137,4 +137,120 @@ describe("SearchableSelect", () => {
     expect(screen.getByLabelText("No staff")).toBeInTheDocument();
     expect(screen.queryByText("No staff")).not.toBeInTheDocument();
   });
+
+  describe("server-side search (onSearchChange)", () => {
+    it("passes the typed text to onSearchChange and does not filter the options itself", async () => {
+      const user = userEvent.setup();
+      const onSearchChange = vi.fn();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+      await user.type(screen.getByPlaceholderText("Search"), "two");
+
+      expect(onSearchChange).toHaveBeenLastCalledWith("two");
+      expect(screen.getByText("Vendor One")).toBeInTheDocument();
+      expect(screen.getByText("Vendor Two")).toBeInTheDocument();
+    });
+
+    it("resets the search text through onSearchChange after a pick", async () => {
+      const user = userEvent.setup();
+      const onSearchChange = vi.fn();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+      await user.type(screen.getByPlaceholderText("Search"), "v");
+      await user.click(screen.getByText("Vendor One"));
+
+      expect(onSearchChange).toHaveBeenLastCalledWith("");
+    });
+
+    it("shows Searching instead of the options while searching, and the hint under the list", async () => {
+      const user = userEvent.setup();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={options}
+          onChange={vi.fn()}
+          onSearchChange={vi.fn()}
+          isSearching
+          hint="Showing 2 of 9"
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+
+      expect(screen.getByText("Searching…")).toBeInTheDocument();
+      expect(screen.queryByText("Vendor One")).not.toBeInTheDocument();
+      expect(screen.getByText("Showing 2 of 9")).toBeInTheDocument();
+    });
+  });
+
+  describe("while loading (isLoading)", () => {
+    it("says Loading on the trigger, stays enabled and marks itself busy", () => {
+      render(<SearchableSelect label="Vendor" value="" options={[]} onChange={vi.fn()} isLoading />);
+
+      const trigger = screen.getByRole("button", { name: /^Vendor/ });
+      expect(trigger).toHaveTextContent("Loading...");
+      expect(trigger).toBeEnabled();
+      expect(trigger).toHaveAttribute("aria-busy", "true");
+    });
+
+    it("opens and shows Loading instead of No options found", async () => {
+      const user = userEvent.setup();
+      render(<SearchableSelect label="Vendor" value="" options={[]} onChange={vi.fn()} isLoading />);
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+
+      // Once on the trigger, once as the list's empty-state line.
+      expect(screen.getAllByText("Loading...")).toHaveLength(2);
+      expect(screen.getByRole("status")).toHaveTextContent("Loading...");
+      expect(screen.queryByText("No options found")).not.toBeInTheDocument();
+    });
+
+    it("still lets the user type a server search while the list loads", async () => {
+      const user = userEvent.setup();
+      const onSearchChange = vi.fn();
+      render(
+        <SearchableSelect
+          label="Vendor"
+          value=""
+          options={[]}
+          onChange={vi.fn()}
+          onSearchChange={onSearchChange}
+          isLoading
+        />,
+      );
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+      await user.type(screen.getByPlaceholderText("Search"), "rsk");
+
+      expect(onSearchChange).toHaveBeenLastCalledWith("rsk");
+    });
+
+    it("shows options that are already there, e.g. search results", async () => {
+      const user = userEvent.setup();
+      render(<SearchableSelect label="Vendor" value="" options={options} onChange={vi.fn()} isLoading />);
+
+      await user.click(screen.getByRole("button", { name: /^Vendor/ }));
+
+      expect(screen.getByText("Vendor One")).toBeInTheDocument();
+    });
+  });
 });

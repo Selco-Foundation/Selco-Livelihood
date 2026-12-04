@@ -70,6 +70,7 @@ function baseState(overrides: Record<string, unknown> = {}) {
     complaintTypes: [],
     showEndUserDropdown: true,
     isFacilitiesLoading: false,
+    isEndUserListLoading: false,
     isAssetsLoading: false,
     imageUploads: [],
     videoUploads: [],
@@ -190,13 +191,21 @@ describe("CreateTicketForm - asset field", () => {
     expect(selectTriggerFor("Asset")).toBeEnabled();
   });
 
-  it("disables the Asset field while assets are loading even with an end user selected", () => {
+  it("shows Loading on the Asset field (not disabled) while assets load", () => {
     renderForm({
       form: { endUser: facility, asset: null, complaintType: null, comments: "" },
       isAssetsLoading: true,
     });
 
-    expect(selectTriggerFor("Asset")).toBeDisabled();
+    expect(selectTriggerFor("Asset")).toBeEnabled();
+    expect(selectTriggerFor("Asset")).toHaveTextContent("Loading...");
+  });
+
+  it("keeps the End User field usable and shows Loading while end users load", () => {
+    renderForm({ isEndUserListLoading: true });
+
+    expect(selectTriggerFor("End User")).toBeEnabled();
+    expect(selectTriggerFor("End User")).toHaveTextContent("Loading...");
   });
 
   it("calls handleAssetChange with the matching asset from assetById on selection", async () => {

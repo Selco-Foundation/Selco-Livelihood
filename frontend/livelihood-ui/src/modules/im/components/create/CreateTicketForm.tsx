@@ -33,7 +33,10 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
     assetById,
     complaintTypes,
     showEndUserDropdown,
-    isFacilitiesLoading,
+    onEndUserSearchChange,
+    isEndUserSearching,
+    endUserListHint,
+    isEndUserListLoading,
     isAssetsLoading,
     imageUploads,
     videoUploads,
@@ -112,8 +115,11 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 required
                 value={form.endUser?.facilityId ?? ""}
                 options={endUserOptions}
-                disabled={isFacilitiesLoading}
+                isLoading={isEndUserListLoading}
                 error={fieldErrors.endUser}
+                onSearchChange={onEndUserSearchChange}
+                isSearching={isEndUserSearching}
+                hint={endUserListHint}
                 onChange={(option) =>
                   handleEndUserChange(
                     option ? (facilityById.get(option.code) ?? null) : null,
@@ -136,7 +142,8 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
               required
               value={form.asset?.assetId ?? ""}
               options={assetOptions}
-              disabled={!form.endUser || isAssetsLoading}
+              disabled={!form.endUser}
+              isLoading={isAssetsLoading}
               error={fieldErrors.asset}
               onChange={(option) =>
                 handleAssetChange(option ? (assetById.get(option.code) ?? null) : null)

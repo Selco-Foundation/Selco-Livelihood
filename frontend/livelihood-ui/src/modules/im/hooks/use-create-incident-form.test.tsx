@@ -783,3 +783,116 @@ describe("useCreateIncidentForm - clearForm / draft persistence", () => {
     expect(result.current.form.comments).toBe("");
   });
 });
+
+describe("useCreateIncidentForm - end user search", () => {
+  const base = [facility({ facilityId: "fac-1", facilityPocName: "POC One" }), facility({ facilityId: "fac-2", facilityPocName: "POC Two" })];
+  const rsk = facility({ facilityId: "ED/2026/0988", facilityPocName: "Rsk Morab" });
+
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "token-1", employeeTenantId: "tenant-1", user: authedUser });
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation(async (criteria) =>
+      criteria.facilityPocNames ? { facilities: [rsk], total: 1 } : { facilities: base, total: 1482 },
+    );
+  });
+
+  it("tells the user only part of the list is loaded", async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+    expect(result.current.endUserListHint).toBe("Showing 2 of 1482 end users. Type a name to search all.");
+  });
+
+  it("shows the base list as loading only until the user types, so an empty search is not shown as loading", async () => {
+    // The base list never arrives; the name search finds nothing.
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation((criteria) =>
+      criteria.facilityPocNames
+        ? Promise.resolve({ facilities: [], total: 0 })
+        : new Promise(() => {}),
+    );
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.isEndUserListLoading).toBe(true));
+
+    act(() => result.current.onEndUserSearchChange("nobody"));
+
+    await waitFor(() => expect(result.current.isEndUserSearching).toBe(false));
+    expect(result.current.isFacilitiesLoading).toBe(true);
+    expect(result.current.isEndUserListLoading).toBe(false);
+    expect(result.current.endUserOptions).toEqual([]);
+  });
+
+  it("searches the backend by name and offers the matches without auto-selecting one", async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk mor"));
+    expect(result.current.isEndUserSearching).toBe(true);
+
+    await waitFor(() =>
+      expect(result.current.endUserOptions).toEqual([{ code: "ED/2026/0988", name: "Rsk Morab" }]),
+    );
+    expect(result.current.isEndUserSearching).toBe(false);
+    expect(result.current.endUserListHint).toBeUndefined();
+    expect(result.current.form.endUser).toBeNull();
+    expect(result.current.showEndUserDropdown).toBe(true);
+    expect(vi.mocked(searchFacilitiesByJurisdiction)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ facilityPocNames: ["rsk mor"], limit: 50 }),
+      "token-1",
+      authedUser,
+    );
+  });
+
+  it("keeps a searched end user selected and listed after the search text is cleared", async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk"));
+    await waitFor(() => expect(result.current.facilityById.has("ED/2026/0988")).toBe(true));
+    act(() => result.current.handleEndUserChange(result.current.facilityById.get("ED/2026/0988")!));
+    act(() => result.current.onEndUserSearchChange(""));
+
+    expect(result.current.form.endUser).toEqual(rsk);
+    expect(result.current.endUserOptions.map((option) => option.code)).toEqual(["ED/2026/0988", "fac-1", "fac-2"]);
+    expect(result.current.facilityById.get("ED/2026/0988")).toEqual(rsk);
+  });
+
+  it("says when a search is capped and more end users match", async () => {
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation(async (criteria) =>
+      criteria.facilityPocNames ? { facilities: [rsk], total: 73 } : { facilities: base, total: 1482 },
+    );
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk"));
+
+    await waitFor(() =>
+      expect(result.current.endUserListHint).toBe(
+        "Showing 1 of 73 matches. Type more of the name to narrow it down.",
+      ),
+    );
+  });
+
+  it("says when the search fails instead of showing an empty list silently", async () => {
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation(async (criteria) => {
+      if (criteria.facilityPocNames) {
+        throw new Error("network down");
+      }
+      return { facilities: base, total: 1482 };
+    });
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.endUserOptions).toHaveLength(2));
+
+    act(() => result.current.onEndUserSearchChange("rsk"));
+
+    await waitFor(() =>
+      expect(result.current.endUserListHint).toBe("Could not search end users. Please try again."),
+    );
+    expect(result.current.isEndUserSearching).toBe(false);
+    expect(result.current.endUserOptions).toEqual([]);
+  });
+});

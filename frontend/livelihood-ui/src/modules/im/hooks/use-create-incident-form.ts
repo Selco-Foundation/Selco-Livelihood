@@ -39,6 +39,9 @@ import {
 } from "../utils/media-validation";
 
 const DRAFT_STORAGE_KEY = "livelihood-im-create-draft";
+const END_USER_SEARCH_DEBOUNCE_MS = 300;
+const END_USER_SEARCH_LIMIT = 50;
+const NO_FACILITIES: LivelihoodFacility[] = [];
 
 interface FieldErrors {
   endUser?: string;
@@ -55,6 +58,34 @@ const EMPTY_FORM: CreateIncidentFormValues = {
   complaintType: null,
   comments: "",
 };
+
+/**
+ * Note under the end-user options: a failed search, a search capped at its limit, or a base list
+ * that holds only part of the user's end users. Undefined when the list is complete.
+ */
+function buildEndUserListHint(
+  t: (key: string) => string,
+  list: { isSearch: boolean; isError: boolean; shown: number; total: number },
+): string | undefined {
+  if (list.isSearch && list.isError) {
+    return translateOr(t, "INCIDENT_END_USER_SEARCH_FAILED", "Could not search end users. Please try again.");
+  }
+  if (list.total <= list.shown) {
+    return undefined;
+  }
+  const template = list.isSearch
+    ? translateOr(
+        t,
+        "INCIDENT_END_USER_SEARCH_MORE",
+        "Showing {SHOWN} of {TOTAL} matches. Type more of the name to narrow it down.",
+      )
+    : translateOr(
+        t,
+        "INCIDENT_END_USER_SEARCH_HINT",
+        "Showing {SHOWN} of {TOTAL} end users. Type a name to search all.",
+      );
+  return template.replace("{SHOWN}", String(list.shown)).replace("{TOTAL}", String(list.total));
+}
 
 function buildMediaErrorMessage(
   t: (key: string) => string,
@@ -147,6 +178,49 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const facilities = facilitiesQuery.data?.facilities ?? [];
   const showEndUserDropdown = facilities.length !== 1;
+  const totalFacilities = facilitiesQuery.data?.total ?? facilities.length;
+
+  // The base list above is only the first page of the user's end users. Typing in the end-user
+  // box searches the backend by name instead, so every end user in the jurisdiction can be found.
+  // The results only feed the dropdown options, never the auto-select logic below.
+  const [endUserSearch, setEndUserSearch] = useState("");
+  const [debouncedEndUserSearch, setDebouncedEndUserSearch] = useState("");
+  const trimmedEndUserSearch = endUserSearch.trim();
+  const isEndUserSearchActive = trimmedEndUserSearch.length > 0;
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setDebouncedEndUserSearch(trimmedEndUserSearch),
+      END_USER_SEARCH_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [trimmedEndUserSearch]);
+
+  const endUserSearchCriteria = useMemo(
+    () =>
+      employeeTenantId && debouncedEndUserSearch
+        ? buildFacilitySearchCriteria(boundaries, employeeTenantId, {
+            pocName: debouncedEndUserSearch,
+            limit: END_USER_SEARCH_LIMIT,
+          })
+        : null,
+    [boundaries, employeeTenantId, debouncedEndUserSearch],
+  );
+
+  const endUserSearchQuery = useQuery({
+    queryKey: ["create-incident-facility-search", endUserSearchCriteria, accessToken],
+    enabled: Boolean(accessToken && endUserSearchCriteria && isEndUserSearchActive),
+    queryFn: () =>
+      searchFacilitiesByJurisdiction(endUserSearchCriteria!, accessToken!, user),
+  });
+
+  const searchedFacilities = endUserSearchQuery.data?.facilities ?? NO_FACILITIES;
+  const isEndUserSearching =
+    isEndUserSearchActive &&
+    (trimmedEndUserSearch !== debouncedEndUserSearch || endUserSearchQuery.isFetching);
+  // "Loading" belongs to the base list only: while text is typed the options come from the search,
+  // so a finished search with no matches must say so even if the base list is still loading.
+  const isEndUserListLoading = !isEndUserSearchActive && facilitiesQuery.isLoading;
 
   const assetsQuery = useQuery({
     queryKey: [
@@ -167,10 +241,39 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const assets = assetsQuery.data ?? [];
 
+  // End users offered in the dropdown: the search results while text is typed, otherwise the base
+  // list. The chosen end user is always kept, so it stays shown (and selectable) whatever the search.
+  const optionFacilities = useMemo(() => {
+    const source = isEndUserSearchActive ? searchedFacilities : facilities;
+    const selected = form.endUser;
+    if (!selected || source.some((facility) => facility.facilityId === selected.facilityId)) {
+      return source;
+    }
+    return [selected, ...source];
+  }, [isEndUserSearchActive, searchedFacilities, facilities, form.endUser]);
+
   const facilityById = useMemo(
-    () => new Map(facilities.map((facility) => [facility.facilityId, facility])),
-    [facilities],
+    () =>
+      new Map(
+        [...facilities, ...searchedFacilities, ...optionFacilities].map((facility) => [
+          facility.facilityId,
+          facility,
+        ]),
+      ),
+    [facilities, searchedFacilities, optionFacilities],
   );
+
+  const endUserListSummary = isEndUserSearchActive
+    ? {
+        isSearch: true,
+        isError: endUserSearchQuery.isError,
+        shown: searchedFacilities.length,
+        total: endUserSearchQuery.data?.total ?? searchedFacilities.length,
+      }
+    : { isSearch: false, isError: false, shown: facilities.length, total: totalFacilities };
+  const endUserListHint = isEndUserSearching
+    ? undefined
+    : buildEndUserListHint(t, endUserListSummary);
 
   const assetById = useMemo(
     () => new Map(assets.map((asset) => [asset.assetId, asset])),
@@ -179,7 +282,7 @@ export function useCreateIncidentForm(inboxPath: string) {
 
   const endUserOptions = useMemo(
     () =>
-      facilities.map((facility) => {
+      optionFacilities.map((facility) => {
         const endUserName = translateOr(
           t,
           `BOUNDARY_${facility.boundaryCode}`,
@@ -190,7 +293,7 @@ export function useCreateIncidentForm(inboxPath: string) {
           name: endUserName,
         };
       }),
-    [facilities, t],
+    [optionFacilities, t],
   );
 
   const assetOptions = useMemo(
@@ -537,7 +640,11 @@ export function useCreateIncidentForm(inboxPath: string) {
     assetById,
     complaintTypes,
     showEndUserDropdown,
+    onEndUserSearchChange: setEndUserSearch,
+    isEndUserSearching,
+    endUserListHint,
     isFacilitiesLoading: facilitiesQuery.isLoading,
+    isEndUserListLoading,
     isAssetsLoading: assetsQuery.isLoading,
     imageUploads,
     videoUploads,
