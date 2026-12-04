@@ -22,5 +22,8 @@ public class LivelihoodTicketResult {
 
     private String ticketId;
 
+    /** True when no ticket was raised on purpose (RMS auto-generation paused for the end user); error says why. */
+    private boolean skipped;
+
     private String error;
 }

@@ -40,6 +40,11 @@ export function isAssigneeScopedUser(
   return hasRole(roles, "LIVELIHOOD_VENDOR") || hasRole(roles, "COMPLAINT_RESOLVER");
 }
 
+/** Only the Program PoC switches RMS auto-ticket generation off and on for end users (the API enforces it too). */
+export function canManageRmsPause(roles: Array<{ code?: string }> | undefined): boolean {
+  return hasRole(roles, "LIVELIHOOD_POC");
+}
+
 /**
  * Program POC tickets carry no assignee, so "My Tickets" cannot match the user's uuid. These users
  * ask the inbox for `assignedToMe` instead and the backend returns the tickets their role can act on.

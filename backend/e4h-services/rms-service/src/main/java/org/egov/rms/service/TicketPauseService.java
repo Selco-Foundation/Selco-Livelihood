@@ -5,7 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.common.contract.request.User;
 import org.egov.rms.config.RMSConfiguration;
+import org.egov.rms.model.FacilityDetails;
 import org.egov.rms.model.PausedFacilityItem;
+import org.egov.rms.model.TicketPauseBulkResponse;
+import org.egov.rms.model.TicketPauseHistoryItem;
+import org.egov.rms.model.TicketPauseHistorySearchRequest;
+import org.egov.rms.model.TicketPauseHistorySearchResponse;
 import org.egov.rms.model.TicketPauseManageRequest;
 import org.egov.rms.model.TicketPausePayload;
 import org.egov.rms.model.TicketPauseExpiryRequest;
@@ -27,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -42,68 +48,203 @@ public class TicketPauseService {
     private final RMSConfiguration config;
     private final TicketPauseAuditEventPublisher ticketPauseAuditEventPublisher;
     private final UserDirectoryService userDirectoryService;
+    private final PocJurisdictionService pocJurisdictionService;
+    private final FacilityServiceClient facilityServiceClient;
 
+    /**
+     * Pauses or resumes RMS auto-ticket creation for one facility (PauseFacility). Only a Program PoC may do
+     * this, and only for facilities in their HRMS state jurisdictions.
+     */
     public TicketPauseResponse managePause(TicketPauseManageRequest request) {
+        if (request == null || request.getTicketPause() == null) {
+            throw new IllegalArgumentException("PauseFacility is required");
+        }
+        List<PreparedChange> changes = prepareChanges(request.getRequestInfo(), List.of(request.getTicketPause()));
+        return apply(request.getRequestInfo(), changes.get(0));
+    }
+
+    /**
+     * Pauses or resumes several facilities (PauseFacilities). Every facility is validated, including the PoC's
+     * jurisdiction, before any is changed: one invalid facility rejects the whole request.
+     */
+    public TicketPauseBulkResponse managePauses(TicketPauseManageRequest request) {
+        if (request == null || request.getTicketPauses() == null || request.getTicketPauses().isEmpty()) {
+            throw new IllegalArgumentException("PauseFacilities is required");
+        }
+        if (request.getTicketPauses().size() > MAX_LIMIT) {
+            throw new IllegalArgumentException("At most " + MAX_LIMIT + " facilities can be changed at once");
+        }
+        List<PreparedChange> changes = prepareChanges(request.getRequestInfo(), request.getTicketPauses());
+        List<TicketPauseResponse> results = new ArrayList<>();
+        for (PreparedChange change : changes) {
+            results.add(apply(request.getRequestInfo(), change));
+        }
+        return TicketPauseBulkResponse.builder().success(true).results(results).build();
+    }
+
+    /** Validates every payload and resolves its facility; throws before anything is written. */
+    private List<PreparedChange> prepareChanges(RequestInfo requestInfo, List<TicketPausePayload> payloads) {
         if (!isPauseEnabled()) {
             log.warn("Ticket pause manage requested while feature is disabled; ignoring request");
             throw new IllegalArgumentException("RMS ticket pause feature is disabled");
         }
-        if (request == null || request.getTicketPause() == null || request.getTicketPause().getAction() == null) {
-            throw new IllegalArgumentException("action is required");
+        if (!pocJurisdictionService.isPoc(requestInfo)) {
+            throw new PauseAccessDeniedException(PauseAccessDeniedException.ACCESS_DENIED,
+                    "Only a Program PoC can enable or disable RMS auto ticket generation");
         }
-        TicketPausePayload payload = request.getTicketPause();
-        validateFacilityId(payload.getFacilityId());
-        log.info("Ticket pause manage request received: action={}, facilityId={}",
-                payload.getAction(), payload.getFacilityId());
+        List<String> pocStates = pocJurisdictionService.getStateBoundaryCodes(requestInfo);
 
-        if (payload.getAction() == TicketPauseManageRequest.Action.PAUSE) {
-            return pause(request.getRequestInfo(), payload);
-        }
-        if (payload.getAction() == TicketPauseManageRequest.Action.RESUME) {
-            String facilityId = payload.getFacilityId().trim();
-            Optional<TicketPauseRepository.TicketPauseRecord> existingPause =
-                    ticketPauseRepository.findActivePauseByFacility(facilityId, Instant.now());
-            String tenantId = extractTenantId(request.getRequestInfo(), payload.getTenantId());
-            String requestedByDisplay = extractRequestedByForAudit(request.getRequestInfo());
-            if (!existingPause.isPresent()) {
-                log.info("Ticket resume skipped: no active pause found for facilityId={}", facilityId);
-                return TicketPauseResponse.success(
-                        facilityId,
-                        false,
-                        null,
-                        0L,
-                        null,
-                        "Facility was not paused"
-                );
+        Instant now = Instant.now();
+        Set<String> seen = new LinkedHashSet<>();
+        List<PreparedChange> changes = new ArrayList<>();
+        for (TicketPausePayload payload : payloads) {
+            if (payload == null || payload.getAction() == null) {
+                throw new IllegalArgumentException("action is required");
             }
-
-            TicketPauseRepository.TicketPauseRecord record = existingPause.get();
-            int updated = ticketPauseRepository.deactivatePause(facilityId, record.getPausedUntil());
-            log.info("Ticket resume processed: facilityId={}, updatedRows={}, pausedUntilSnapshot={}",
-                    facilityId, updated, record.getPausedUntil());
-            publishPauseAuditSafely(
-                    request.getRequestInfo(),
-                    TicketPauseManageRequest.Action.RESUME,
-                    facilityId,
-                    normalize(payload.getFacilityName()),
-                    normalize(payload.getBoundaryCode()),
-                    null,
-                    normalize(payload.getReason()),
-                    requestedByDisplay,
-                    false,
-                    tenantId,
-                    existingPause
-            );
-            return TicketPauseResponse.success(
-                    facilityId,
-                    false,
-                    null,
-                    null,
-                    null,
-                    "Auto ticket creation resumed successfully"
-            );
+            validateFacilityId(payload.getFacilityId());
+            String facilityId = payload.getFacilityId().trim();
+            if (!seen.add(facilityId)) {
+                throw new IllegalArgumentException("Facility " + facilityId + " appears more than once");
+            }
+            if (payload.getAction() == TicketPauseManageRequest.Action.PAUSE) {
+                if (payload.getPausedUntil() == null) {
+                    throw new IllegalArgumentException("pausedUntil is required when action is PAUSE");
+                }
+                if (!payload.getPausedUntil().isAfter(now)) {
+                    throw new IllegalArgumentException("pausedUntil must be a future timestamp when action is PAUSE");
+                }
+            }
+            FacilityDetails facility = facilityServiceClient.getFacilityById(facilityId);
+            if (facility == null) {
+                throw new IllegalArgumentException("Facility not found: " + facilityId);
+            }
+            assertInStates(facilityId, facility.getBoundaryCode(), pocStates);
+            changes.add(new PreparedChange(payload, facilityId, facility));
         }
-        throw new IllegalArgumentException("Unsupported action: " + payload.getAction());
+        log.info("Ticket pause manage request validated: count={}, requestedBy={}",
+                changes.size(), extractRequestedBy(requestInfo));
+        return changes;
+    }
+
+    private TicketPauseResponse apply(RequestInfo requestInfo, PreparedChange change) {
+        if (change.payload.getAction() == TicketPauseManageRequest.Action.PAUSE) {
+            return pause(requestInfo, change);
+        }
+        if (change.payload.getAction() == TicketPauseManageRequest.Action.RESUME) {
+            return resume(requestInfo, change);
+        }
+        throw new IllegalArgumentException("Unsupported action: " + change.payload.getAction());
+    }
+
+    private TicketPauseResponse resume(RequestInfo requestInfo, PreparedChange change) {
+        TicketPausePayload payload = change.payload;
+        String facilityId = change.facilityId;
+        Optional<TicketPauseRepository.TicketPauseRecord> existingPause =
+                ticketPauseRepository.findActivePauseByFacility(facilityId, Instant.now());
+        String tenantId = extractTenantId(requestInfo, payload.getTenantId());
+        if (!existingPause.isPresent()) {
+            log.info("Ticket resume skipped: no active pause found for facilityId={}", facilityId);
+            return TicketPauseResponse.success(facilityId, false, null, 0L, null, "Facility was not paused");
+        }
+
+        TicketPauseRepository.TicketPauseRecord record = existingPause.get();
+        int updated = ticketPauseRepository.deactivatePause(facilityId, record.getPausedUntil());
+        log.info("Ticket resume processed: facilityId={}, updatedRows={}, pausedUntilSnapshot={}",
+                facilityId, updated, record.getPausedUntil());
+        String facilityName = firstText(change.facility.getFacilityName(), record.getFacilityName());
+        String boundaryCode = firstText(change.facility.getBoundaryCode(), record.getBoundaryCode());
+        recordHistorySafely(TicketPauseHistoryItem.builder()
+                .tenantId(tenantId)
+                .facilityId(facilityId)
+                .facilityName(facilityName)
+                .boundaryCode(boundaryCode)
+                .action(TicketPauseManageRequest.Action.RESUME.name())
+                .oldStatus(TicketPauseHistoryItem.STATUS_PAUSED)
+                .newStatus(TicketPauseHistoryItem.STATUS_ACTIVE)
+                .oldPausedUntil(record.getPausedUntil())
+                .reason(normalize(payload.getReason()))
+                .changedBy(extractRequestedBy(requestInfo))
+                .changedByName(extractRequestedByForAudit(requestInfo))
+                .build());
+        publishPauseAuditSafely(
+                requestInfo,
+                TicketPauseManageRequest.Action.RESUME,
+                facilityId,
+                facilityName,
+                boundaryCode,
+                null,
+                normalize(payload.getReason()),
+                extractRequestedByForAudit(requestInfo),
+                false,
+                tenantId,
+                existingPause
+        );
+        return TicketPauseResponse.success(
+                facilityId,
+                false,
+                null,
+                null,
+                null,
+                "Auto ticket creation resumed successfully"
+        );
+    }
+
+    /** Pause history of a facility, newest first. A PoC may only read facilities in their states. */
+    public TicketPauseHistorySearchResponse searchHistory(TicketPauseHistorySearchRequest request) {
+        if (request == null || request.getHistorySearch() == null) {
+            throw new IllegalArgumentException("HistorySearch is required");
+        }
+        validateFacilityId(request.getHistorySearch().getFacilityId());
+        String facilityId = request.getHistorySearch().getFacilityId().trim();
+        assertPocCanAccessFacility(request.getRequestInfo(), facilityId);
+
+        int offset = request.getHistorySearch().getOffset() == null
+                ? 0 : Math.max(0, request.getHistorySearch().getOffset());
+        int limit = request.getHistorySearch().getLimit() == null
+                ? DEFAULT_LIMIT : request.getHistorySearch().getLimit();
+        if (limit <= 0) {
+            throw new IllegalArgumentException("limit must be positive");
+        }
+        limit = Math.min(limit, MAX_LIMIT);
+        return TicketPauseHistorySearchResponse.success(
+                ticketPauseRepository.countHistory(facilityId),
+                ticketPauseRepository.searchHistory(facilityId, offset, limit));
+    }
+
+    /** A PoC may only see or change facilities inside their HRMS states; other callers are not scoped. */
+    private void assertPocCanAccessFacility(RequestInfo requestInfo, String facilityId) {
+        if (!pocJurisdictionService.isPoc(requestInfo)) {
+            return;
+        }
+        List<String> pocStates = pocJurisdictionService.getStateBoundaryCodes(requestInfo);
+        FacilityDetails facility = facilityServiceClient.getFacilityById(facilityId);
+        if (facility == null) {
+            throw new IllegalArgumentException("Facility not found: " + facilityId);
+        }
+        assertInStates(facilityId, facility.getBoundaryCode(), pocStates);
+    }
+
+    private static void assertInStates(String facilityId, String boundaryCode, List<String> pocStates) {
+        if (!PocJurisdictionService.isInStates(boundaryCode, pocStates)) {
+            throw new PauseAccessDeniedException(PauseAccessDeniedException.POC_ACCESS_DENIED,
+                    "Access denied: facility " + facilityId + " is outside your assigned state jurisdiction");
+        }
+    }
+
+    private void recordHistorySafely(TicketPauseHistoryItem item) {
+        try {
+            ticketPauseRepository.insertHistory(item);
+        } catch (Exception e) {
+            log.error("Failed to record pause history for facilityId={} action={}",
+                    item.getFacilityId(), item.getAction(), e);
+        }
+    }
+
+    private static String firstText(String preferred, String fallback) {
+        return StringUtils.hasText(preferred) ? preferred.trim() : fallback;
+    }
+
+    private record PreparedChange(TicketPausePayload payload, String facilityId, FacilityDetails facility) {
     }
 
     public TicketPauseResponse getPauseState(TicketPauseSearchRequest request) {
@@ -128,6 +269,7 @@ public class TicketPauseService {
         }
         validateFacilityId(request.getTicketPause().getFacilityId());
         String facilityId = request.getTicketPause().getFacilityId().trim();
+        assertPocCanAccessFacility(request.getRequestInfo(), facilityId);
         log.debug("Pause state lookup started: facilityId={}", facilityId);
         Optional<TicketPauseRepository.TicketPauseRecord> record = ticketPauseRepository.findActivePauseByFacility(facilityId, Instant.now());
         if (!record.isPresent()) {
@@ -163,6 +305,20 @@ public class TicketPauseService {
             throw new IllegalArgumentException("Facility is required");
         }
         List<String> boundaryCodes = extractBoundaryFilters(request);
+        if (pocJurisdictionService.isPoc(request.getRequestInfo())) {
+            // A PoC only ever sees their own states: no filter means all of them, and filters outside are dropped.
+            List<String> pocStates = pocJurisdictionService.getStateBoundaryCodes(request.getRequestInfo());
+            if (boundaryCodes.isEmpty()) {
+                boundaryCodes = pocStates;
+            } else {
+                boundaryCodes = boundaryCodes.stream()
+                        .filter(code -> PocJurisdictionService.isInStates(code, pocStates))
+                        .collect(Collectors.toList());
+                if (boundaryCodes.isEmpty()) {
+                    return TicketPausedFacilityListResponse.success(0L, new ArrayList<>());
+                }
+            }
+        }
         if (boundaryCodes.isEmpty()) {
             throw new IllegalArgumentException("At least one of Facility.state, Facility.district, Facility.block or Facility.boundaryCodes is required");
         }
@@ -207,6 +363,19 @@ public class TicketPauseService {
                 String tenantId = StringUtils.hasText(row.getTenantId())
                         ? row.getTenantId().trim()
                         : extractTenantId(request != null ? request.getRequestInfo() : null, null);
+                recordHistorySafely(TicketPauseHistoryItem.builder()
+                        .tenantId(tenantId)
+                        .facilityId(row.getFacilityId())
+                        .facilityName(row.getFacilityName())
+                        .boundaryCode(row.getBoundaryCode())
+                        .action(TicketPauseHistoryItem.ACTION_AUTO_RESUME)
+                        .oldStatus(TicketPauseHistoryItem.STATUS_PAUSED)
+                        .newStatus(TicketPauseHistoryItem.STATUS_ACTIVE)
+                        .oldPausedUntil(row.getPausedUntil())
+                        .reason("Pause expired")
+                        .changedBy("SYSTEM_AUTO_RESUME")
+                        .changedByName("System (pause expired)")
+                        .build());
                 publishPauseAuditSafely(
                         request != null ? request.getRequestInfo() : null,
                         TicketPauseManageRequest.Action.RESUME,
@@ -277,39 +446,51 @@ public class TicketPauseService {
         return paused;
     }
 
-    private TicketPauseResponse pause(RequestInfo requestInfo, TicketPausePayload payload) {
-        if (payload.getPausedUntil() == null) {
-            throw new IllegalArgumentException("pausedUntil is required when action is PAUSE");
-        }
+    private TicketPauseResponse pause(RequestInfo requestInfo, PreparedChange change) {
+        TicketPausePayload payload = change.payload;
         Instant now = Instant.now();
         Instant pausedUntil = payload.getPausedUntil();
-        if (!pausedUntil.isAfter(now)) {
-            throw new IllegalArgumentException("pausedUntil must be a future timestamp when action is PAUSE");
-        }
+        String facilityId = change.facilityId;
+        Optional<TicketPauseRepository.TicketPauseRecord> previous =
+                ticketPauseRepository.findActivePauseByFacility(facilityId, now);
 
-        String facilityId = payload.getFacilityId().trim();
         String tenantId = extractTenantId(requestInfo, payload.getTenantId());
         String requestedBy = extractRequestedBy(requestInfo);
         String requestedByDisplay = extractRequestedByForAudit(requestInfo);
-        String normalizedFacilityName = normalize(payload.getFacilityName());
-        String normalizedBoundaryCode = normalize(payload.getBoundaryCode());
+        // Name and boundary come from facility-service, not the client, so the PoC scope cannot be bypassed.
+        String facilityName = firstText(change.facility.getFacilityName(), normalize(payload.getFacilityName()));
+        String boundaryCode = normalize(change.facility.getBoundaryCode());
         String normalizedReason = normalize(payload.getReason());
         ticketPauseRepository.upsertPause(
                 facilityId,
-                normalizedFacilityName,
-                normalizedBoundaryCode,
+                facilityName,
+                boundaryCode,
                 pausedUntil,
                 normalizedReason,
                 requestedBy,
                 tenantId
         );
         log.info("Ticket pause applied: facilityId={}, pausedUntil={}, requestedBy={}", facilityId, pausedUntil, requestedBy);
+        recordHistorySafely(TicketPauseHistoryItem.builder()
+                .tenantId(tenantId)
+                .facilityId(facilityId)
+                .facilityName(facilityName)
+                .boundaryCode(boundaryCode)
+                .action(TicketPauseManageRequest.Action.PAUSE.name())
+                .oldStatus(previous.isPresent() ? TicketPauseHistoryItem.STATUS_PAUSED : TicketPauseHistoryItem.STATUS_ACTIVE)
+                .newStatus(TicketPauseHistoryItem.STATUS_PAUSED)
+                .oldPausedUntil(previous.map(TicketPauseRepository.TicketPauseRecord::getPausedUntil).orElse(null))
+                .newPausedUntil(pausedUntil)
+                .reason(normalizedReason)
+                .changedBy(requestedBy)
+                .changedByName(requestedByDisplay)
+                .build());
         publishPauseAuditSafely(
                 requestInfo,
                 TicketPauseManageRequest.Action.PAUSE,
                 facilityId,
-                normalizedFacilityName,
-                normalizedBoundaryCode,
+                facilityName,
+                boundaryCode,
                 pausedUntil,
                 normalizedReason,
                 requestedByDisplay,

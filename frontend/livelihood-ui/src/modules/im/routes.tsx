@@ -1,14 +1,15 @@
 import { contextPath, employeeHomePath, translateOr, useAuthStore, useModuleI18n, useTranslate } from "@/shared";
 import type { AnyRoute } from "@tanstack/react-router";
 import { createRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
-import { Inbox } from "lucide-react";
+import { BellOff, Inbox } from "lucide-react";
 import { ImDetails, ImKpis, ImOverviewActions } from "./components/ImOverview";
 import { IM_ROUTES } from "./constants/routes";
 import { ComplaintDetailsPage } from "./pages/employee/ComplaintDetailsPage";
 import { CreateIncidentPage } from "./pages/employee/CreateIncidentPage";
 import { InboxPage } from "./pages/employee/InboxPage";
+import { RmsSettingsPage } from "./pages/employee/RmsSettingsPage";
 import type { ImInboxFilters } from "./types/inbox";
-import { hasImAccess, IM_ROLES } from "./utils/access";
+import { canManageRmsPause, hasImAccess, IM_ROLES } from "./utils/access";
 
 export interface InboxRouteSearch {
   filter?: ImInboxFilters;
@@ -48,6 +49,7 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
   const inboxPath = `/${basePath}${IM_ROUTES.inbox}`;
   const createPath = `/${basePath}${IM_ROUTES.createIncident}`;
   const complaintDetailsPath = `/${basePath}${IM_ROUTES.complaintDetails}/$incidentId/$tenantId`;
+  const rmsSettingsPath = `/${basePath}${IM_ROUTES.rmsSettings}`;
 
   // Parent route — loads rainmaker-im translations and gates the whole IM
   // subtree behind IM_ROLES before any IM page renders. Without this, a
@@ -115,6 +117,18 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
     component: ComplaintDetailsPage,
   });
 
+  // Program PoC only: switch RMS auto-ticket generation off/on per end user.
+  const rmsSettingsRoute = createRoute({
+    getParentRoute: () => imParentRoute,
+    path: rmsSettingsPath,
+    beforeLoad: () => {
+      if (!canManageRmsPause(useAuthStore.getState().user?.roles)) {
+        throw redirect({ to: employeeHomePath() });
+      }
+    },
+    component: RmsSettingsPage,
+  });
+
   return {
     routes: [
       imParentRoute,
@@ -122,6 +136,7 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
       inboxRoute,
       createIncidentRoute,
       complaintDetailsRoute,
+      rmsSettingsRoute,
     ],
     navItems: [
       {
@@ -132,6 +147,14 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
         icon: Inbox,
         matchPrefixes: [`/${basePath}${IM_ROUTES.complaintDetails}`],
         roles: [...IM_ROLES],
+      },
+      {
+        id: "im-rms-settings",
+        label: "RMS Settings",
+        labelKey: "RMS_SETTINGS_TITLE",
+        to: rmsSettingsPath,
+        icon: BellOff,
+        roles: ["LIVELIHOOD_POC"],
       },
     ],
   };

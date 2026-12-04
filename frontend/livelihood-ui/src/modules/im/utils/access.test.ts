@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canCreateIncident,
+  canManageRmsPause,
   hasImAccess,
   hasRole,
   IM_ROLES,
@@ -119,5 +120,14 @@ describe("isAssigneeScopedUser", () => {
 
   it("returns false when roles is undefined", () => {
     expect(isAssigneeScopedUser(undefined)).toBe(false);
+  });
+});
+
+describe("canManageRmsPause", () => {
+  it("allows only the Program PoC", () => {
+    expect(canManageRmsPause([{ code: "LIVELIHOOD_POC" }])).toBe(true);
+    expect(canManageRmsPause([{ code: "LIVELIHOOD_VENDOR" }])).toBe(false);
+    expect(canManageRmsPause([{ code: "COMPLAINANT" }, { code: "EMPLOYEE" }])).toBe(false);
+    expect(canManageRmsPause(undefined)).toBe(false);
   });
 });
