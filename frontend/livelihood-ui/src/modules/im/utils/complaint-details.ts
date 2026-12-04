@@ -17,24 +17,39 @@ export function buildComplaintDetailRows(
       labelKey: "CS_COMPLAINT_DETAILS_APPLICATION_STATUS",
       value: `CS_COMMON_${incident.applicationStatus}`,
     },
+    // Two-column grid (left, right): Asset | Issue Type, Asset Sub Type | Issue Sub Type, District | Block.
+    { labelKey: "CS_ADDCOMPLAINT_ASSET", value: resolveAssetValue(incident) },
     {
       labelKey: "CS_ADDCOMPLAINT_TICKET_TYPE",
       value: `SERVICEDEFS.${incident.incidentType.toUpperCase()}`,
     },
-    {
-      labelKey: "CS_ADDCOMPLAINT_ASSET",
-      value: incident.boundaryCode ? `BOUNDARY_${incident.boundaryCode}` : "-",
-    },
-    // Two-column grid: the sub type sits below Issue Type, the sub-asset below Asset.
     ...(details?.subAssetType ? buildSubAssetRows(incident, t) : []),
-    { labelKey: "CS_ADDCOMPLAINT_BLOCK", value: incident.block ?? "-" },
     { labelKey: "CS_ADDCOMPLAINT_DISTRICT", value: incident.district ?? "-" },
+    { labelKey: "CS_ADDCOMPLAINT_BLOCK", value: incident.block ?? "-" },
     { labelKey: "CS_COMPLAINT_COMMENTS", value: incident.comments?.length ? incident.comments : "-" },
     {
       labelKey: "CS_COMPLAINT_FILED_DATE",
       value: formatEpochToDate(filedDate),
     },
   ];
+}
+
+/**
+ * A sub-asset ticket's Asset is its parent (e.g. "Solar"), not the unit the boundary code names;
+ * other tickets show the asset via its boundary localization.
+ */
+function resolveAssetValue(incident: Incident): string {
+  const details = incident.additionalDetail;
+  if (details?.subAssetType) {
+    if (details.parentAssetName) {
+      return details.parentAssetName;
+    }
+    const category = details.assetCategory?.trim();
+    if (category) {
+      return category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
+    }
+  }
+  return incident.boundaryCode ? `BOUNDARY_${incident.boundaryCode}` : "-";
 }
 
 /** Issue sub type and sub-asset (PANEL / BATTERY / INVERTER) of a ticket raised on a unit of a SOLAR asset. */
@@ -44,16 +59,16 @@ function buildSubAssetRows(incident: Incident, t: (key: string) => string): Comp
   const subAssetType = details.subAssetType ?? "";
   return [
     {
+      labelKey: "CS_ADDCOMPLAINT_ASSET_SUBTYPE",
+      labelFallback: "Asset Sub Type",
+      value: translateOr(t, `ASSET_SUBTYPE.${subAssetType.toUpperCase()}`, details.subAssetName ?? subAssetType),
+    },
+    {
       labelKey: "CS_ADDCOMPLAINT_ISSUE_SUBTYPE",
       labelFallback: "Issue Sub Type",
       value: subType
         ? translateOr(t, `ISSUE_SUBTYPE.${subType.toUpperCase()}`, details.issueSubTypeName ?? subType)
         : "-",
-    },
-    {
-      labelKey: "CS_ADDCOMPLAINT_ASSET_SUBTYPE",
-      labelFallback: "Asset Sub Type",
-      value: translateOr(t, `ASSET_SUBTYPE.${subAssetType.toUpperCase()}`, details.subAssetName ?? subAssetType),
     },
   ];
 }

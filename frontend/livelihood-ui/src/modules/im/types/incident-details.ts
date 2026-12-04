@@ -13,6 +13,9 @@ export interface IncidentAdditionalDetail {
   subAssetType?: string;
   subAssetName?: string;
   parentAssetId?: string;
+  /** Name of the parent asset (e.g. "Solar") a sub-asset ticket belongs to. */
+  parentAssetName?: string;
+  assetCategory?: string;
   /** Display name of the issue sub type (MDMS Incident.IssueSubTypes). */
   issueSubTypeName?: string;
   /** Auto-generated from Remote Monitoring (RMS) data. */

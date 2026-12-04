@@ -118,7 +118,7 @@ public class LivelihoodCreateService {
         );
         livelihoodIssueTypeUtil.validateIssueType(incident.getIncidentType(), assetCategory, mdmsData);
         livelihoodIssueTypeUtil.storeAssetCategory(incident, assetCategory);
-        applySubAsset(incident, asset, subAsset, rms, mdmsData);
+        applySubAsset(incident, asset, groupAsset, subAsset, rms, mdmsData);
         if (rms) {
             storeDetail(incident, RMS_AUTO_GENERATED_DETAIL_KEY, Boolean.TRUE);
         }
@@ -152,7 +152,8 @@ public class LivelihoodCreateService {
      * A ticket on a unit records the sub-asset; an issue sub type is only valid on a unit and must apply to its
      * type (MDMS IssueSubTypes). A ticket on a whole asset keeps no sub type, as before; RMS must name a sub-asset.
      */
-    private void applySubAsset(Incident incident, Asset asset, boolean subAsset, boolean rms, Object mdmsData) {
+    private void applySubAsset(Incident incident, Asset asset, Asset parent, boolean subAsset, boolean rms,
+                               Object mdmsData) {
         String subType = StringUtils.trimToNull(incident.getIncidentSubType());
         if (subType != null && !subAsset && !rms) {
             subType = null;
@@ -169,7 +170,7 @@ public class LivelihoodCreateService {
                 : null;
         incident.setIncidentSubType(subTypeRow != null ? String.valueOf(subTypeRow.get("code")).trim() : null);
         if (subAsset) {
-            livelihoodIssueTypeUtil.storeSubAsset(incident, asset, subTypeRow);
+            livelihoodIssueTypeUtil.storeSubAsset(incident, asset, parent, subTypeRow);
         }
     }
 

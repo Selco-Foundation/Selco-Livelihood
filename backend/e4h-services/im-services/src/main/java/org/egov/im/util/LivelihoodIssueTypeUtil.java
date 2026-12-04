@@ -115,10 +115,14 @@ public class LivelihoodIssueTypeUtil {
      * Records the sub-asset (a unit such as the BATTERY of a SOLAR asset) the ticket is raised on, and the issue
      * sub type's display name when there is one, so the UI shows them without another asset-registry call.
      */
-    public void storeSubAsset(Incident incident, Asset unit, Map<String, Object> issueSubTypeRow) {
+    public void storeSubAsset(Incident incident, Asset unit, Asset parent, Map<String, Object> issueSubTypeRow) {
         Map<String, Object> details = toMutableMap(incident.getAdditionalDetail());
         details.put(LIVELIHOOD_SUB_ASSET_TYPE_DETAIL_KEY, unit.getAssetTypeID());
         details.put(LIVELIHOOD_PARENT_ASSET_ID_DETAIL_KEY, unit.getParentId());
+        // The ticket's Asset is the parent (e.g. the Solar system); the unit is shown as its sub-asset.
+        if (parent != null && StringUtils.isNotBlank(parent.getName())) {
+            details.put(LIVELIHOOD_PARENT_ASSET_NAME_DETAIL_KEY, parent.getName());
+        }
         if (StringUtils.isNotBlank(unit.getName())) {
             details.put(LIVELIHOOD_SUB_ASSET_NAME_DETAIL_KEY, unit.getName());
         }

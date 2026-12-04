@@ -196,7 +196,6 @@ describe("updateIncidentAction", () => {
         outOfScopeReason: [],
         declineReason: [],
         fileStoreId: undefined,
-        // @ts-expect-error extra field not modeled by IncidentAdditionalDetail
         assetCategory: "Solar",
       },
     });
