@@ -218,6 +218,9 @@ export function useCreateIncidentForm(inboxPath: string) {
   const isEndUserSearching =
     isEndUserSearchActive &&
     (trimmedEndUserSearch !== debouncedEndUserSearch || endUserSearchQuery.isFetching);
+  // "Loading" belongs to the base list only: while text is typed the options come from the search,
+  // so a finished search with no matches must say so even if the base list is still loading.
+  const isEndUserListLoading = !isEndUserSearchActive && facilitiesQuery.isLoading;
 
   const assetsQuery = useQuery({
     queryKey: [
@@ -641,6 +644,7 @@ export function useCreateIncidentForm(inboxPath: string) {
     isEndUserSearching,
     endUserListHint,
     isFacilitiesLoading: facilitiesQuery.isLoading,
+    isEndUserListLoading,
     isAssetsLoading: assetsQuery.isLoading,
     imageUploads,
     videoUploads,

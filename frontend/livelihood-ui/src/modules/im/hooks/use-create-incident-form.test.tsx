@@ -803,6 +803,25 @@ describe("useCreateIncidentForm - end user search", () => {
     expect(result.current.endUserListHint).toBe("Showing 2 of 1482 end users. Type a name to search all.");
   });
 
+  it("shows the base list as loading only until the user types, so an empty search is not shown as loading", async () => {
+    // The base list never arrives; the name search finds nothing.
+    vi.mocked(searchFacilitiesByJurisdiction).mockImplementation((criteria) =>
+      criteria.facilityPocNames
+        ? Promise.resolve({ facilities: [], total: 0 })
+        : new Promise(() => {}),
+    );
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
+    await waitFor(() => expect(result.current.isEndUserListLoading).toBe(true));
+
+    act(() => result.current.onEndUserSearchChange("nobody"));
+
+    await waitFor(() => expect(result.current.isEndUserSearching).toBe(false));
+    expect(result.current.isFacilitiesLoading).toBe(true);
+    expect(result.current.isEndUserListLoading).toBe(false);
+    expect(result.current.endUserOptions).toEqual([]);
+  });
+
   it("searches the backend by name and offers the matches without auto-selecting one", async () => {
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => useCreateIncidentForm("/im"), { wrapper });
