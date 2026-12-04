@@ -42,7 +42,7 @@ export async function downloadSolutionTemplate(
 /**
  * `POST /ingestion-service/ingest/installationTemplateValidateData` — multipart: `template_file`,
  * `fieldplan_id`, `solution_code`, `request_info`. Response: annotated xlsx blob + `X-Error-Count`
- * header. The Solar Panel/Battery/Inverter-PCU quantity-required rule is enforced server-side —
+ * header. The Solar Panel/Battery/Inverter-PCU make-required rule is enforced server-side —
  * nothing to replicate here, just surface whatever error count comes back.
  */
 export async function validateSolutionTemplate(
