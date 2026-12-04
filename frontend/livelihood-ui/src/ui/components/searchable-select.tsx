@@ -224,11 +224,11 @@ function OptionList<TOption extends SearchableSelectOption>({
 
   if (isSearching || options.length === 0) {
     return (
-      // role="status" so screen readers hear "Loading..." turn into "No options found" without
-      // focus leaving the search box.
-      <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
+      // <output> has the implicit "status" role, so screen readers hear "Loading..." turn into
+      // "No options found" without focus leaving the search box.
+      <output className="block px-2 py-1.5 text-sm text-muted-foreground">
         {emptyListText(t, isSearching, isLoading)}
-      </p>
+      </output>
     );
   }
 
