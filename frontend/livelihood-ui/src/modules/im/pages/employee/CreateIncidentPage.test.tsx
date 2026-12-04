@@ -48,6 +48,7 @@ function mockUseCreateIncidentForm(
     complaintTypes: [],
     showEndUserDropdown: true,
     isFacilitiesLoading: false,
+    isEndUserListLoading: false,
     isAssetsLoading: false,
     imageUploads: [],
     videoUploads: [],

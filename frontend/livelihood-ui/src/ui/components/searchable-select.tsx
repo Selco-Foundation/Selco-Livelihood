@@ -31,6 +31,11 @@ interface SearchableSelectBaseProps<TOption extends SearchableSelectOption> {
   onSearchChange?: (query: string) => void;
   /** Shows a "Searching…" line in place of the options while the caller fetches matches. */
   isSearching?: boolean;
+  /**
+   * The options are still being fetched. Unlike `disabled`, the list can still be opened (and searched,
+   * in server-search mode); the trigger and the empty list say "Loading…" until options arrive.
+   */
+  isLoading?: boolean;
   /** Muted note under the options, e.g. that only part of the list is loaded. */
   hint?: string;
 }
@@ -71,6 +76,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   onChange,
   onSearchChange,
   isSearching = false,
+  isLoading = false,
   hint,
 }: Readonly<SearchableSelectProps<TOption>>) {
   const [open, setOpen] = useState(false);
@@ -81,7 +87,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   const triggerId = useId();
   const labelId = `${triggerId}-label`;
   const errorId = `${triggerId}-error`;
-  const resolvedPlaceholder = placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select");
+  const resolvedPlaceholder = triggerPlaceholder(t, isLoading, placeholder);
 
   const sortedOptions = useMemo(
     () => (keepOrder ? options : [...options].sort((a, b) => a.name.localeCompare(b.name))),
@@ -137,6 +143,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
             aria-labelledby={label ? `${labelId} ${triggerId}` : undefined}
             aria-label={label ? undefined : ariaLabel}
             aria-describedby={error ? errorId : undefined}
+            aria-busy={isLoading || undefined}
             className={cn(
               "livelihood-filter-select flex items-center justify-between gap-2 pr-3 text-left disabled:cursor-not-allowed disabled:opacity-50",
               !selectedOption && "text-muted-foreground",
@@ -167,6 +174,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
               options={filteredOptions}
               value={value}
               isSearching={isSearching}
+              isLoading={isLoading}
               onPick={(option) => {
                 onChange(option);
                 setOpen(false);
@@ -201,6 +209,7 @@ interface OptionListProps<TOption extends SearchableSelectOption> {
   options: TOption[];
   value: string;
   isSearching: boolean;
+  isLoading: boolean;
   onPick: (option: TOption) => void;
 }
 
@@ -208,17 +217,18 @@ function OptionList<TOption extends SearchableSelectOption>({
   options,
   value,
   isSearching,
+  isLoading,
   onPick,
 }: Readonly<OptionListProps<TOption>>) {
   const { t } = useTranslate();
 
   if (isSearching || options.length === 0) {
     return (
-      <p className="px-2 py-1.5 text-sm text-muted-foreground">
-        {isSearching
-          ? translateOr(t, "ES_COMMON_SEARCHING", "Searching…")
-          : translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
-      </p>
+      // <output> has the implicit "status" role, so screen readers hear "Loading..." turn into
+      // "No options found" without focus leaving the search box.
+      <output className="block px-2 py-1.5 text-sm text-muted-foreground">
+        {emptyListText(t, isSearching, isLoading)}
+      </output>
     );
   }
 
@@ -235,4 +245,17 @@ function OptionList<TOption extends SearchableSelectOption>({
       {option.name}
     </button>
   ));
+}
+
+type Translate = ReturnType<typeof useTranslate>["t"];
+
+function triggerPlaceholder(t: Translate, isLoading: boolean, placeholder: string | undefined) {
+  if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
+  return placeholder ?? translateOr(t, "ES_COMMON_SELECT_PLACEHOLDER", "Select");
+}
+
+function emptyListText(t: Translate, isSearching: boolean, isLoading: boolean) {
+  if (isSearching) return translateOr(t, "ES_COMMON_SEARCHING", "Searching…");
+  if (isLoading) return translateOr(t, "CORE_COMMON_LOADING", "Loading...");
+  return translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found");
 }
