@@ -68,6 +68,83 @@ export function RmsPausedListPage() {
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
 
+  function renderContent() {
+    if (isLoading) {
+      return (
+        <div className="livelihood-card p-6">
+          <Skeleton className="h-64 w-full" />
+        </div>
+      );
+    }
+    if (isError) {
+      return (
+        <div className="livelihood-card px-6 py-16 text-center text-sm text-destructive wrap-anywhere">
+          {extractApiErrorMessage(error) ?? translateOr(t, "RMS_FETCH_FAILED", "Failed to load paused end users")}
+        </div>
+      );
+    }
+    if (items.length === 0) {
+      return (
+        <div className="livelihood-card px-6 py-16 text-center text-sm text-muted-foreground">
+          {translateOr(t, "RMS_NO_PAUSED_END_USERS", "No end users have RMS paused")}
+        </div>
+      );
+    }
+    return (
+      <div className="livelihood-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                {[
+                  translateOr(t, "FACILITY_END_USER_NAME", "End user"),
+                  translateOr(t, "CS_END_USER_SITE_ID", "End user site ID"),
+                  translateOr(t, "CS_DISTRICT", "District"),
+                  translateOr(t, "RMS_PAUSED_UNTIL", "Paused until"),
+                  translateOr(t, "RMS_PAUSED_BY", "Paused by"),
+                  translateOr(t, "RMS_REASON", "Reason"),
+                ].map((header) => (
+                  <th key={header} className="px-5 py-3 text-left font-semibold text-ink-950">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, index) => {
+                const until = parseInstant(item.pausedUntil);
+                const districtCode = parentCode(hierarchy?.blocks, parentCode(hierarchy?.facilities, item.boundaryCode));
+                return (
+                  <tr
+                    key={item.facilityId}
+                    className={"border-b border-border/70" + (index % 2 === 1 ? " bg-accent" : "")}
+                  >
+                    <td className="px-5 py-4 font-semibold">
+                      <Link
+                        to={pausePath}
+                        search={{ facilityId: item.facilityId, boundaryCode: item.boundaryCode }}
+                        className="text-primary hover:underline"
+                      >
+                        {item.facilityName || item.facilityId}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-4 text-foreground">{item.facilityId}</td>
+                    <td className="px-5 py-4 text-foreground">{boundaryName(districtCode)}</td>
+                    <td className="px-5 py-4">
+                      <Badge variant="outline">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
+                    </td>
+                    <td className="px-5 py-4 text-foreground">{item.pausedBy || "-"}</td>
+                    <td className="px-5 py-4 text-foreground">{item.reason || "-"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <TopBar
@@ -122,71 +199,7 @@ export function RmsPausedListPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="livelihood-card p-6">
-          <Skeleton className="h-64 w-full" />
-        </div>
-      ) : isError ? (
-        <div className="livelihood-card px-6 py-16 text-center text-sm text-destructive wrap-anywhere">
-          {extractApiErrorMessage(error) ?? translateOr(t, "RMS_FETCH_FAILED", "Failed to load paused end users")}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="livelihood-card px-6 py-16 text-center text-sm text-muted-foreground">
-          {translateOr(t, "RMS_NO_PAUSED_END_USERS", "No end users have RMS paused")}
-        </div>
-      ) : (
-        <div className="livelihood-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  {[
-                    translateOr(t, "FACILITY_END_USER_NAME", "End user"),
-                    translateOr(t, "CS_END_USER_SITE_ID", "End user site ID"),
-                    translateOr(t, "CS_DISTRICT", "District"),
-                    translateOr(t, "RMS_PAUSED_UNTIL", "Paused until"),
-                    translateOr(t, "RMS_PAUSED_BY", "Paused by"),
-                    translateOr(t, "RMS_REASON", "Reason"),
-                  ].map((header) => (
-                    <th key={header} className="px-5 py-3 text-left font-semibold text-ink-950">
-                      {header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => {
-                  const until = parseInstant(item.pausedUntil);
-                  const districtCode = parentCode(hierarchy?.blocks, parentCode(hierarchy?.facilities, item.boundaryCode));
-                  return (
-                    <tr
-                      key={item.facilityId}
-                      className={"border-b border-border/70" + (index % 2 === 1 ? " bg-accent" : "")}
-                    >
-                      <td className="px-5 py-4 font-semibold">
-                        <Link
-                          to={pausePath}
-                          search={{ facilityId: item.facilityId, boundaryCode: item.boundaryCode }}
-                          className="text-primary hover:underline"
-                        >
-                          {item.facilityName || item.facilityId}
-                        </Link>
-                      </td>
-                      <td className="px-5 py-4 text-foreground">{item.facilityId}</td>
-                      <td className="px-5 py-4 text-foreground">{boundaryName(districtCode)}</td>
-                      <td className="px-5 py-4">
-                        <Badge variant="outline">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
-                      </td>
-                      <td className="px-5 py-4 text-foreground">{item.pausedBy || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{item.reason || "-"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {renderContent()}
 
       {total > 0 ? (
         <Pagination

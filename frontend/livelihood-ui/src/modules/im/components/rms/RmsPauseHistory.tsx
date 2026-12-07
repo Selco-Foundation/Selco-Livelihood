@@ -11,7 +11,7 @@ function formatInstant(value: PauseHistoryEntry["changedAt"]): string {
 }
 
 /** Every change to one end user's RMS auto-generation: old → new status, who, when and why. */
-export function RmsPauseHistory({ facilityId }: { facilityId: string }) {
+export function RmsPauseHistory({ facilityId }: Readonly<{ facilityId: string }>) {
   const { t } = useTranslate();
   const { data, isLoading, isError, error } = useRmsPauseHistory(facilityId);
 

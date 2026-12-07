@@ -40,3 +40,40 @@ export function childCodes(nodes: BoundaryNode[] | undefined, parentCodes: strin
 export function parentCode(nodes: BoundaryNode[] | undefined, code: string | undefined): string | undefined {
   return code ? nodes?.find((node) => node.code === code)?.parentCode : undefined;
 }
+
+/** The State/District/Block a facility boundary sits under, walking the hierarchy up from the facility. */
+export function boundaryPathOf(
+  facilityBoundaryCode: string | undefined,
+  hierarchy: { facilities?: BoundaryNode[]; blocks?: BoundaryNode[]; districts?: BoundaryNode[] } | undefined,
+): { state?: string; district?: string; block?: string } {
+  const block = parentCode(hierarchy?.facilities, facilityBoundaryCode);
+  const district = parentCode(hierarchy?.blocks, block);
+  return { block, district, state: parentCode(hierarchy?.districts, district) };
+}
+
+export interface PauseFormErrors {
+  facility?: string;
+  until?: string;
+  reason?: string;
+}
+
+/** What is missing or wrong in the pause form; an empty object means it can be saved. */
+export function validatePauseForm(
+  form: { facilityId: string; until: string; reason: string },
+  minDate: string,
+  translate: (key: string, fallback: string) => string,
+): PauseFormErrors {
+  const errors: PauseFormErrors = {};
+  if (!form.facilityId) {
+    errors.facility = translate("RMS_SELECT_END_USER", "Select an end user");
+  }
+  if (!form.until) {
+    errors.until = translate("RMS_ENTER_PAUSE_UNTIL", "Choose a date");
+  } else if (form.until < minDate) {
+    errors.until = translate("RMS_PAUSE_UNTIL_FUTURE", "Choose a date after today");
+  }
+  if (!form.reason.trim()) {
+    errors.reason = translate("RMS_ENTER_REASON", "Enter a reason");
+  }
+  return errors;
+}

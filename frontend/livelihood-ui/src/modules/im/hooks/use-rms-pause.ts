@@ -19,7 +19,7 @@ const RMS_PAUSE_HISTORY_QUERY_KEY = "im-rms-pause-history";
 /** The states of the Program PoC's jurisdictions, the only ones they may pause end users in. */
 export function usePocStateCodes(): string[] {
   const boundaries = useJurisdictionStore((state) => state.boundaries);
-  return [...new Set(aggregateBoundaryCodes(boundaries).map(toStateCode).filter(Boolean))].sort();
+  return [...new Set(aggregateBoundaryCodes(boundaries).map(toStateCode).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 /** A page of paused end users matching the State/District/Block filter. */
