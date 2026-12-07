@@ -1,43 +1,74 @@
-import { aggregateBoundaryCodes, fetchFacilities, tenantId, useAuthStore, useBoundaryHierarchy, useJurisdictionStore } from "@/shared";
+import {
+  aggregateBoundaryCodes,
+  fetchFacilities,
+  tenantId,
+  useAuthStore,
+  useBoundaryHierarchy,
+  useJurisdictionStore,
+} from "@/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listPausedFacilities, managePause, searchPauseHistory } from "../services/rms-pause";
-import type { PauseChange } from "../types/rms-pause";
+import { getPauseState, listPausedFacilities, managePause, searchPauseHistory } from "../services/rms-pause";
+import type { PauseChange, PausedFacilityFilters } from "../types/rms-pause";
 import { canManageRmsPause } from "../utils/access";
-import { buildRmsEndUserRows, facilityCodesInStates } from "../utils/rms-pause";
+import { childCodes, toStateCode } from "../utils/rms-pause";
 
-const RMS_END_USERS_QUERY_KEY = "im-rms-end-users";
+const RMS_PAUSED_QUERY_KEY = "im-rms-paused";
+const RMS_PAUSE_STATE_QUERY_KEY = "im-rms-pause-state";
 const RMS_PAUSE_HISTORY_QUERY_KEY = "im-rms-pause-history";
 
-/** INDIA_KARNATAKA_KOPPAL -> INDIA_KARNATAKA: a Program PoC is scoped to states, as rms-service checks. */
-export function toStateCode(boundaryCode: string): string {
-  return boundaryCode.split("_").filter(Boolean).slice(0, 2).join("_");
+/** The states of the Program PoC's jurisdictions, the only ones they may pause end users in. */
+export function usePocStateCodes(): string[] {
+  const boundaries = useJurisdictionStore((state) => state.boundaries);
+  return [...new Set(aggregateBoundaryCodes(boundaries).map(toStateCode).filter(Boolean))].sort();
 }
 
-/** The Program PoC's end user sites with each one's RMS auto-generation status. */
-export function useRmsEndUsers() {
+/** A page of paused end users matching the State/District/Block filter. */
+export function usePausedFacilities(filters: PausedFacilityFilters, pageSize: number, pageOffset: number) {
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
-  const boundaries = useJurisdictionStore((state) => state.boundaries);
-  const { data: hierarchy, isLoading: isHierarchyLoading } = useBoundaryHierarchy();
 
-  const stateCodes = [...new Set(aggregateBoundaryCodes(boundaries).map(toStateCode).filter(Boolean))].sort();
+  return useQuery({
+    queryKey: [RMS_PAUSED_QUERY_KEY, filters, pageSize, pageOffset],
+    enabled: Boolean(accessToken) && canManageRmsPause(user?.roles) && filters.state.length > 0,
+    queryFn: () => listPausedFacilities(filters, pageOffset, pageSize, accessToken!, user),
+  });
+}
 
-  const query = useQuery({
-    queryKey: [RMS_END_USERS_QUERY_KEY, stateCodes],
-    enabled: Boolean(accessToken) && canManageRmsPause(user?.roles) && stateCodes.length > 0 && Boolean(hierarchy),
+/** End user sites in a block, as dropdown options keyed by facility id. */
+export function useEndUsersInBlock(blockCode: string) {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const user = useAuthStore((state) => state.user);
+  const { data: hierarchy } = useBoundaryHierarchy();
+  const facilityCodes = childCodes(hierarchy?.facilities, blockCode ? [blockCode] : []);
+
+  return useQuery({
+    queryKey: ["im-rms-end-users", blockCode, facilityCodes.length],
+    enabled: Boolean(accessToken && blockCode) && facilityCodes.length > 0,
     queryFn: async () => {
-      const facilityCodes = facilityCodesInStates(stateCodes, hierarchy);
-      const [{ facilities }, paused] = await Promise.all([
-        facilityCodes.length > 0
-          ? fetchFacilities(facilityCodes, tenantId(), accessToken!, user, { onmReadyOnly: false })
-          : Promise.resolve({ facilities: [], total: 0 }),
-        listPausedFacilities(stateCodes, accessToken!, user),
-      ]);
-      return buildRmsEndUserRows(facilities, paused, hierarchy);
+      const { facilities } = await fetchFacilities(facilityCodes, tenantId(), accessToken!, user, {
+        onmReadyOnly: false,
+      });
+      return facilities
+        .filter((facility) => facility.facilityId)
+        .map((facility) => ({
+          code: facility.facilityId,
+          name: facility.facilityName ? `${facility.facilityName} (${facility.facilityId})` : facility.facilityId,
+          facilityName: facility.facilityName,
+          boundaryCode: facility.boundaryCode,
+        }));
     },
   });
+}
 
-  return { ...query, isLoading: query.isLoading || isHierarchyLoading, hasJurisdiction: stateCodes.length > 0 };
+export function usePauseState(facilityId: string) {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const user = useAuthStore((state) => state.user);
+
+  return useQuery({
+    queryKey: [RMS_PAUSE_STATE_QUERY_KEY, facilityId],
+    enabled: Boolean(accessToken && facilityId),
+    queryFn: () => getPauseState(facilityId, accessToken!, user),
+  });
 }
 
 export function useManageRmsPause() {
@@ -48,19 +79,20 @@ export function useManageRmsPause() {
   return useMutation({
     mutationFn: (changes: PauseChange[]) => managePause(changes, accessToken!, user),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [RMS_END_USERS_QUERY_KEY] });
-      void queryClient.invalidateQueries({ queryKey: [RMS_PAUSE_HISTORY_QUERY_KEY] });
+      for (const key of [RMS_PAUSED_QUERY_KEY, RMS_PAUSE_STATE_QUERY_KEY, RMS_PAUSE_HISTORY_QUERY_KEY]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 }
 
-export function useRmsPauseHistory(facilityId: string | null) {
+export function useRmsPauseHistory(facilityId: string) {
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
 
   return useQuery({
     queryKey: [RMS_PAUSE_HISTORY_QUERY_KEY, facilityId],
     enabled: Boolean(accessToken && facilityId),
-    queryFn: () => searchPauseHistory(facilityId!, accessToken!, user),
+    queryFn: () => searchPauseHistory(facilityId, accessToken!, user),
   });
 }

@@ -1,5 +1,4 @@
-import type { BoundaryHierarchy, FacilitySummary } from "@/shared";
-import type { PausedFacility, RmsEndUserRow } from "../types/rms-pause";
+import type { BoundaryNode } from "@/shared";
 
 /** rms-service sends Instants as epoch seconds (possibly fractional) or ISO strings; null when absent. */
 export function parseInstant(value: number | string | undefined | null): Date | null {
@@ -15,45 +14,29 @@ export function endOfDayIso(date: string): string {
   return new Date(`${date}T23:59:59`).toISOString();
 }
 
-/** Tomorrow as yyyy-MM-dd, the earliest "disable until" date. */
-export function minPauseDate(now: Date = new Date()): string {
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+/** A date as the yyyy-MM-dd a date input takes, in local time. */
+export function toDateInputValue(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
-  return `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Facility boundary codes under the given states (state -> district -> block -> facility). */
-export function facilityCodesInStates(stateCodes: string[], hierarchy: BoundaryHierarchy | undefined): string[] {
-  const states = new Set(stateCodes);
-  const districts = new Set(
-    (hierarchy?.districts ?? []).filter((node) => states.has(node.parentCode)).map((node) => node.code),
-  );
-  const blocks = new Set(
-    (hierarchy?.blocks ?? []).filter((node) => districts.has(node.parentCode)).map((node) => node.code),
-  );
-  return (hierarchy?.facilities ?? []).filter((node) => blocks.has(node.parentCode)).map((node) => node.code);
+/** Tomorrow as yyyy-MM-dd, the earliest "pause until" date. */
+export function minPauseDate(now: Date = new Date()): string {
+  return toDateInputValue(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
 }
 
-/** One row per end user site, with its district/block and its active pause (if any) matched by facility id. */
-export function buildRmsEndUserRows(
-  facilities: FacilitySummary[],
-  paused: PausedFacility[],
-  hierarchy: BoundaryHierarchy | undefined,
-): RmsEndUserRow[] {
-  const pauseById = new Map(paused.map((pause) => [pause.facilityId, pause]));
-  const facilityParent = new Map((hierarchy?.facilities ?? []).map((node) => [node.code, node.parentCode]));
-  const blockParent = new Map((hierarchy?.blocks ?? []).map((node) => [node.code, node.parentCode]));
-  return facilities
-    .map((facility) => {
-      const blockCode = facilityParent.get(facility.boundaryCode);
-      return {
-        facilityId: facility.facilityId,
-        facilityName: facility.facilityName,
-        boundaryCode: facility.boundaryCode,
-        blockCode,
-        districtCode: blockCode ? blockParent.get(blockCode) : undefined,
-        pause: pauseById.get(facility.facilityId),
-      };
-    })
-    .sort((a, b) => (a.facilityName ?? a.facilityId).localeCompare(b.facilityName ?? b.facilityId));
+/** INDIA_KARNATAKA_KOPPAL -> INDIA_KARNATAKA: a Program PoC is scoped to states, as rms-service checks. */
+export function toStateCode(boundaryCode: string): string {
+  return boundaryCode.split("_").filter(Boolean).slice(0, 2).join("_");
+}
+
+/** Codes of the nodes whose parent is one of `parentCodes`. */
+export function childCodes(nodes: BoundaryNode[] | undefined, parentCodes: string[]): string[] {
+  const parents = new Set(parentCodes);
+  return (nodes ?? []).filter((node) => parents.has(node.parentCode)).map((node) => node.code);
+}
+
+/** The parent code of `code` among `nodes`, if any. */
+export function parentCode(nodes: BoundaryNode[] | undefined, code: string | undefined): string | undefined {
+  return code ? nodes?.find((node) => node.code === code)?.parentCode : undefined;
 }

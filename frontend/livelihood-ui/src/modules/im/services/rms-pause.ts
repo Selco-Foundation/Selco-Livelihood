@@ -1,26 +1,47 @@
 import { apiClient, tenantId, type AuthUser } from "@/shared";
 import { createRequestInfo } from "@/shared/api/request-info";
-import type { PauseChange, PausedFacility, PauseHistoryEntry } from "../types/rms-pause";
+import type {
+  PauseChange,
+  PausedFacility,
+  PausedFacilityFilters,
+  PauseHistoryEntry,
+  PauseState,
+} from "../types/rms-pause";
 
 const RMS_PAUSE_PATH = "/rms-service/v1/ticket/pause";
 
-/** Active RMS pauses under the given boundaries. rms-service limits a PoC to their own states. */
+/** One page of paused end users under the given boundaries. rms-service limits a PoC to their own states. */
 export async function listPausedFacilities(
-  stateCodes: string[],
+  filters: PausedFacilityFilters,
+  offset: number,
+  limit: number,
   accessToken: string,
   user?: AuthUser | null,
-): Promise<PausedFacility[]> {
-  const { data } = await apiClient.post<{ pausedFacilities?: PausedFacility[] }>(
+): Promise<{ items: PausedFacility[]; total: number }> {
+  const { data } = await apiClient.post<{ pausedFacilities?: PausedFacility[]; totalCount?: number }>(
     "/rms-service/v1/ticket/paused_facility",
     {
       RequestInfo: createRequestInfo(accessToken, user),
-      Facility: { tenantId: [tenantId()], state: stateCodes, offset: 0, limit: 200 },
+      Facility: { tenantId: [tenantId()], ...filters, offset, limit },
     },
   );
-  return data.pausedFacilities ?? [];
+  const items = data.pausedFacilities ?? [];
+  return { items, total: data.totalCount ?? items.length };
 }
 
-/** Pauses (disables) or resumes (enables) RMS auto-generation for one or more end users, all or none. */
+export async function getPauseState(
+  facilityId: string,
+  accessToken: string,
+  user?: AuthUser | null,
+): Promise<PauseState> {
+  const { data } = await apiClient.post<PauseState>(`${RMS_PAUSE_PATH}/_search`, {
+    RequestInfo: createRequestInfo(accessToken, user),
+    FacilitySearch: { tenantId: tenantId(), facilityId },
+  });
+  return data;
+}
+
+/** Pauses or resumes RMS auto-generation for one or more end users, all or none. */
 export async function managePause(
   changes: PauseChange[],
   accessToken: string,

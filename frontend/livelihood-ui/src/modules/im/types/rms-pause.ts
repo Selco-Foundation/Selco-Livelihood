@@ -1,4 +1,4 @@
-/** RMS auto-ticket pause of one end user (facility), as rms-service returns it. */
+/** RMS auto-ticket pause of one end user (facility), as rms-service lists it. */
 export interface PausedFacility {
   facilityId: string;
   facilityName?: string;
@@ -7,8 +7,17 @@ export interface PausedFacility {
   pausedUntil?: number | string;
   daysLeft?: number;
   reason?: string;
+  /** Display name of the PoC who paused it. */
   pausedBy?: string;
   updatedAt?: number | string;
+}
+
+/** Current pause state of one end user (`/pause/_search`). */
+export interface PauseState {
+  facilityId: string;
+  isPaused: boolean;
+  pausedUntil?: number | string;
+  reason?: string;
 }
 
 export interface PauseHistoryEntry {
@@ -36,12 +45,9 @@ export interface PauseChange {
   reason?: string;
 }
 
-/** An end user site in the PoC's jurisdiction with its RMS auto-generation status. */
-export interface RmsEndUserRow {
-  facilityId: string;
-  facilityName?: string;
-  boundaryCode: string;
-  districtCode?: string;
-  blockCode?: string;
-  pause?: PausedFacility;
+/** Boundary filter of the paused list; rms-service uses the most specific level given. */
+export interface PausedFacilityFilters {
+  state: string[];
+  district: string[];
+  block: string[];
 }

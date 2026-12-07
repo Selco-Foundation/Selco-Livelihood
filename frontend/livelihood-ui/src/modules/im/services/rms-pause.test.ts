@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/shared";
-import { listPausedFacilities, managePause, searchPauseHistory } from "./rms-pause";
+import { getPauseState, listPausedFacilities, managePause, searchPauseHistory } from "./rms-pause";
 
 vi.mock("@/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared")>();
@@ -36,15 +36,27 @@ describe("rms-pause service", () => {
     });
   });
 
-  it("lists paused end users for the PoC's states", async () => {
-    vi.mocked(apiClient.post).mockResolvedValue({ data: { pausedFacilities: [{ facilityId: "ED/1" }] } });
+  it("lists a page of paused end users for the chosen boundaries", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { pausedFacilities: [{ facilityId: "ED/1" }], totalCount: 7 } });
 
-    const paused = await listPausedFacilities(["IN_KA"], "token-1", null);
+    const page = await listPausedFacilities({ state: ["IN_KA"], district: ["IN_KA_KOPPAL"], block: [] }, 10, 10, "token-1", null);
 
-    expect(paused).toEqual([{ facilityId: "ED/1" }]);
+    expect(page).toEqual({ items: [{ facilityId: "ED/1" }], total: 7 });
     expect(apiClient.post).toHaveBeenCalledWith(
       "/rms-service/v1/ticket/paused_facility",
-      expect.objectContaining({ Facility: expect.objectContaining({ state: ["IN_KA"] }) }),
+      expect.objectContaining({
+        Facility: expect.objectContaining({ state: ["IN_KA"], district: ["IN_KA_KOPPAL"], offset: 10, limit: 10 }),
+      }),
+    );
+  });
+
+  it("reads one end user's pause state", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { facilityId: "ED/1", isPaused: true } });
+
+    expect(await getPauseState("ED/1", "token-1", null)).toEqual({ facilityId: "ED/1", isPaused: true });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/rms-service/v1/ticket/pause/_search",
+      expect.objectContaining({ FacilitySearch: expect.objectContaining({ facilityId: "ED/1" }) }),
     );
   });
 

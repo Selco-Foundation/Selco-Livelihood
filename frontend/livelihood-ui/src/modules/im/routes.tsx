@@ -7,7 +7,8 @@ import { IM_ROUTES } from "./constants/routes";
 import { ComplaintDetailsPage } from "./pages/employee/ComplaintDetailsPage";
 import { CreateIncidentPage } from "./pages/employee/CreateIncidentPage";
 import { InboxPage } from "./pages/employee/InboxPage";
-import { RmsSettingsPage } from "./pages/employee/RmsSettingsPage";
+import { RmsPausedListPage } from "./pages/employee/RmsPausedListPage";
+import { RmsPauseFormPage, type RmsPauseRouteSearch } from "./pages/employee/RmsPauseFormPage";
 import type { ImInboxFilters } from "./types/inbox";
 import { canManageRmsPause, hasImAccess, IM_ROLES } from "./utils/access";
 
@@ -50,6 +51,7 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
   const createPath = `/${basePath}${IM_ROUTES.createIncident}`;
   const complaintDetailsPath = `/${basePath}${IM_ROUTES.complaintDetails}/$incidentId/$tenantId`;
   const rmsSettingsPath = `/${basePath}${IM_ROUTES.rmsSettings}`;
+  const rmsPausePath = `/${basePath}${IM_ROUTES.rmsPause}`;
 
   // Parent route — loads rainmaker-im translations and gates the whole IM
   // subtree behind IM_ROLES before any IM page renders. Without this, a
@@ -117,16 +119,27 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
     component: ComplaintDetailsPage,
   });
 
-  // Program PoC only: switch RMS auto-ticket generation off/on per end user.
+  // Program PoC only: paused end users, and the form to pause, update or resume one.
+  const rmsPocOnly = () => {
+    if (!canManageRmsPause(useAuthStore.getState().user?.roles)) {
+      throw redirect({ to: employeeHomePath() });
+    }
+  };
   const rmsSettingsRoute = createRoute({
     getParentRoute: () => imParentRoute,
     path: rmsSettingsPath,
-    beforeLoad: () => {
-      if (!canManageRmsPause(useAuthStore.getState().user?.roles)) {
-        throw redirect({ to: employeeHomePath() });
-      }
-    },
-    component: RmsSettingsPage,
+    beforeLoad: rmsPocOnly,
+    component: RmsPausedListPage,
+  });
+  const rmsPauseRoute = createRoute({
+    getParentRoute: () => imParentRoute,
+    path: rmsPausePath,
+    beforeLoad: rmsPocOnly,
+    validateSearch: (search: Record<string, unknown>): RmsPauseRouteSearch => ({
+      facilityId: typeof search.facilityId === "string" ? search.facilityId : undefined,
+      boundaryCode: typeof search.boundaryCode === "string" ? search.boundaryCode : undefined,
+    }),
+    component: RmsPauseFormPage,
   });
 
   return {
@@ -137,6 +150,7 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
       createIncidentRoute,
       complaintDetailsRoute,
       rmsSettingsRoute,
+      rmsPauseRoute,
     ],
     navItems: [
       {
@@ -154,6 +168,7 @@ export function createImRoutes(rootRoute: AnyRoute, employeeLayoutRoute: AnyRout
         labelKey: "RMS_SETTINGS_TITLE",
         to: rmsSettingsPath,
         icon: BellOff,
+        matchPrefixes: [rmsPausePath],
         roles: ["LIVELIHOOD_POC"],
       },
     ],

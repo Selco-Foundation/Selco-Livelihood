@@ -4,4 +4,5 @@ export const IM_ROUTES = {
   createIncident: "/employee/im/incident/create",
   complaintDetails: "/employee/im/complaint/details",
   rmsSettings: "/employee/im/rms-settings",
+  rmsPause: "/employee/im/rms-settings/pause",
 } as const;
