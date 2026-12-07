@@ -137,6 +137,24 @@ async function findRegisteredCaller(phoneNumber) {
     return { realUser, facility };
 }
 
+async function findSavedRegisteredCaller(phoneNumber) {
+    const { rows } = await pool.query(
+        `SELECT u.id AS user_id, u.language, cs.facility_id
+         FROM users u
+         JOIN LATERAL (
+             SELECT facility_id
+             FROM call_sessions
+             WHERE user_id = u.id AND facility_id IS NOT NULL
+             ORDER BY started_at DESC
+             LIMIT 1
+         ) cs ON true
+         WHERE u.phone_number = $1 AND u.language IS NOT NULL
+         LIMIT 1`,
+        [phoneNumber]
+    );
+    return rows[0] || null;
+}
+
 async function continueRegisteredFlow({ req, res, callId, phoneNumber, language, caller }) {
     const { rows } = await pool.query(
         `INSERT INTO users (name, phone_number, language, status) VALUES ($1, $2, $3, 'active')
@@ -420,6 +438,25 @@ router.post('/answer', async (req, res) => {
              ON CONFLICT (call_id) DO NOTHING`,
             [callId, phoneNumber]
         );
+
+        const savedCaller = await findSavedRegisteredCaller(phoneNumber);
+        if (savedCaller) {
+            await markSession(callId, {
+                user_id: savedCaller.user_id,
+                facility_id: savedCaller.facility_id,
+                language: savedCaller.language,
+            });
+
+            const actionUrl = `${baseUrl(req)}/ivr/language-confirm?retry=0`;
+            const speakEl = await speech.phraseXml(
+                prompts.welcomeBackPieces(savedCaller.language),
+                savedCaller.language,
+                baseUrl(req)
+            );
+            return res.type('text/xml').send(xml.response(
+                xml.getDigits({ actionUrl }, speakEl) + xml.redirect(actionUrl)
+            ));
+        }
 
         const actionUrl = `${baseUrl(req)}/ivr/language?retry=0`;
         const speakEl = await speech.phraseXml(prompts.welcomeLanguagePieces(), 'en', baseUrl(req));
