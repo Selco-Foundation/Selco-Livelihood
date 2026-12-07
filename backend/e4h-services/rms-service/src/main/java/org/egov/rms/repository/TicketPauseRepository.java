@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.rms.model.PausedFacilityItem;
+import org.egov.rms.model.TicketPauseHistoryItem;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -121,6 +122,49 @@ public class TicketPauseRepository {
         return count == null ? 0L : count;
     }
 
+    public void insertHistory(TicketPauseHistoryItem item) {
+        String sql = "INSERT INTO rms_ticket_pause_history " +
+                "(id, tenant_id, facility_id, facility_name, boundary_code, action, old_status, new_status, " +
+                "old_paused_until, new_paused_until, reason, changed_by, changed_by_name, changed_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
+        jdbcTemplate.update(sql,
+                UUID.randomUUID().toString(),
+                item.getTenantId(),
+                item.getFacilityId(),
+                item.getFacilityName(),
+                item.getBoundaryCode(),
+                item.getAction(),
+                item.getOldStatus(),
+                item.getNewStatus(),
+                toTimestamp(item.getOldPausedUntil()),
+                toTimestamp(item.getNewPausedUntil()),
+                item.getReason(),
+                item.getChangedBy(),
+                item.getChangedByName()
+        );
+    }
+
+    /** A facility's pause changes, newest first. */
+    public List<TicketPauseHistoryItem> searchHistory(String facilityId, int offset, int limit) {
+        String sql = "SELECT * FROM rms_ticket_pause_history WHERE facility_id = ? " +
+                "ORDER BY changed_at DESC OFFSET ? LIMIT ?";
+        return jdbcTemplate.query(sql, new TicketPauseHistoryRowMapper(), facilityId, offset, limit);
+    }
+
+    public long countHistory(String facilityId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM rms_ticket_pause_history WHERE facility_id = ?", Long.class, facilityId);
+        return count == null ? 0L : count;
+    }
+
+    private static Timestamp toTimestamp(Instant instant) {
+        return instant != null ? Timestamp.from(instant) : null;
+    }
+
+    private static Instant toInstant(Timestamp timestamp) {
+        return timestamp != null ? timestamp.toInstant() : null;
+    }
+
     private void appendBoundaryFilter(StringBuilder sql, List<Object> args, List<String> boundaryCodes) {
         if (boundaryCodes == null || boundaryCodes.isEmpty()) {
             return;
@@ -176,6 +220,28 @@ public class TicketPauseRepository {
                     .reason(rs.getString("reason"))
                     .requestedBy(rs.getString("requested_by"))
                     .updatedAt(rs.getTimestamp("updated_at").toInstant())
+                    .build();
+        }
+    }
+
+    private static class TicketPauseHistoryRowMapper implements RowMapper<TicketPauseHistoryItem> {
+        @Override
+        public TicketPauseHistoryItem mapRow(ResultSet rs, int rowNum) throws SQLException {
+            return TicketPauseHistoryItem.builder()
+                    .id(rs.getString("id"))
+                    .tenantId(rs.getString("tenant_id"))
+                    .facilityId(rs.getString("facility_id"))
+                    .facilityName(rs.getString("facility_name"))
+                    .boundaryCode(rs.getString("boundary_code"))
+                    .action(rs.getString("action"))
+                    .oldStatus(rs.getString("old_status"))
+                    .newStatus(rs.getString("new_status"))
+                    .oldPausedUntil(toInstant(rs.getTimestamp("old_paused_until")))
+                    .newPausedUntil(toInstant(rs.getTimestamp("new_paused_until")))
+                    .reason(rs.getString("reason"))
+                    .changedBy(rs.getString("changed_by"))
+                    .changedByName(rs.getString("changed_by_name"))
+                    .changedAt(toInstant(rs.getTimestamp("changed_at")))
                     .build();
         }
     }

@@ -5,12 +5,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.egov.rms.service.CenterIdMappingService;
 import org.egov.rms.service.DataCollectorService;
 import org.egov.rms.service.LivelihoodRmsTestFlowService;
+import org.egov.rms.service.PauseAccessDeniedException;
 import org.egov.rms.service.RMSOrchestratorService;
 import org.egov.rms.service.TicketPauseService;
 import org.egov.rms.service.TicketStatusUpdateService;
 import org.egov.rms.model.TicketPauseManageRequest;
 import org.egov.rms.model.TicketPauseExpiryRequest;
 import org.egov.rms.model.TicketPauseExpiryResponse;
+import org.egov.rms.model.TicketPauseBulkResponse;
+import org.egov.rms.model.TicketPauseHistorySearchRequest;
+import org.egov.rms.model.TicketPauseHistorySearchResponse;
 import org.egov.rms.model.TicketPauseResponse;
 import org.egov.rms.model.TicketPauseSearchRequest;
 import org.egov.rms.model.TicketPausedFacilityListRequest;
@@ -155,13 +159,25 @@ public class RMSController {
      * Manage facility pause/resume for RMS auto-ticket creation.
      */
     @PostMapping("/ticket/pause")
-    public ResponseEntity<TicketPauseResponse> manageTicketPause(@RequestBody TicketPauseManageRequest request) {
+    public ResponseEntity<?> manageTicketPause(@RequestBody TicketPauseManageRequest request) {
+        boolean bulk = request != null && request.getTicketPauses() != null && !request.getTicketPauses().isEmpty();
         try {
+            // PauseFacilities changes several facilities at once (all or none); PauseFacility one.
+            if (bulk) {
+                return ResponseEntity.ok(ticketPauseService.managePauses(request));
+            }
             TicketPauseResponse response = ticketPauseService.managePause(request);
             return ResponseEntity.ok(response);
+        } catch (PauseAccessDeniedException e) {
+            log.warn("Ticket pause manage denied: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(bulk
+                    ? TicketPauseBulkResponse.error(e.getCode(), e.getMessage())
+                    : TicketPauseResponse.error(e.getCode(), e.getMessage()));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid ticket pause manage request: {}", e.getMessage());
-            return ResponseEntity.badRequest().body(TicketPauseResponse.error("VALIDATION_ERROR", e.getMessage()));
+            return ResponseEntity.badRequest().body(bulk
+                    ? TicketPauseBulkResponse.error("VALIDATION_ERROR", e.getMessage())
+                    : TicketPauseResponse.error("VALIDATION_ERROR", e.getMessage()));
         } catch (Exception e) {
             log.error("Error managing ticket pause", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -178,6 +194,9 @@ public class RMSController {
         try {
             TicketPauseResponse response = ticketPauseService.getPauseState(request);
             return ResponseEntity.ok(response);
+        } catch (PauseAccessDeniedException e) {
+            log.warn("Ticket pause search denied: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(TicketPauseResponse.error(e.getCode(), e.getMessage()));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid ticket pause search request: {}", e.getMessage());
             return ResponseEntity.badRequest().body(TicketPauseResponse.error("VALIDATION_ERROR", e.getMessage()));
@@ -197,6 +216,10 @@ public class RMSController {
         try {
             TicketPausedFacilityListResponse response = ticketPauseService.listPausedFacilities(request);
             return ResponseEntity.ok(response);
+        } catch (PauseAccessDeniedException e) {
+            log.warn("Paused facility list denied: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(TicketPausedFacilityListResponse.error(e.getCode(), e.getMessage()));
         } catch (IllegalArgumentException e) {
             log.warn("Invalid paused facility list request: {}", e.getMessage());
             return ResponseEntity.badRequest().body(TicketPausedFacilityListResponse.error("VALIDATION_ERROR", e.getMessage()));
@@ -205,6 +228,29 @@ public class RMSController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(TicketPausedFacilityListResponse.error("INTERNAL_SERVER_ERROR",
                             "Error searching paused facilities: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Pause / resume history of a facility (who, when, old and new status), newest first.
+     */
+    @PostMapping("/ticket/pause/history/_search")
+    public ResponseEntity<TicketPauseHistorySearchResponse> searchTicketPauseHistory(
+            @RequestBody TicketPauseHistorySearchRequest request) {
+        try {
+            return ResponseEntity.ok(ticketPauseService.searchHistory(request));
+        } catch (PauseAccessDeniedException e) {
+            log.warn("Ticket pause history search denied: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(TicketPauseHistorySearchResponse.error(e.getCode(), e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid ticket pause history search request: {}", e.getMessage());
+            return ResponseEntity.badRequest().body(TicketPauseHistorySearchResponse.error("VALIDATION_ERROR", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Error searching ticket pause history", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(TicketPauseHistorySearchResponse.error("INTERNAL_SERVER_ERROR",
+                            "Error searching ticket pause history: " + e.getMessage()));
         }
     }
 
