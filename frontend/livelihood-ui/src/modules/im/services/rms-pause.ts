@@ -10,6 +10,9 @@ import type {
 
 const RMS_PAUSE_PATH = "/rms-service/v1/ticket/pause";
 
+/** The API gateway needs the tenant of every call, and not every body carries one, so send it as a param too. */
+const tenantParams = () => ({ params: { tenantId: tenantId() } });
+
 /** One page of paused end users under the given boundaries. rms-service limits a PoC to their own states. */
 export async function listPausedFacilities(
   filters: PausedFacilityFilters,
@@ -24,6 +27,7 @@ export async function listPausedFacilities(
       RequestInfo: createRequestInfo(accessToken, user),
       Facility: { tenantId: [tenantId()], ...filters, offset, limit },
     },
+    tenantParams(),
   );
   const items = data.pausedFacilities ?? [];
   return { items, total: data.totalCount ?? items.length };
@@ -37,7 +41,7 @@ export async function getPauseState(
   const { data } = await apiClient.post<PauseState>(`${RMS_PAUSE_PATH}/_search`, {
     RequestInfo: createRequestInfo(accessToken, user),
     FacilitySearch: { tenantId: tenantId(), facilityId },
-  });
+  }, tenantParams());
   return data;
 }
 
@@ -50,7 +54,7 @@ export async function managePause(
   await apiClient.post(RMS_PAUSE_PATH, {
     RequestInfo: createRequestInfo(accessToken, user),
     PauseFacility: { ...change, tenantId: tenantId() },
-  });
+  }, tenantParams());
 }
 
 export async function searchPauseHistory(
@@ -61,6 +65,6 @@ export async function searchPauseHistory(
   const { data } = await apiClient.post<{ history?: PauseHistoryEntry[] }>(`${RMS_PAUSE_PATH}/history/_search`, {
     RequestInfo: createRequestInfo(accessToken, user),
     HistorySearch: { facilityId, offset: 0, limit: 50 },
-  });
+  }, tenantParams());
   return data.history ?? [];
 }

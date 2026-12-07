@@ -32,7 +32,7 @@ describe("rms-pause service", () => {
         pausedUntil: "2026-12-31T18:29:59.000Z",
         reason: "Vendor visit",
       }),
-    });
+    }, { params: { tenantId: expect.any(String) } });
   });
 
   it("lists a page of paused end users for the chosen boundaries", async () => {
@@ -46,6 +46,7 @@ describe("rms-pause service", () => {
       expect.objectContaining({
         Facility: expect.objectContaining({ state: ["IN_KA"], district: ["IN_KA_KOPPAL"], offset: 10, limit: 10 }),
       }),
+      { params: { tenantId: expect.any(String) } },
     );
   });
 
@@ -56,6 +57,7 @@ describe("rms-pause service", () => {
     expect(apiClient.post).toHaveBeenCalledWith(
       "/rms-service/v1/ticket/pause/_search",
       expect.objectContaining({ FacilitySearch: expect.objectContaining({ facilityId: "ED/1" }) }),
+      { params: { tenantId: expect.any(String) } },
     );
   });
 
@@ -66,6 +68,8 @@ describe("rms-pause service", () => {
     expect(apiClient.post).toHaveBeenCalledWith(
       "/rms-service/v1/ticket/pause/history/_search",
       expect.objectContaining({ HistorySearch: expect.objectContaining({ facilityId: "ED/1" }) }),
+      // HistorySearch has no tenantId, and the API gateway rejects a call it can't find a tenant for.
+      { params: { tenantId: expect.any(String) } },
     );
   });
 });
