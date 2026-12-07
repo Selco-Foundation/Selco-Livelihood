@@ -4,66 +4,50 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.Alert;
-import org.egov.rms.model.IMServiceRequest;
 import org.egov.rms.model.LivelihoodTestAlert;
 import org.egov.rms.model.LivelihoodTicketResult;
+import org.egov.rms.model.RmsFinding;
+import org.egov.rms.repository.CenterIdMappingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestTemplate;
 
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 public class LivelihoodRmsTestFlowServiceTest {
 
     private RMSConfiguration config;
-    private RestTemplate restTemplate;
-    private TicketPauseService ticketPauseService;
+    private CenterIdMappingRepository mappingRepository;
+    private LivelihoodRmsTicketService ticketService;
     private LivelihoodRmsTestFlowService service;
 
     @BeforeEach
     public void setUp() {
         config = new RMSConfiguration();
-        config.setLivelihoodTenantId("livelihood");
-        config.setLivelihoodIssueTypeCode("SOLAR");
-        config.setLivelihoodSystemUserName("RMS_SYSTEM");
-        config.setUserHost("http://localhost:0");
-        config.setUserSearchEndpoint("/user/_search");
-        restTemplate = mock(RestTemplate.class);
-        ticketPauseService = mock(TicketPauseService.class);
-        service = new LivelihoodRmsTestFlowService(config, restTemplate, new ObjectMapper(), new DefaultResourceLoader(),
-                ticketPauseService);
-    }
-
-    @Test
-    public void skipsEndUserWhosePocPausedRmsAutoGeneration() {
-        when(ticketPauseService.isFacilityPaused(eq("FAC-1"), any())).thenReturn(true);
-
-        LivelihoodTicketResult result = service.process(LivelihoodTestAlert.builder()
-                .facilityId("FAC-1").assetId("AST-BAT-1")
-                .alertType(Alert.AlertType.BATTERY).alertSubType(Alert.AlertSubType.BURNT_DISCONNECTED)
-                .build(), new RequestInfo());
-
-        assertTrue(result.isSkipped());
-        assertNull(result.getTicketId());
-        verifyNoInteractions(restTemplate);
+        config.setLivelihoodTestFlowFile("classpath:livelihood-rms-test-alerts.json");
+        mappingRepository = mock(CenterIdMappingRepository.class);
+        ticketService = mock(LivelihoodRmsTicketService.class);
+        service = new LivelihoodRmsTestFlowService(config, new ObjectMapper(), new DefaultResourceLoader(),
+                mappingRepository, ticketService);
+        when(ticketService.raise(any(), anyString(), any(), any(), any(), any()))
+                .thenReturn(LivelihoodTicketResult.builder().ticketId("KA-1").build());
     }
 
     @Test
@@ -84,103 +68,64 @@ public class LivelihoodRmsTestFlowServiceTest {
     public void otherAlertsRaiseNoLivelihoodTicket() {
         assertNull(LivelihoodRmsTestFlowService.subAssetAndIssueSubType(Alert.AlertType.INVERTER, Alert.AlertSubType.HIGH_VOLTAGE));
         assertNull(LivelihoodRmsTestFlowService.subAssetAndIssueSubType(Alert.AlertType.GRID, Alert.AlertSubType.VOLTAGE_VARIATION_LOW));
-        assertNull(LivelihoodRmsTestFlowService.subAssetAndIssueSubType(Alert.AlertType.PANEL, Alert.AlertSubType.SHUTDOWN));
 
-        LivelihoodTicketResult result = service.process(LivelihoodTestAlert.builder()
-                .mobileNumber("9876543210").facilityId("FAC-1")
+        LivelihoodTicketResult result = service.process(LivelihoodTestAlert.builder().facilityId("FAC-1")
                 .alertType(Alert.AlertType.GRID).alertSubType(Alert.AlertSubType.VOLTAGE_VARIATION_HIGH)
-                .build(), new RequestInfo());
-        assertNull(result.getTicketId());
+                .build(), new RequestInfo(), new HashSet<>());
+
         assertNotNull(result.getError());
-        verifyNoInteractions(restTemplate);
+        verifyNoInteractions(ticketService);
     }
 
     @Test
-    public void buildsRmsTicketOnSubAssetWithLastSyncTime() {
-        LivelihoodTestAlert entry = LivelihoodTestAlert.builder()
-                .mobileNumber(" 9876543210 ").facilityId("FAC-1")
-                .alertType(Alert.AlertType.BATTERY).alertSubType(Alert.AlertSubType.DEEP_DISCHARGING)
-                .lastSyncTime("2026-12-01T10:15:00Z").deviceId("DEV-1")
-                .build();
+    public void raisesTheEntryThroughTheTicketService() {
+        LivelihoodTestAlert entry = LivelihoodTestAlert.builder().facilityId(" FAC-1 ").assetId("AST-BAT-1")
+                .mobileNumber("9845123670").deviceId("DEV-1").lastSyncTime("2026-12-01T10:15:00Z")
+                .alertType(Alert.AlertType.BATTERY).alertSubType(Alert.AlertSubType.DEEP_DISCHARGING).build();
 
-        IMServiceRequest request = service.buildTicketRequest(entry, "AST-BAT-1", "NO_CHARGING", new RequestInfo());
+        service.process(entry, new RequestInfo(), new HashSet<>());
 
-        IMServiceRequest.Incident incident = request.getIncident();
-        assertEquals("livelihood", incident.getTenantId());
-        assertEquals("FAC-1", incident.getFacilityId());
-        assertEquals("AST-BAT-1", incident.getAssetId());
-        assertEquals("SOLAR", incident.getIncidentType());
-        assertEquals("NO_CHARGING", incident.getIncidentSubType());
-        assertEquals("RMS", incident.getEntryChannel());
-        assertEquals("9876543210", incident.getReporter().getMobileNumber());
-        assertTrue(incident.getComments().contains("Last Sync Time: 2026-12-01T10:15:00Z"));
-        assertTrue(incident.getComments().contains("Rule Fired At: "));
-        Map<String, Object> details = incident.getAdditionalDetail();
-        assertEquals("2026-12-01T10:15:00Z", details.get("rmsLastSyncTime"));
-        assertEquals("DEV-1", details.get("rmsDeviceId"));
-        assertNotNull(details.get("rmsRuleFiredAt"));
-        // im-services picks the create action (AUTO_ASSIGN for the system user).
-        assertNull(request.getWorkflow().getAction());
+        ArgumentCaptor<RmsFinding> finding = ArgumentCaptor.forClass(RmsFinding.class);
+        verify(ticketService).raise(finding.capture(), eq("FAC-1"), eq("AST-BAT-1"), eq("9845123670"), any(), any());
+        assertEquals("BATTERY", finding.getValue().getSubAssetType());
+        assertEquals("NO_CHARGING", finding.getValue().getIssueSubType());
+        assertEquals("DEV-1", finding.getValue().getCenterId());
+        assertEquals("2026-12-01T10:15:00Z", finding.getValue().getLastSyncTime());
     }
 
     @Test
-    public void mobileNumberIsOptional() {
-        LivelihoodTestAlert entry = LivelihoodTestAlert.builder().facilityId("FAC-1")
-                .alertType(Alert.AlertType.PANEL).alertSubType(Alert.AlertSubType.LOW_GENERATION).build();
+    public void takesTheFacilityADeviceWasMatchedToWhenNoneIsGiven() {
+        when(mappingRepository.findFacilityIdByCenterId("DEV-1")).thenReturn(Optional.of("FAC-1"));
 
-        IMServiceRequest request = service.buildTicketRequest(entry, "AST-PNL-1", "LOW_GENERATION", new RequestInfo());
+        service.process(LivelihoodTestAlert.builder().deviceId("DEV-1")
+                .alertType(Alert.AlertType.PANEL).alertSubType(Alert.AlertSubType.LOW_GENERATION)
+                .build(), new RequestInfo(), new HashSet<>());
 
-        assertNotNull(request.getIncident().getReporter());
-        assertNull(request.getIncident().getReporter().getMobileNumber());
+        verify(ticketService).raise(any(), eq("FAC-1"), isNull(), isNull(), any(), any());
     }
 
     @Test
-    public void systemRequestInfoUsesTheSearchedUser() {
-        stubSystemUser("SYSTEM_USER");
+    public void anEntryWithNoEndUserSiteIsReported() {
+        when(mappingRepository.findFacilityIdByCenterId("DEV-9")).thenReturn(Optional.empty());
 
-        RequestInfo requestInfo = service.systemRequestInfo();
+        LivelihoodTicketResult result = service.process(LivelihoodTestAlert.builder().deviceId("DEV-9")
+                .alertType(Alert.AlertType.PANEL).alertSubType(Alert.AlertSubType.LOW_GENERATION)
+                .build(), new RequestInfo(), new HashSet<>());
 
-        assertEquals("rms-uuid", requestInfo.getUserInfo().getUuid());
-        assertEquals("RMS_SYSTEM", requestInfo.getUserInfo().getUserName());
-        assertEquals("SYSTEM", requestInfo.getUserInfo().getType());
-        assertEquals("SYSTEM_USER", requestInfo.getUserInfo().getRoles().get(0).getCode());
-    }
-
-    @Test
-    public void systemUserWithoutSystemUserRoleIsRejected() {
-        stubSystemUser("EMPLOYEE");
-
-        assertThrows(IllegalStateException.class, () -> service.systemRequestInfo());
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void stubSystemUser(String roleCode) {
-        Map<String, Object> user = Map.of(
-                "id", 101, "uuid", "rms-uuid", "userName", "RMS_SYSTEM", "name", "RMS System",
-                "type", "SYSTEM", "tenantId", "livelihood",
-                "roles", List.of(Map.of("code", roleCode, "name", roleCode, "tenantId", "livelihood")));
-        when(restTemplate.exchange(eq("http://localhost:0/user/_search"), eq(HttpMethod.POST), any(HttpEntity.class),
-                eq(Map.class))).thenReturn((ResponseEntity) ResponseEntity.ok(Map.of("user", List.of(user))));
+        assertNotNull(result.getError());
+        verifyNoInteractions(ticketService);
     }
 
     @Test
     public void bundledTestFileHasOneEntryPerRule() {
-        config.setLivelihoodTestFlowFile("classpath:livelihood-rms-test-alerts.json");
-        config.setImServiceBaseUrl("http://localhost:0");
-        config.setImServiceCreateEndpoint("/im-services/v2/request/_create");
-        config.setAssetRegistryHost("http://localhost:0");
-        config.setAssetRegistrySearchPath("/asset-registry/v1/asset/_search");
+        when(ticketService.systemRequestInfo()).thenReturn(new RequestInfo());
 
-        stubSystemUser("SYSTEM_USER");
-
-        // Ticket and asset calls return null bodies: every entry fails, but all four are attempted and mapped.
-        var results = service.run();
+        List<LivelihoodTicketResult> results = service.run();
 
         assertEquals(4, results.size());
-        assertEquals("LOW_GENERATION", results.get(0).getIssueSubType());
-        assertEquals("SHUTDOWN", results.get(1).getIssueSubType());
-        assertEquals("DISCONNECTED", results.get(2).getIssueSubType());
-        assertEquals("NO_CHARGING", results.get(3).getIssueSubType());
-        assertFalse(results.stream().anyMatch(r -> r.getTicketId() != null));
+        ArgumentCaptor<RmsFinding> findings = ArgumentCaptor.forClass(RmsFinding.class);
+        verify(ticketService, times(4)).raise(findings.capture(), anyString(), any(), any(), any(), any());
+        assertEquals(List.of("LOW_GENERATION", "SHUTDOWN", "DISCONNECTED", "NO_CHARGING"),
+                findings.getAllValues().stream().map(RmsFinding::getIssueSubType).toList());
     }
 }

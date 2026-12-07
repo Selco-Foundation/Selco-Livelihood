@@ -3,12 +3,11 @@ package org.egov.rms.web.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.rms.service.CenterIdMappingService;
-import org.egov.rms.service.DataCollectorService;
 import org.egov.rms.service.LivelihoodRmsTestFlowService;
 import org.egov.rms.service.PauseAccessDeniedException;
-import org.egov.rms.service.RMSOrchestratorService;
+import org.egov.rms.service.LivelihoodRmsRunService;
+import org.egov.rms.service.LivelihoodRmsTicketService;
 import org.egov.rms.service.TicketPauseService;
-import org.egov.rms.service.TicketStatusUpdateService;
 import org.egov.rms.model.TicketPauseManageRequest;
 import org.egov.rms.model.TicketPauseExpiryRequest;
 import org.egov.rms.model.TicketPauseExpiryResponse;
@@ -19,10 +18,12 @@ import org.egov.rms.model.TicketPauseResponse;
 import org.egov.rms.model.TicketPauseSearchRequest;
 import org.egov.rms.model.TicketPausedFacilityListRequest;
 import org.egov.rms.model.TicketPausedFacilityListResponse;
-import org.egov.rms.model.RMSFacilityData;
+import org.egov.rms.model.MappingSearchRequest;
+import org.egov.rms.model.MappingSyncSummary;
 import org.egov.rms.model.TicketStatusUpdateRequest;
 import org.egov.rms.model.TicketStatusUpdateResponse;
 import org.egov.rms.config.RMSConfiguration;
+import org.egov.rms.repository.RmsTicketRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,8 +31,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RestController
@@ -39,120 +39,87 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RMSController {
 
-    private final RMSOrchestratorService orchestratorService;
     private final CenterIdMappingService mappingService;
-    private final DataCollectorService dataCollectorService;
-    private final TicketStatusUpdateService ticketStatusUpdateService;
+    private final LivelihoodRmsRunService livelihoodRmsRunService;
+    private final RmsTicketRepository rmsTicketRepository;
     private final TicketPauseService ticketPauseService;
     private final RMSConfiguration config;
     private final LivelihoodRmsTestFlowService livelihoodRmsTestFlowService;
 
     /**
-     * Manual trigger endpoint for RMS workflow
+     * The daily livelihood RMS run (rms-rule-engine CronJob): Elmeasure data → PRD rules → tickets. With
+     * rms.livelihood.test.flow.enabled the alerts come from the test file instead of Elmeasure.
      */
     @PostMapping("/trigger")
     public ResponseEntity<?> triggerWorkflow() {
         try {
             if (Boolean.TRUE.equals(config.getLivelihoodTestFlowEnabled())) {
-                log.info("Manual trigger received: running the livelihood RMS test flow");
+                log.info("RMS trigger: running the livelihood RMS test flow");
                 return ResponseEntity.ok(livelihoodRmsTestFlowService.run());
             }
-            log.info("Manual trigger received for RMS workflow");
-            orchestratorService.executeWorkflow();
-            return ResponseEntity.ok("RMS workflow executed successfully");
+            log.info("RMS trigger: running the livelihood RMS rules");
+            return ResponseEntity.ok(livelihoodRmsRunService.run());
         } catch (Exception e) {
-            log.error("Error executing RMS workflow", e);
+            log.error("Error running the livelihood RMS rules", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error executing RMS workflow: " + e.getMessage());
+                    .body(Map.of("error", "Error running the livelihood RMS rules: " + e.getMessage()));
         }
     }
 
     /**
-     * Manual trigger endpoint for Center ID to HFR ID mapping sync
-     * Uses the dedicated RMS mapping API
+     * Syncs RMS devices from the vendor's get_center_details and matches each to a livelihood end user site by
+     * the end user's mobile number. Called weekly by the rms-mapping-sync CronJob; returns what it did.
      */
     @PostMapping("/mapping/sync")
-    public ResponseEntity<String> syncMappings() {
-        try {
-            log.info("Manual trigger received for mapping sync from RMS API");
-            
-            // Use the dedicated mapping API endpoint
-            mappingService.syncMappingsFromApi();
-            
-            return ResponseEntity.ok("Mapping sync completed successfully");
-        } catch (Exception e) {
-            log.error("Error syncing mappings from API", e);
-            // Fallback to facility data if API fails (only using working endpoint)
-            try {
-                log.info("Falling back to facility data sync from working endpoint");
-                List<RMSFacilityData> facilities = new ArrayList<>();
-                facilities.addAll(dataCollectorService.collectInverterNoSignalData());
-                // Note: collectPanelData() is disabled as center_details/graph endpoint is not working
-                mappingService.syncMappings(facilities);
-                return ResponseEntity.ok("Mapping sync completed using fallback method");
-            } catch (Exception fallbackError) {
-                log.error("Error in fallback mapping sync", fallbackError);
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body("Error syncing mappings: " + fallbackError.getMessage());
-            }
-        }
+    public ResponseEntity<MappingSyncSummary> syncMappings() {
+        log.info("Manual trigger received for mapping sync from RMS API");
+        MappingSyncSummary summary = mappingService.syncMappingsFromApi();
+        return summary.getError() != null
+                ? ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(summary)
+                : ResponseEntity.ok(summary);
     }
 
     /**
-     * Manual trigger endpoint for mapping validation
+     * Re-checks mappings not validated for rms.mapping.validation.days days (rms-mapping-validate CronJob).
      */
     @PostMapping("/mapping/validate")
-    public ResponseEntity<String> validateMappings() {
+    public ResponseEntity<MappingSyncSummary> validateMappings() {
+        log.info("Manual trigger received for mapping validation");
+        return ResponseEntity.ok(mappingService.validateMappings(config.getMappingValidationDays()));
+    }
+
+    /**
+     * RMS devices with their matched livelihood facility, filterable by match status (e.g. NO_MATCH and
+     * MULTIPLE_MATCH, the devices whose end user mobile has to be fixed). Mobile numbers are masked.
+     */
+    @PostMapping("/mapping/_search")
+    public ResponseEntity<?> searchMappings(@RequestBody(required = false) MappingSearchRequest request) {
         try {
-            log.info("Manual trigger received for mapping validation");
-            mappingService.validateMappings(config.getMappingValidationDays());
-            return ResponseEntity.ok("Mapping validation completed successfully");
-        } catch (Exception e) {
-            log.error("Error validating mappings", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error validating mappings: " + e.getMessage());
+            return ResponseEntity.ok(mappingService.searchMappings(request));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 
     /**
-     * Webhook endpoint to receive ticket status updates from Saura eMitra
-     * When a ticket is closed/resolved in Saura eMitra, this endpoint updates
-     * the corresponding alert(s) in the active_alerts table to prevent duplicate ticket creation
+     * Webhook from im-services when a ticket's status changes to resolved or closed.
      */
     @PostMapping("/ticket/status/update")
     public ResponseEntity<TicketStatusUpdateResponse> updateTicketStatus(@RequestBody TicketStatusUpdateRequest request) {
-        try {
-            log.info("Received ticket status update webhook - Ticket ID: {}, Status: {}", 
-                    request.getIncidentId(),request.getApplicationStatus());
-
-            // Validate request
-            if (!ticketStatusUpdateService.isValidRequest(request)) {
-                TicketStatusUpdateResponse errorResponse = TicketStatusUpdateResponse.error(
-                        "Invalid request: incidentId and applicationStatus are required");
-                return ResponseEntity.badRequest().body(errorResponse);
-            }
-
-            // Process ticket status update
-            int alertsUpdated = ticketStatusUpdateService.processTicketStatusUpdate(request);
-
-            TicketStatusUpdateResponse response = TicketStatusUpdateResponse.success(
-                    request.getIncidentId(),
-                    request.getApplicationStatus(),
-                    alertsUpdated,
-                    request.isClosedStatus()
-            );
-
-            log.info("Successfully processed ticket status update - Ticket ID: {}, Alerts Updated: {}", 
-                    request.getIncidentId(), alertsUpdated);
-
-            return ResponseEntity.ok(response);
-
-        } catch (Exception e) {
-            log.error("Error processing ticket status update", e);
-            TicketStatusUpdateResponse errorResponse = TicketStatusUpdateResponse.error(
-                    "Error processing ticket status update: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        if (request == null || request.getIncidentId() == null || request.getApplicationStatus() == null) {
+            return ResponseEntity.badRequest().body(TicketStatusUpdateResponse.error(
+                    "Invalid request: incidentId and applicationStatus are required"));
         }
+        // im-services calls this when a ticket is resolved or closed; a closed RMS ticket frees the end user for
+        // a new RMS ticket (SPL-02). Other statuses change nothing.
+        boolean closed = LivelihoodRmsTicketService.isClosed(request.getApplicationStatus());
+        if (closed) {
+            rmsTicketRepository.markClosed(request.getIncidentId());
+        }
+        log.info("Ticket status update received - Ticket ID: {}, Status: {}, closed: {}",
+                request.getIncidentId(), request.getApplicationStatus(), closed);
+        return ResponseEntity.ok(TicketStatusUpdateResponse.success(
+                request.getIncidentId(), request.getApplicationStatus(), closed ? 1 : 0, closed));
     }
 
     /**
