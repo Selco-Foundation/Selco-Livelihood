@@ -102,6 +102,37 @@ public class FacilityServiceClient {
     }
 
     /**
+     * A livelihood facility (end user site) by its id, or null when there is none. Unlike the hfrId lookup this
+     * does not filter on facility status: the caller only needs the facility's name and boundary.
+     */
+    @SuppressWarnings("unchecked")
+    public FacilityDetails getFacilityById(String facilityId) {
+        if (facilityId == null || facilityId.trim().isEmpty()) {
+            return null;
+        }
+        String url = UriComponentsBuilder
+                .fromHttpUrl(config.getFacilityServiceBaseUrl() + config.getFacilityServiceSearchEndpoint())
+                .queryParam("tenantId", config.getLivelihoodTenantId())
+                .queryParam("facilityId", facilityId.trim())
+                .toUriString();
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Accept", "application/json");
+        ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
+        Map<String, Object> body = response.getBody();
+        List<Map<String, Object>> facilities = body != null ? (List<Map<String, Object>>) body.get("facilities") : null;
+        if (facilities == null || facilities.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> facility = facilities.get(0);
+        return FacilityDetails.builder()
+                .facilityId((String) facility.get("facility_id"))
+                .facilityName((String) facility.get("facility_name"))
+                .tenantId((String) facility.get("tenant_id"))
+                .boundaryCode((String) facility.get("boundaryCode"))
+                .build();
+    }
+
+    /**
      * Maps facility map to FacilityDetails object
      */
     private FacilityDetails mapToFacilityDetails(Map<String, Object> facility) {

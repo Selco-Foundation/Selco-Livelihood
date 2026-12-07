@@ -35,7 +35,8 @@ import java.util.Map;
 
 /**
  * Livelihood RMS test flow: raises a livelihood ticket for every entry of a fixed file of end users and alerts,
- * instead of reading the RMS vendor API. No dedup, no pause/allowlist guards and nothing written to active_alerts.
+ * instead of reading the RMS vendor API. No dedup and no allowlist guards, and nothing is written to active_alerts;
+ * end users whose RMS auto-generation the Program PoC has paused are skipped.
  * <p>
  * Each ticket is a Solar System ticket on a sub-asset (the PANEL/BATTERY/INVERTER unit of the end user's SOLAR
  * asset) with the alert's issue sub type; im-services validates both, matches the mobile number to the end user,
@@ -52,6 +53,7 @@ public class LivelihoodRmsTestFlowService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final ResourceLoader resourceLoader;
+    private final TicketPauseService ticketPauseService;
 
     public List<LivelihoodTicketResult> run() {
         List<LivelihoodTestAlert> entries = loadEntries();
@@ -64,8 +66,9 @@ public class LivelihoodRmsTestFlowService {
         }
 
         long created = results.stream().filter(r -> r.getTicketId() != null).count();
-        log.info("LIVELIHOOD_RMS_TEST_FLOW done entries={} created={} failed={}",
-                results.size(), created, results.size() - created);
+        long skipped = results.stream().filter(LivelihoodTicketResult::isSkipped).count();
+        log.info("LIVELIHOOD_RMS_TEST_FLOW done entries={} created={} skipped={} failed={}",
+                results.size(), created, skipped, results.size() - created - skipped);
         return results;
     }
 
@@ -85,6 +88,11 @@ public class LivelihoodRmsTestFlowService {
 
         if (!StringUtils.hasText(entry.getFacilityId())) {
             return result.error("facilityId is required").build();
+        }
+        // The Program PoC has disabled RMS auto-generation for this end user: raise nothing until it is enabled.
+        if (ticketPauseService.isFacilityPaused(entry.getFacilityId().trim(), Instant.now())) {
+            log.info("LIVELIHOOD_RMS_TICKET_SKIPPED_PAUSED facilityId={} subType={}", entry.getFacilityId(), issueSubType);
+            return result.skipped(true).error("RMS auto-generation is disabled for this end user").build();
         }
 
         try {

@@ -171,6 +171,13 @@ public class RMSConfiguration {
     @Value("${rms.livelihood.system.user.auth.token:}")
     private String livelihoodSystemUserAuthToken;
 
+    // HRMS: a Program PoC's state jurisdictions, for RMS pause access
+    @Value("${egov.hrms.host:http://localhost:8090}")
+    private String hrmsHost;
+
+    @Value("${egov.hrms.search.endpoint:/egov-hrms/employees/_search}")
+    private String hrmsSearchEndpoint;
+
     @Value("${egov.asset.host:http://localhost:8087}")
     private String assetRegistryHost;
 

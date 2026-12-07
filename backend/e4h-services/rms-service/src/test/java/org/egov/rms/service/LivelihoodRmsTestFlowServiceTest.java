@@ -35,6 +35,7 @@ public class LivelihoodRmsTestFlowServiceTest {
 
     private RMSConfiguration config;
     private RestTemplate restTemplate;
+    private TicketPauseService ticketPauseService;
     private LivelihoodRmsTestFlowService service;
 
     @BeforeEach
@@ -46,7 +47,23 @@ public class LivelihoodRmsTestFlowServiceTest {
         config.setUserHost("http://localhost:0");
         config.setUserSearchEndpoint("/user/_search");
         restTemplate = mock(RestTemplate.class);
-        service = new LivelihoodRmsTestFlowService(config, restTemplate, new ObjectMapper(), new DefaultResourceLoader());
+        ticketPauseService = mock(TicketPauseService.class);
+        service = new LivelihoodRmsTestFlowService(config, restTemplate, new ObjectMapper(), new DefaultResourceLoader(),
+                ticketPauseService);
+    }
+
+    @Test
+    public void skipsEndUserWhosePocPausedRmsAutoGeneration() {
+        when(ticketPauseService.isFacilityPaused(eq("FAC-1"), any())).thenReturn(true);
+
+        LivelihoodTicketResult result = service.process(LivelihoodTestAlert.builder()
+                .facilityId("FAC-1").assetId("AST-BAT-1")
+                .alertType(Alert.AlertType.BATTERY).alertSubType(Alert.AlertSubType.BURNT_DISCONNECTED)
+                .build(), new RequestInfo());
+
+        assertTrue(result.isSkipped());
+        assertNull(result.getTicketId());
+        verifyNoInteractions(restTemplate);
     }
 
     @Test
