@@ -83,7 +83,7 @@ describe("RmsPauseFormPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Update pause" }));
 
     expect(mockMutate).toHaveBeenCalledWith(
-      [expect.objectContaining({ action: "PAUSE", facilityId: "ED/1", reason: "Site closed" })],
+      expect.objectContaining({ action: "PAUSE", facilityId: "ED/1", reason: "Site closed" }),
       expect.anything(),
     );
   });
@@ -101,6 +101,6 @@ describe("RmsPauseFormPage", () => {
     const confirm = screen.getAllByRole("button", { name: "Resume RMS" }).at(-1)!;
     fireEvent.click(confirm);
 
-    expect(mockMutate).toHaveBeenCalledWith([{ action: "RESUME", facilityId: "ED/1" }], expect.anything());
+    expect(mockMutate).toHaveBeenCalledWith({ action: "RESUME", facilityId: "ED/1" }, expect.anything());
   });
 });

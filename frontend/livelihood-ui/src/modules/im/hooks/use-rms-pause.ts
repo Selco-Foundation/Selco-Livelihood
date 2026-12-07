@@ -77,7 +77,7 @@ export function useManageRmsPause() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (changes: PauseChange[]) => managePause(changes, accessToken!, user),
+    mutationFn: (change: PauseChange) => managePause(change, accessToken!, user),
     onSuccess: () => {
       for (const key of [RMS_PAUSED_QUERY_KEY, RMS_PAUSE_STATE_QUERY_KEY, RMS_PAUSE_HISTORY_QUERY_KEY]) {
         void queryClient.invalidateQueries({ queryKey: [key] });

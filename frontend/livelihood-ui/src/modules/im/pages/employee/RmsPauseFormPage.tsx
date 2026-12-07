@@ -117,7 +117,7 @@ export function RmsPauseFormPage() {
   };
 
   function save(change: PauseChange, successMessage: string) {
-    managePause.mutate([change], {
+    managePause.mutate(change, {
       onSuccess: () => {
         toast.success(successMessage);
         void navigate({ to: listPath });

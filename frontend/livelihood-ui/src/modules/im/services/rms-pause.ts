@@ -41,15 +41,15 @@ export async function getPauseState(
   return data;
 }
 
-/** Pauses or resumes RMS auto-generation for one or more end users, all or none. */
+/** Pauses (until a date) or resumes RMS auto-generation for one end user. */
 export async function managePause(
-  changes: PauseChange[],
+  change: PauseChange,
   accessToken: string,
   user?: AuthUser | null,
 ): Promise<void> {
   await apiClient.post(RMS_PAUSE_PATH, {
     RequestInfo: createRequestInfo(accessToken, user),
-    PauseFacilities: changes.map((change) => ({ ...change, tenantId: tenantId() })),
+    PauseFacility: { ...change, tenantId: tenantId() },
   });
 }
 

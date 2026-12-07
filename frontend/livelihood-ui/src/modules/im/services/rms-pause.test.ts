@@ -15,24 +15,23 @@ describe("rms-pause service", () => {
     vi.mocked(apiClient.post).mockReset();
   });
 
-  it("sends several end users as one all-or-none PauseFacilities request", async () => {
-    vi.mocked(apiClient.post).mockResolvedValue({ data: { success: true, results: [] } });
+  it("sends one end user's change as PauseFacility", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { success: true } });
 
     await managePause(
-      [
-        { action: "PAUSE", facilityId: "ED/1", pausedUntil: "2026-12-31T18:29:59.000Z", reason: "Vendor visit" },
-        { action: "RESUME", facilityId: "ED/2" },
-      ],
+      { action: "PAUSE", facilityId: "ED/1", pausedUntil: "2026-12-31T18:29:59.000Z", reason: "Vendor visit" },
       "token-1",
       { uuid: "u1" },
     );
 
     expect(apiClient.post).toHaveBeenCalledWith("/rms-service/v1/ticket/pause", {
       RequestInfo: expect.objectContaining({ authToken: "token-1" }),
-      PauseFacilities: [
-        expect.objectContaining({ action: "PAUSE", facilityId: "ED/1", pausedUntil: "2026-12-31T18:29:59.000Z" }),
-        expect.objectContaining({ action: "RESUME", facilityId: "ED/2" }),
-      ],
+      PauseFacility: expect.objectContaining({
+        action: "PAUSE",
+        facilityId: "ED/1",
+        pausedUntil: "2026-12-31T18:29:59.000Z",
+        reason: "Vendor visit",
+      }),
     });
   });
 
