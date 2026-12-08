@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 
 /**
  * The daily livelihood RMS run (rms-rule-engine CronJob → POST /v1/trigger): reads Elmeasure, applies the four
- * PRD rules, finds each device's end user site from the mobile-number mapping, and raises the tickets.
+ * PRD rules, finds each device's end user site from the MIS-id mapping, and raises the tickets.
  */
 @Slf4j
 @Service

@@ -17,7 +17,7 @@ public class MappingSyncSummary {
     private int matched;
     private int noMatch;
     private int multipleMatch;
-    private int noMobile;
+    private int noMisId;
     /** Devices whose facility lookup failed; their previous match is kept. */
     private int errors;
     /** Set when the whole run failed (e.g. the vendor API is down). */
@@ -28,7 +28,7 @@ public class MappingSyncSummary {
             case MATCHED -> matched++;
             case NO_MATCH -> noMatch++;
             case MULTIPLE_MATCH -> multipleMatch++;
-            case NO_MOBILE -> noMobile++;
+            case NO_MIS_ID -> noMisId++;
         }
     }
 }

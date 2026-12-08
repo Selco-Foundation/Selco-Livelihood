@@ -26,42 +26,42 @@ public class LivelihoodFacilityMatcherTest {
     }
 
     @Test
-    public void normalisesToTheLastTenDigits() {
-        assertEquals("9845123670", LivelihoodFacilityMatcher.normalizeMobile("+91 98451-23670"));
-        assertEquals("9845123670", LivelihoodFacilityMatcher.normalizeMobile("919845123670"));
-        assertEquals("9845123670", LivelihoodFacilityMatcher.normalizeMobile("9845123670"));
-        assertNull(LivelihoodFacilityMatcher.normalizeMobile("12345"));
-        assertNull(LivelihoodFacilityMatcher.normalizeMobile(null));
+    public void readsTheMisIdTheVendorSendsInHfrid() {
+        assertEquals("MIS-1042", LivelihoodFacilityMatcher.normalizeMisId(" MIS-1042 "));
+        assertNull(LivelihoodFacilityMatcher.normalizeMisId("na"));
+        assertNull(LivelihoodFacilityMatcher.normalizeMisId("Not Available"));
+        assertNull(LivelihoodFacilityMatcher.normalizeMisId(" "));
+        assertNull(LivelihoodFacilityMatcher.normalizeMisId(null));
     }
 
     @Test
-    public void matchesTheOneFacilityWithTheMobile() {
-        when(facilities.searchFacilitiesByPocPhone("9845123670"))
+    public void matchesTheOneFacilityWithTheMisId() {
+        when(facilities.searchFacilitiesByMisId("MIS-1042"))
                 .thenReturn(List.of(FacilityDetails.builder().facilityId("ED/2026/0027").build()));
 
-        LivelihoodFacilityMatcher.Match match = matcher.match("9845123670");
+        LivelihoodFacilityMatcher.Match match = matcher.match("MIS-1042");
 
         assertEquals(MatchStatus.MATCHED, match.status());
         assertEquals("ED/2026/0027", match.facilityId());
-        verify(facilities).searchFacilitiesByPocPhone("9845123670");
+        verify(facilities).searchFacilitiesByMisId("MIS-1042");
     }
 
     @Test
     public void reportsWhyThereIsNoFacility() {
-        when(facilities.searchFacilitiesByPocPhone("9000000001")).thenReturn(List.of());
-        when(facilities.searchFacilitiesByPocPhone("9000000002")).thenReturn(List.of(
+        when(facilities.searchFacilitiesByMisId("MIS-1")).thenReturn(List.of());
+        when(facilities.searchFacilitiesByMisId("MIS-2")).thenReturn(List.of(
                 FacilityDetails.builder().facilityId("ED/1").build(),
                 FacilityDetails.builder().facilityId("ED/2").build()));
 
-        assertEquals(MatchStatus.NO_MATCH, matcher.match("9000000001").status());
-        LivelihoodFacilityMatcher.Match multiple = matcher.match("9000000002");
+        assertEquals(MatchStatus.NO_MATCH, matcher.match("MIS-1").status());
+        LivelihoodFacilityMatcher.Match multiple = matcher.match("MIS-2");
         assertEquals(MatchStatus.MULTIPLE_MATCH, multiple.status());
         assertNull(multiple.facilityId(), "a site is never guessed between several");
     }
 
     @Test
-    public void noMobileSkipsTheLookup() {
-        assertEquals(MatchStatus.NO_MOBILE, matcher.match(null).status());
+    public void noMisIdSkipsTheLookup() {
+        assertEquals(MatchStatus.NO_MIS_ID, matcher.match(null).status());
         verifyNoInteractions(facilities);
     }
 }

@@ -50,11 +50,11 @@ public class CenterIdToHfrIdMapping {
     @JsonProperty("updatedAt")
     private Instant updatedAt;
 
-    /** Livelihood: the end user's mobile number from the RMS vendor, normalised to its last 10 digits. */
-    @JsonProperty("mobileNumber")
-    private String mobileNumber;
+    /** Livelihood: the MIS id (from HFRID) of the facility the device matched; null when there is no match. */
+    @JsonProperty("misId")
+    private String misId;
 
-    /** Livelihood: the end user site (facility) the device was matched to by mobile number. */
+    /** Livelihood: the end user site (facility) the device was matched to by MIS id. */
     @JsonProperty("facilityId")
     private String facilityId;
 
@@ -65,16 +65,16 @@ public class CenterIdToHfrIdMapping {
     @JsonProperty("matchedAt")
     private Instant matchedAt;
 
-    /** Outcome of matching a device to a livelihood facility by the end user's mobile number. */
+    /** Outcome of matching a device to a livelihood facility by MIS id (sent by the vendor in HFRID). */
     public enum MatchStatus {
-        /** Exactly one facility has the mobile number. */
+        /** Exactly one facility has the MIS id. */
         MATCHED,
-        /** No facility has the mobile number. */
+        /** No facility has the MIS id. */
         NO_MATCH,
-        /** More than one facility has it (e.g. one end user with two sites); needs a manual decision. */
+        /** More than one facility has it; needs a manual decision. */
         MULTIPLE_MATCH,
-        /** The vendor sent no usable mobile number. */
-        NO_MOBILE
+        /** The vendor sent no usable MIS id (HFRID blank or "na"). */
+        NO_MIS_ID
     }
 }
 

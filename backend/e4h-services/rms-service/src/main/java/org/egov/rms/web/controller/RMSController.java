@@ -68,7 +68,7 @@ public class RMSController {
 
     /**
      * Syncs RMS devices from the vendor's get_center_details and matches each to a livelihood end user site by
-     * the end user's mobile number. Called weekly by the rms-mapping-sync CronJob; returns what it did.
+     * MIS id (sent in HFRID). Called weekly by the rms-mapping-sync CronJob; returns what it did.
      */
     @PostMapping("/mapping/sync")
     public ResponseEntity<MappingSyncSummary> syncMappings() {
@@ -90,7 +90,7 @@ public class RMSController {
 
     /**
      * RMS devices with their matched livelihood facility, filterable by match status (e.g. NO_MATCH and
-     * MULTIPLE_MATCH, the devices whose end user mobile has to be fixed). Mobile numbers are masked.
+     * MULTIPLE_MATCH, the devices whose MIS id has to be fixed).
      */
     @PostMapping("/mapping/_search")
     public ResponseEntity<?> searchMappings(@RequestBody(required = false) MappingSearchRequest request) {

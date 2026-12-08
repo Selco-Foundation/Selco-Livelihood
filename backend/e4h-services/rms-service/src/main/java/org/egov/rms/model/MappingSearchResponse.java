@@ -34,9 +34,13 @@ public class MappingSearchResponse {
         @JsonProperty("vendorSiteName")
         private String vendorSiteName;
 
-        /** Last 4 digits only, e.g. ******3670. */
-        @JsonProperty("mobileNumber")
-        private String mobileNumber;
+        /** The HFRID value the RMS vendor sent, as received (the MIS id, or e.g. "na"). */
+        @JsonProperty("vendorMisId")
+        private String vendorMisId;
+
+        /** The MIS id of the matched facility; null when there is no match. */
+        @JsonProperty("misId")
+        private String misId;
 
         @JsonProperty("facilityId")
         private String facilityId;

@@ -60,7 +60,7 @@ public class LivelihoodRmsTestFlowService {
     }
 
     LivelihoodTicketResult process(LivelihoodTestAlert entry, RequestInfo requestInfo, Set<String> raisedThisRun) {
-        // No facility given: take the one the device was matched to by the end user's mobile (mapping sync).
+        // No facility given: take the one the device was matched to by MIS id (mapping sync).
         if (!StringUtils.hasText(entry.getFacilityId()) && StringUtils.hasText(entry.getDeviceId())) {
             mappingRepository.findFacilityIdByCenterId(entry.getDeviceId().trim()).ifPresent(entry::setFacilityId);
         }

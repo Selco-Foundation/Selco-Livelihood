@@ -52,16 +52,16 @@ public class CenterIdMappingServiceTest {
     }
 
     @Test
-    public void syncMatchesEachDeviceByTheEndUsersMobile() throws Exception {
+    public void syncStoresEveryDeviceAndTheMisIdOnlyWhenItMatches() throws Exception {
         doReturn(response(
-                device("dev-1", "+91 98451 23670"),
-                device("dev-2", "9000000001"),
-                device("dev-3", "9000000002"),
-                device("dev-4", null))).when(service).fetchMappingsFromApi();
-        when(matcher.match("9845123670")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.MATCHED, "ED/2026/0027"));
-        when(matcher.match("9000000001")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MATCH, null));
-        when(matcher.match("9000000002")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.MULTIPLE_MATCH, null));
-        when(matcher.match(null)).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MOBILE, null));
+                device("dev-1", " MIS-1042 "),
+                device("dev-2", "MIS-1"),
+                device("dev-3", "MIS-2"),
+                device("dev-4", "na"))).when(service).fetchMappingsFromApi();
+        when(matcher.match("MIS-1042")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.MATCHED, "ED/2026/0027"));
+        when(matcher.match("MIS-1")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MATCH, null));
+        when(matcher.match("MIS-2")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.MULTIPLE_MATCH, null));
+        when(matcher.match(null)).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MIS_ID, null));
 
         MappingSyncSummary summary = service.syncMappingsFromApi();
 
@@ -70,23 +70,27 @@ public class CenterIdMappingServiceTest {
         assertEquals(1, summary.getMatched());
         assertEquals(1, summary.getNoMatch());
         assertEquals(1, summary.getMultipleMatch());
-        assertEquals(1, summary.getNoMobile());
+        assertEquals(1, summary.getNoMisId());
 
         Map<String, CenterIdToHfrIdMapping> saved = savedMappings(4);
         assertEquals("ED/2026/0027", saved.get("dev-1").getFacilityId());
-        assertEquals("9845123670", saved.get("dev-1").getMobileNumber());
+        assertEquals("MIS-1042", saved.get("dev-1").getMisId());
+        assertEquals("MIS-1042", saved.get("dev-1").getHfrId(), "HFRID is kept as received");
         assertEquals("MATCHED", saved.get("dev-1").getMatchStatus());
-        assertNull(saved.get("dev-1").getHfrId(), "na is not an HFR id");
         assertEquals("NO_MATCH", saved.get("dev-2").getMatchStatus());
+        assertNull(saved.get("dev-2").getMisId(), "mis_id is set only on a match");
+        assertEquals("MIS-1", saved.get("dev-2").getHfrId());
         assertNull(saved.get("dev-3").getFacilityId());
+        assertEquals("na", saved.get("dev-4").getHfrId());
+        assertEquals("NO_MIS_ID", saved.get("dev-4").getMatchStatus());
     }
 
     @Test
     public void aFailedLookupKeepsTheDevicesPreviousMatch() throws Exception {
-        doReturn(response(device("dev-1", "9845123670"))).when(service).fetchMappingsFromApi();
+        doReturn(response(device("dev-1", "MIS-1042"))).when(service).fetchMappingsFromApi();
         when(repository.findByCenterId("dev-1")).thenReturn(Optional.of(CenterIdToHfrIdMapping.builder()
                 .centerId("dev-1").facilityId("ED/2026/0027").matchStatus("MATCHED").build()));
-        when(matcher.match("9845123670")).thenThrow(new RuntimeException("facility-service down"));
+        when(matcher.match("MIS-1042")).thenThrow(new RuntimeException("facility-service down"));
 
         MappingSyncSummary summary = service.syncMappingsFromApi();
 
@@ -108,24 +112,26 @@ public class CenterIdMappingServiceTest {
     }
 
     @Test
-    public void validationMatchesLivelihoodDevicesAgain() {
+    public void validationMatchesEachDeviceAgainByMisId() {
         when(repository.findMappingsNeedingValidation(7)).thenReturn(List.of(
-                CenterIdToHfrIdMapping.builder().centerId("dev-1").mobileNumber("9845123670").facilityId("ED/OLD").build(),
-                CenterIdToHfrIdMapping.builder().centerId("dev-2").build()));
-        when(matcher.match("9845123670")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MATCH, null));
+                CenterIdToHfrIdMapping.builder().centerId("dev-1").hfrId("MIS-1042").facilityId("ED/OLD").build(),
+                CenterIdToHfrIdMapping.builder().centerId("dev-2").hfrId("MIS-7").build()));
+        when(matcher.match("MIS-1042")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.NO_MATCH, null));
+        when(matcher.match("MIS-7")).thenReturn(new LivelihoodFacilityMatcher.Match(MatchStatus.MATCHED, "ED/7"));
 
         MappingSyncSummary summary = service.validateMappings(7);
 
         assertEquals(2, summary.getDevices());
         assertEquals(1, summary.getNoMatch());
-        verify(repository).updateFacilityMatch("dev-1", null, "NO_MATCH");
-        verify(repository).updateValidationTimestamp("dev-2");
+        assertEquals(1, summary.getMatched());
+        verify(repository).updateFacilityMatch("dev-1", null, null, "NO_MATCH");
+        verify(repository).updateFacilityMatch("dev-2", "MIS-7", "ED/7", "MATCHED");
     }
 
     @Test
-    public void searchListsUnmatchedDevicesWithMaskedMobiles() {
+    public void searchListsUnmatchedDevicesWithTheVendorsMisId() {
         when(repository.searchMappings(eq(List.of("NO_MATCH", "MULTIPLE_MATCH")), eq(0), eq(50))).thenReturn(List.of(
-                CenterIdToHfrIdMapping.builder().centerId("dev-2").mobileNumber("9000000001").matchStatus("NO_MATCH").build()));
+                CenterIdToHfrIdMapping.builder().centerId("dev-2").hfrId("MIS-1").matchStatus("NO_MATCH").build()));
         when(repository.countMappings(List.of("NO_MATCH", "MULTIPLE_MATCH"))).thenReturn(1L);
 
         MappingSearchResponse response = service.searchMappings(MappingSearchRequest.builder()
@@ -133,7 +139,8 @@ public class CenterIdMappingServiceTest {
                 .build());
 
         assertEquals(1, response.getTotalCount());
-        assertEquals("******0001", response.getMappings().get(0).getMobileNumber());
+        assertEquals("MIS-1", response.getMappings().get(0).getVendorMisId());
+        assertNull(response.getMappings().get(0).getMisId());
     }
 
     @Test
@@ -155,8 +162,8 @@ public class CenterIdMappingServiceTest {
         return CenterMappingResponse.builder().list(List.of(devices)).build();
     }
 
-    private static CenterMappingResponse.CenterMapping device(String centerId, String mobile) {
+    private static CenterMappingResponse.CenterMapping device(String centerId, String hfrid) {
         return CenterMappingResponse.CenterMapping.builder()
-                .centerId(centerId).hfrid("na").nin("").healthCenterName("Site " + centerId).mobileNumber(mobile).build();
+                .centerId(centerId).hfrid(hfrid).nin("").healthCenterName("Site " + centerId).build();
     }
 }

@@ -14,6 +14,8 @@ import java.util.List;
 public class FacilityBulkSearchCriteria {
     private List<String> tenantIds;
     private List<String> facilityIds;
+    /** External end-user ids stored in additionalDetails.misId (e.g. sent by the RMS vendor as HFRID). */
+    private List<String> misIds;
     private List<String> facilityCategory;
     private List<String> endUserType;
     private List<String> facilityNames;

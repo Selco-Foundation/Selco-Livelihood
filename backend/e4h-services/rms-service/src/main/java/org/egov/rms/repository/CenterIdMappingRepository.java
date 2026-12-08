@@ -33,10 +33,10 @@ public class CenterIdMappingRepository {
         String sql = "INSERT INTO center_id_to_hfr_id_mapping " +
                 "(id, center_id, device_id, device_instance_id, hfr_id, nin_id, facility_name, " +
                 "is_active, last_sync_time, last_validated_at, created_at, updated_at, " +
-                "mobile_number, facility_id, match_status, matched_at) " +
+                "mis_id, facility_id, match_status, matched_at) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (center_id) DO UPDATE SET " +
-                "mobile_number = EXCLUDED.mobile_number, " +
+                "mis_id = EXCLUDED.mis_id, " +
                 "facility_id = EXCLUDED.facility_id, " +
                 "match_status = EXCLUDED.match_status, " +
                 "matched_at = EXCLUDED.matched_at, " +
@@ -66,7 +66,7 @@ public class CenterIdMappingRepository {
                 mapping.getLastValidatedAt() != null ? Timestamp.from(mapping.getLastValidatedAt()) : null,
                 mapping.getCreatedAt() != null ? Timestamp.from(mapping.getCreatedAt()) : Timestamp.from(now),
                 Timestamp.from(now),
-                mapping.getMobileNumber(),
+                mapping.getMisId(),
                 mapping.getFacilityId(),
                 mapping.getMatchStatus(),
                 mapping.getMatchedAt() != null ? Timestamp.from(mapping.getMatchedAt()) : null
@@ -74,12 +74,12 @@ public class CenterIdMappingRepository {
     }
 
     /** Livelihood: records a device's facility match (or why there is none) after re-checking it. */
-    public void updateFacilityMatch(String centerId, String facilityId, String matchStatus) {
+    public void updateFacilityMatch(String centerId, String misId, String facilityId, String matchStatus) {
         String sql = "UPDATE center_id_to_hfr_id_mapping " +
-                "SET facility_id = ?, match_status = ?, matched_at = CURRENT_TIMESTAMP, " +
+                "SET mis_id = ?, facility_id = ?, match_status = ?, matched_at = CURRENT_TIMESTAMP, " +
                 "last_validated_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP " +
                 "WHERE center_id = ?";
-        jdbcTemplate.update(sql, facilityId, matchStatus, centerId);
+        jdbcTemplate.update(sql, misId, facilityId, matchStatus, centerId);
     }
 
     /** Livelihood: the facility an active device is matched to. */
@@ -218,7 +218,7 @@ public class CenterIdMappingRepository {
                             rs.getTimestamp("created_at").toInstant() : null)
                     .updatedAt(rs.getTimestamp("updated_at") != null ?
                             rs.getTimestamp("updated_at").toInstant() : null)
-                    .mobileNumber(rs.getString("mobile_number"))
+                    .misId(rs.getString("mis_id"))
                     .facilityId(rs.getString("facility_id"))
                     .matchStatus(rs.getString("match_status"))
                     .matchedAt(rs.getTimestamp("matched_at") != null ?

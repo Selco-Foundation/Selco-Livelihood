@@ -58,16 +58,12 @@ public class FacilityServiceClient {
                 .build();
     }
 
-    /**
-     * Livelihood facilities (end user sites) whose end user phone ({@code facility_poc_phone}) is the given
-     * number. facility-service encrypts the number and compares it with the stored ciphertext, so it must be
-     * written exactly as stored (the 10-digit number). Usually one site; more when an end user has several.
-     */
+    /** Livelihood facilities (end user sites) whose additionalDetails.misId is the given MIS id. */
     @SuppressWarnings("unchecked")
-    public List<FacilityDetails> searchFacilitiesByPocPhone(String mobileNumber) {
+    public List<FacilityDetails> searchFacilitiesByMisId(String misId) {
         Map<String, Object> criteria = new LinkedHashMap<>();
         criteria.put("tenantIds", List.of(config.getLivelihoodTenantId()));
-        criteria.put("facilityPocPhones", List.of(mobileNumber));
+        criteria.put("misIds", List.of(misId));
         criteria.put("limit", 10);
         criteria.put("offset", 0);
         Map<String, Object> body = new LinkedHashMap<>();
