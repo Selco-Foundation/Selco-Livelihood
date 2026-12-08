@@ -101,10 +101,11 @@ test('uses native fixed prompts instead of runtime translation', () => {
     }
 });
 
-test('asks whether the caller is an existing or new Selco user', () => {
-    assert.match(selcoKnowledgePieces('en')[0].text, /currently associated/i);
-    assert.match(selcoKnowledgePieces('en')[0].text, /existing Selco user/i);
-    assert.match(selcoKnowledgePieces('en')[0].text, /new user/i);
+test('asks whether the caller knows Selco Foundation', () => {
+    assert.equal(
+        selcoKnowledgePieces('en')[0].text,
+        'Do you know Selco Foundation? Press 1 for yes, 2 for no.'
+    );
 });
 
 test('retries incomplete concerns in every supported language', () => {
@@ -171,7 +172,7 @@ test('marks a name-only transcript as incomplete without throwing away its text'
 test('uses the requested blank-audio goodbye', () => {
     assert.equal(
         recordingTooShortPieces('en')[0].text,
-        'We did not receive a valid response. Please try again after some time. Thank you for calling Selco Foundation.'
+        "Sorry, we didn't get a response. Please call again later. Thank you for calling Selco Foundation."
     );
 });
 
