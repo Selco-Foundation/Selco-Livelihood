@@ -4,6 +4,7 @@ import org.egov.common.contract.request.RequestInfo;
 import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.LivelihoodRmsRunResult;
 import org.egov.rms.model.LivelihoodTicketResult;
+import org.egov.rms.model.RmsAlertOutcome;
 import org.egov.rms.model.RmsFinding;
 import org.egov.rms.repository.CenterIdMappingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -61,6 +63,8 @@ public class LivelihoodRmsRunServiceTest {
         assertEquals(1, result.getTicketsCreated());
         assertEquals(1, result.getUnmatchedDevices());
         verify(ticketService, never()).raise(eq(unmatched), anyString(), any(), any(), any(), any());
+        verify(ticketService).recordAlert(eq(unmatched),
+                argThat(alert -> alert.getOutcome() == RmsAlertOutcome.UNMATCHED_DEVICE), any());
     }
 
     @Test

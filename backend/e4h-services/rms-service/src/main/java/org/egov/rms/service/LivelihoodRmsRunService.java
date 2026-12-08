@@ -8,6 +8,7 @@ import org.egov.rms.model.CenterData;
 import org.egov.rms.model.LivelihoodRmsRunResult;
 import org.egov.rms.model.LivelihoodTicketResult;
 import org.egov.rms.model.PanelGraphResponse;
+import org.egov.rms.model.RmsAlertOutcome;
 import org.egov.rms.model.RmsFinding;
 import org.egov.rms.repository.CenterIdMappingRepository;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,13 @@ public class LivelihoodRmsRunService {
                 runResult.setUnmatchedDevices(runResult.getUnmatchedDevices() + 1);
                 log.warn("RMS_FINDING_UNMATCHED_DEVICE centerId={} rule={}/{}",
                         finding.getCenterId(), finding.getSubAssetType(), finding.getIssueSubType());
+                ticketService.recordAlert(finding, LivelihoodTicketResult.builder()
+                        .centerId(finding.getCenterId())
+                        .subAssetType(finding.getSubAssetType())
+                        .issueSubType(finding.getIssueSubType())
+                        .outcome(RmsAlertOutcome.UNMATCHED_DEVICE)
+                        .error("Device is not matched to an end user site")
+                        .build(), now);
                 continue;
             }
             LivelihoodTicketResult result = ticketService.raise(finding, facilityId.get(), null, null,

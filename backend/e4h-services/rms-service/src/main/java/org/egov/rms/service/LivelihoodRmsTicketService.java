@@ -9,7 +9,9 @@ import org.egov.common.contract.request.User;
 import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.IMServiceRequest;
 import org.egov.rms.model.LivelihoodTicketResult;
+import org.egov.rms.model.RmsAlertOutcome;
 import org.egov.rms.model.RmsFinding;
+import org.egov.rms.repository.RmsAlertRepository;
 import org.egov.rms.repository.RmsTicketRepository;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -34,11 +36,12 @@ import java.util.Set;
  * Raises one RMS ticket in im-services for a rule met by an end user's device (PRD / story #278):
  * <ol>
  *   <li>no ticket while the Program PoC has paused RMS auto-generation for the end user (SPL-04);</li>
- *   <li>no ticket while the end user already has an open RMS ticket (SPL-02); an open non-RMS solar ticket does
- *       not block (SPL-01);</li>
+ *   <li>when the duplicate check is on (rms.livelihood.dedup.enabled), no ticket while the end user already has an
+ *       open RMS ticket, and one per end user per run (SPL-02); an open non-RMS solar ticket never blocks (SPL-01);</li>
  *   <li>a Solar System ticket on the matching sub-asset (PANEL / INVERTER / BATTERY) with the rule's issue sub
  *       type; im-services tags it RMS, assigns the vendor and sends the SMS;</li>
- *   <li>the rule, its triggering values and the evaluation time are recorded (audit).</li>
+ *   <li>the rule, its triggering values and the evaluation time are recorded (audit), and every rule met is
+ *       saved with its outcome, ticket or not (rms_livelihood_alert).</li>
  * </ol>
  */
 @Slf4j
@@ -53,6 +56,7 @@ public class LivelihoodRmsTicketService {
     private final ObjectMapper objectMapper;
     private final TicketPauseService ticketPauseService;
     private final RmsTicketRepository ticketRepository;
+    private final RmsAlertRepository alertRepository;
 
     /**
      * @param facilityId      the end user site the device belongs to
@@ -62,7 +66,18 @@ public class LivelihoodRmsTicketService {
      */
     public LivelihoodTicketResult raise(RmsFinding finding, String facilityId, String assetId, String mobileNumber,
                                         RequestInfo requestInfo, Set<String> raisedThisRun) {
+        Instant evaluatedAt = Instant.now();
+        LivelihoodTicketResult result = raiseTicket(finding, facilityId, assetId, mobileNumber, evaluatedAt,
+                requestInfo, raisedThisRun);
+        recordAlert(finding, result, evaluatedAt);
+        return result;
+    }
+
+    private LivelihoodTicketResult raiseTicket(RmsFinding finding, String facilityId, String assetId,
+                                               String mobileNumber, Instant evaluatedAt, RequestInfo requestInfo,
+                                               Set<String> raisedThisRun) {
         LivelihoodTicketResult.LivelihoodTicketResultBuilder result = LivelihoodTicketResult.builder()
+                .centerId(finding.getCenterId())
                 .facilityId(facilityId)
                 .assetId(assetId)
                 .subAssetType(finding.getSubAssetType())
@@ -70,43 +85,48 @@ public class LivelihoodRmsTicketService {
 
         if (ticketPauseService.isFacilityPaused(facilityId, Instant.now())) {
             log.info("RMS_TICKET_SKIPPED_PAUSED facilityId={} subType={}", facilityId, finding.getIssueSubType());
-            return result.skipped(true).error("RMS auto-generation is disabled for this end user").build();
+            return result.skipped(true).outcome(RmsAlertOutcome.SKIPPED_PAUSED)
+                    .error("RMS auto-generation is disabled for this end user").build();
         }
-        if (raisedThisRun.contains(facilityId)) {
-            return result.skipped(true).error("An RMS ticket was raised for this end user in this run").build();
+        boolean dedup = Boolean.TRUE.equals(config.getLivelihoodDedupEnabled());
+        if (dedup && raisedThisRun.contains(facilityId)) {
+            return result.skipped(true).outcome(RmsAlertOutcome.SKIPPED_RAISED_THIS_RUN)
+                    .error("An RMS ticket was raised for this end user in this run").build();
         }
 
         try {
-            String openTicket = findOpenRmsTicket(facilityId, requestInfo);
+            String openTicket = dedup ? findOpenRmsTicket(facilityId, requestInfo) : null;
             if (openTicket != null) {
                 log.info("RMS_TICKET_SKIPPED_OPEN facilityId={} openTicket={} subType={}",
                         facilityId, openTicket, finding.getIssueSubType());
-                return result.skipped(true).error("RMS ticket " + openTicket + " is still open for this end user").build();
+                return result.skipped(true).outcome(RmsAlertOutcome.SKIPPED_OPEN_TICKET)
+                        .error("RMS ticket " + openTicket + " is still open for this end user").build();
             }
 
             String subAssetId = StringUtils.hasText(assetId)
                     ? assetId.trim() : findSubAssetId(requestInfo, facilityId, finding.getSubAssetType());
             if (subAssetId == null) {
-                return result.error("No " + finding.getSubAssetType() + " sub-asset found for end user site " + facilityId)
+                return result.outcome(RmsAlertOutcome.NO_SUB_ASSET)
+                        .error("No " + finding.getSubAssetType() + " sub-asset found for end user site " + facilityId)
                         .build();
             }
             result.assetId(subAssetId);
 
-            Instant evaluatedAt = Instant.now();
             String ticketId = createTicket(buildTicketRequest(finding, facilityId, subAssetId, mobileNumber,
                     evaluatedAt, requestInfo));
             raisedThisRun.add(facilityId);
             record(finding, facilityId, subAssetId, evaluatedAt, ticketId);
             log.info("RMS_TICKET_CREATED ticketId={} facilityId={} assetId={} subType={}",
                     ticketId, facilityId, subAssetId, finding.getIssueSubType());
-            return result.ticketId(ticketId).build();
+            return result.ticketId(ticketId).outcome(RmsAlertOutcome.TICKET_CREATED).build();
         } catch (HttpStatusCodeException e) {
             log.error("RMS_TICKET_FAILED facilityId={} subType={} status={} body={}",
                     facilityId, finding.getIssueSubType(), e.getStatusCode(), e.getResponseBodyAsString());
-            return result.error(e.getStatusCode() + " " + e.getResponseBodyAsString()).build();
+            return result.outcome(RmsAlertOutcome.FAILED).error(e.getStatusCode() + " " + e.getResponseBodyAsString())
+                    .build();
         } catch (Exception e) {
             log.error("RMS_TICKET_FAILED facilityId={} subType={}", facilityId, finding.getIssueSubType(), e);
-            return result.error(e.getMessage()).build();
+            return result.outcome(RmsAlertOutcome.FAILED).error(e.getMessage()).build();
         }
     }
 
@@ -202,6 +222,33 @@ public class LivelihoodRmsTicketService {
                 .incident(incident)
                 .workflow(workflow)
                 .build();
+    }
+
+    /**
+     * Saves the rule met and what came of it (rms_livelihood_alert), whether or not a ticket was raised. A failed
+     * save is logged and never stops the run.
+     */
+    public void recordAlert(RmsFinding finding, LivelihoodTicketResult result, Instant evaluatedAt) {
+        try {
+            alertRepository.insert(RmsAlertRepository.RmsAlertRecord.builder()
+                    .tenantId(config.getLivelihoodTenantId())
+                    .centerId(finding.getCenterId())
+                    .facilityId(result.getFacilityId())
+                    .assetId(result.getAssetId())
+                    .subAssetType(finding.getSubAssetType())
+                    .issueSubType(finding.getIssueSubType())
+                    .triggerValues(finding.getTriggerValues() != null
+                            ? objectMapper.writeValueAsString(finding.getTriggerValues()) : null)
+                    .lastSyncTime(finding.getLastSyncTime())
+                    .evaluatedAt(evaluatedAt)
+                    .outcome(result.getOutcome() != null ? result.getOutcome().name() : RmsAlertOutcome.FAILED.name())
+                    .ticketId(result.getTicketId())
+                    .detail(result.getError())
+                    .build());
+        } catch (Exception e) {
+            log.error("RMS_ALERT_RECORD_FAILED centerId={} rule={}/{}", finding.getCenterId(),
+                    finding.getSubAssetType(), finding.getIssueSubType(), e);
+        }
     }
 
     private void record(RmsFinding finding, String facilityId, String assetId, Instant evaluatedAt, String ticketId) {

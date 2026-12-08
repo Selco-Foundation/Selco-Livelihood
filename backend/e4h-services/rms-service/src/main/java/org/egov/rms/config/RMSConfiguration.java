@@ -108,6 +108,10 @@ public class RMSConfiguration {
     @Value("${rms.livelihood.zone:Asia/Kolkata}")
     private String livelihoodZone;
 
+    /** SPL-02 duplicate check (open RMS ticket per end user, one per run); off unless RMS_LIVELIHOOD_DEDUP_ENABLED. */
+    @Value("${rms.livelihood.dedup.enabled:false}")
+    private Boolean livelihoodDedupEnabled;
+
     @Value("${rms.livelihood.tenant.id:livelihood}")
     private String livelihoodTenantId;
 

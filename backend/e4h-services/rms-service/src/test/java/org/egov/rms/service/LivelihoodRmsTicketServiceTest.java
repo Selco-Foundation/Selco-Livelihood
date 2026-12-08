@@ -6,6 +6,7 @@ import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.IMServiceRequest;
 import org.egov.rms.model.LivelihoodTicketResult;
 import org.egov.rms.model.RmsFinding;
+import org.egov.rms.repository.RmsAlertRepository;
 import org.egov.rms.repository.RmsTicketRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,9 +42,11 @@ public class LivelihoodRmsTicketServiceTest {
 
     private static final String IM = "http://im";
 
+    private RMSConfiguration config;
     private RestTemplate restTemplate;
     private TicketPauseService pauseService;
     private RmsTicketRepository ticketRepository;
+    private RmsAlertRepository alertRepository;
     private LivelihoodRmsTicketService service;
 
     private final RmsFinding finding = RmsFinding.builder().centerId("DEV-1").subAssetType("BATTERY")
@@ -52,7 +55,7 @@ public class LivelihoodRmsTicketServiceTest {
 
     @BeforeEach
     public void setUp() {
-        RMSConfiguration config = new RMSConfiguration();
+        config = new RMSConfiguration();
         config.setLivelihoodTenantId("livelihood");
         config.setLivelihoodIssueTypeCode("SolarNotWorking");
         config.setImServiceBaseUrl(IM);
@@ -61,10 +64,13 @@ public class LivelihoodRmsTicketServiceTest {
         config.setUserHost("http://user");
         config.setUserSearchEndpoint("/user/_search");
         config.setLivelihoodSystemUserName("rms_user");
+        config.setLivelihoodDedupEnabled(true);
         restTemplate = mock(RestTemplate.class);
         pauseService = mock(TicketPauseService.class);
         ticketRepository = mock(RmsTicketRepository.class);
-        service = new LivelihoodRmsTicketService(config, restTemplate, new ObjectMapper(), pauseService, ticketRepository);
+        alertRepository = mock(RmsAlertRepository.class);
+        service = new LivelihoodRmsTicketService(config, restTemplate, new ObjectMapper(), pauseService, ticketRepository,
+                alertRepository);
         when(ticketRepository.findOpenTicketIds(anyString())).thenReturn(List.of());
     }
 
@@ -75,6 +81,10 @@ public class LivelihoodRmsTicketServiceTest {
         LivelihoodTicketResult result = service.raise(finding, "FAC-1", "AST-BAT-1", null, new RequestInfo(), new HashSet<>());
 
         assertEquals("KA-0300", result.getTicketId());
+        RmsAlertRepository.RmsAlertRecord alert = recordedAlert();
+        assertEquals("TICKET_CREATED", alert.getOutcome());
+        assertEquals("KA-0300", alert.getTicketId());
+        assertEquals("DEV-1", alert.getCenterId());
         ArgumentCaptor<RmsTicketRepository.RmsTicketRecord> record = ArgumentCaptor.forClass(RmsTicketRepository.RmsTicketRecord.class);
         verify(ticketRepository).insert(record.capture());
         assertEquals("FAC-1", record.getValue().getFacilityId());
@@ -90,6 +100,7 @@ public class LivelihoodRmsTicketServiceTest {
 
         assertTrue(result.isSkipped());
         verifyNoInteractions(restTemplate);
+        assertEquals("SKIPPED_PAUSED", recordedAlert().getOutcome());
     }
 
     @Test
@@ -102,6 +113,10 @@ public class LivelihoodRmsTicketServiceTest {
         assertTrue(result.isSkipped());
         assertTrue(result.getError().contains("KA-0200"));
         verify(ticketRepository, never()).insert(any());
+        RmsAlertRepository.RmsAlertRecord alert = recordedAlert();
+        assertEquals("SKIPPED_OPEN_TICKET", alert.getOutcome());
+        assertTrue(alert.getDetail().contains("KA-0200"));
+        assertTrue(alert.getTriggerValues().contains("deepDischarge"));
     }
 
     @Test
@@ -124,6 +139,18 @@ public class LivelihoodRmsTicketServiceTest {
 
         assertTrue(result.isSkipped());
         verifyNoInteractions(restTemplate);
+    }
+
+    @Test
+    public void withTheDuplicateCheckOffAnOpenRmsTicketDoesNotBlock() {
+        config.setLivelihoodDedupEnabled(false);
+        stubCreate("KA-0304");
+
+        LivelihoodTicketResult result = service.raise(finding, "FAC-1", "AST-BAT-1", null, new RequestInfo(),
+                new HashSet<>(Set.of("FAC-1")));
+
+        assertEquals("KA-0304", result.getTicketId());
+        verify(ticketRepository, never()).findOpenTicketIds(anyString());
     }
 
     @Test
@@ -158,6 +185,33 @@ public class LivelihoodRmsTicketServiceTest {
 
         stubSystemUser("SYSTEM_USER");
         assertEquals("rms-uuid", service.systemRequestInfo().getUserInfo().getUuid());
+    }
+
+    @Test
+    public void aFailedTicketIsStillRecordedAsAnAlert() {
+        stubCreate("KA-0302");
+        when(restTemplate.exchange(eq(IM + "/im-services/v2/request/_create"), eq(HttpMethod.POST), any(HttpEntity.class),
+                any(ParameterizedTypeReference.class))).thenThrow(new IllegalStateException("im-services down"));
+
+        LivelihoodTicketResult result = service.raise(finding, "FAC-1", "AST-BAT-1", null, new RequestInfo(), new HashSet<>());
+
+        assertNull(result.getTicketId());
+        assertEquals("FAILED", recordedAlert().getOutcome());
+    }
+
+    @Test
+    public void aFailedAlertSaveDoesNotStopTheTicket() {
+        stubCreate("KA-0303");
+        org.mockito.Mockito.doThrow(new RuntimeException("db down")).when(alertRepository).insert(any());
+
+        assertEquals("KA-0303", service.raise(finding, "FAC-1", "AST-BAT-1", null, new RequestInfo(), new HashSet<>())
+                .getTicketId());
+    }
+
+    private RmsAlertRepository.RmsAlertRecord recordedAlert() {
+        ArgumentCaptor<RmsAlertRepository.RmsAlertRecord> captor = ArgumentCaptor.forClass(RmsAlertRepository.RmsAlertRecord.class);
+        verify(alertRepository).insert(captor.capture());
+        return captor.getValue();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
