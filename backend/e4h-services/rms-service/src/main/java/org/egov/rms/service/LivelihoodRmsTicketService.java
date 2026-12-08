@@ -152,9 +152,13 @@ public class LivelihoodRmsTicketService {
         return null;
     }
 
-    /** A ticket is closed once its LivelihoodIncident status is CLOSED_* (closed after resolution or decline). */
+    /**
+     * An RMS ticket no longer blocks a new one once the vendor has resolved it (RESOLVED) or it is closed
+     * (CLOSED_AFTER_RESOLUTION / CLOSED_AFTER_DECLINE).
+     */
     public static boolean isClosed(String applicationStatus) {
-        return applicationStatus != null && applicationStatus.startsWith("CLOSED");
+        return applicationStatus != null
+                && (applicationStatus.equals("RESOLVED") || applicationStatus.startsWith("CLOSED"));
     }
 
     @SuppressWarnings("unchecked")

@@ -120,9 +120,9 @@ public class LivelihoodRmsTicketServiceTest {
     }
 
     @Test
-    public void aClosedRmsTicketFreesTheEndUserForANewOne() {
+    public void aResolvedRmsTicketFreesTheEndUserForANewOne() {
         when(ticketRepository.findOpenTicketIds("FAC-1")).thenReturn(List.of("KA-0200"));
-        stubStatus("KA-0200", "CLOSED_AFTER_RESOLUTION");
+        stubStatus("KA-0200", "RESOLVED");
         stubCreate("KA-0301");
 
         LivelihoodTicketResult result = service.raise(finding, "FAC-1", "AST-BAT-1", null, new RequestInfo(), new HashSet<>());
@@ -171,11 +171,13 @@ public class LivelihoodRmsTicketServiceTest {
     }
 
     @Test
-    public void onlyClosedStatusesEndAnRmsTicket() {
+    public void resolvedAndClosedStatusesEndAnRmsTicket() {
+        assertTrue(LivelihoodRmsTicketService.isClosed("RESOLVED"));
         assertTrue(LivelihoodRmsTicketService.isClosed("CLOSED_AFTER_RESOLUTION"));
         assertTrue(LivelihoodRmsTicketService.isClosed("CLOSED_AFTER_DECLINE"));
-        assertFalse(LivelihoodRmsTicketService.isClosed("RESOLVED"));
         assertFalse(LivelihoodRmsTicketService.isClosed("PENDING_FOR_RESOLUTION"));
+        assertFalse(LivelihoodRmsTicketService.isClosed("OUT_OF_SCOPE_PENDING_POC"));
+        assertFalse(LivelihoodRmsTicketService.isClosed("OUT_OF_WARRANTY_PENDING_VENDOR"));
     }
 
     @Test

@@ -110,8 +110,8 @@ public class RMSController {
             return ResponseEntity.badRequest().body(TicketStatusUpdateResponse.error(
                     "Invalid request: incidentId and applicationStatus are required"));
         }
-        // im-services calls this when a ticket is resolved or closed; a closed RMS ticket frees the end user for
-        // a new RMS ticket (SPL-02). Other statuses change nothing.
+        // im-services calls this when a ticket is resolved or closed; a resolved or closed RMS ticket frees the end
+        // user for a new RMS ticket (SPL-02). Other statuses change nothing.
         boolean closed = LivelihoodRmsTicketService.isClosed(request.getApplicationStatus());
         if (closed) {
             rmsTicketRepository.markClosed(request.getIncidentId());
