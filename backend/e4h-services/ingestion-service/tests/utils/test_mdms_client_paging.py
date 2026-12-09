@@ -23,16 +23,17 @@ class FakeResponse:
 class FakeMdms:
     """Serves `total` records newest first, honouring limit/offset; `cap` mimics a server that shortens pages."""
 
-    def __init__(self, total, cap=None, status_code=200):
+    def __init__(self, total, cap=None, fail_from_offset=None):
         self.records = [{"id": f"id-{i}", "isActive": True, "data": {"code": f"C{i}", "active": True}} for i in range(total)]
-        self.cap, self.status_code, self.calls = cap, status_code, []
+        self.cap, self.fail_from_offset, self.calls = cap, fail_from_offset, []
 
     def post(self, url, headers=None, json=None, timeout=None):
         criteria = json["MdmsCriteria"]
         self.calls.append({"criteria": dict(criteria), "timeout": timeout})
+        if self.fail_from_offset is not None and criteria["offset"] >= self.fail_from_offset:
+            return FakeResponse({"Errors": [{"code": "BOOM"}]}, 500)
         limit = min(criteria["limit"], self.cap or criteria["limit"])
-        page = self.records[criteria["offset"]:criteria["offset"] + limit]
-        return FakeResponse({"ResponseInfo": {"status": "200"}, "mdms": page}, self.status_code)
+        return FakeResponse({"mdms": self.records[criteria["offset"]:criteria["offset"] + limit]})
 
 
 @pytest.fixture
@@ -88,9 +89,31 @@ def test_fetch_mdms_records_keeps_timeout_and_unique_identifiers(request_info):
     assert fake.calls[0]["criteria"]["uniqueIdentifiers"] == ["a", "b"]
 
 
-def test_fetch_mdms_records_raises_on_http_error(request_info):
+def test_a_failed_first_page_raises_when_strict(request_info):
+    fake = FakeMdms(5, fail_from_offset=0)
     with pytest.raises(RuntimeError):
-        run(FakeMdms(5, status_code=500), 100, lambda c: c.fetch_mdms_records(request_info, "x.Err"))
+        run(fake, 100, lambda c: c.fetch_mdms_records(request_info, "x.Err"))
+
+
+def test_a_failed_first_page_is_an_empty_list_when_not_strict(request_info):
+    fake = FakeMdms(5, fail_from_offset=0)
+    assert run(fake, 100, lambda c: c.fetch_schema(request_info, "x.Err")).mdms == []
+
+
+@pytest.mark.parametrize("strict_fetch", [
+    lambda c, ri: c.fetch_mdms_records(ri, "x.Half"),
+    lambda c, ri: c.fetch_schema(ri, "x.Half"),
+])
+def test_a_failed_later_page_raises_instead_of_returning_the_first_pages(request_info, strict_fetch):
+    fake = FakeMdms(250, fail_from_offset=100)
+    with pytest.raises(RuntimeError):
+        run(fake, 100, lambda c: strict_fetch(c, request_info))
+
+
+def test_reaching_the_page_cap_raises_instead_of_returning_a_subset(request_info):
+    fake = FakeMdms(1000)
+    with mock.patch.object(mdms_client, "MDMS_MAX_PAGES", 3), pytest.raises(RuntimeError):
+        run(fake, 100, lambda c: c.fetch_mdms_records(request_info, "x.Big"))
 
 
 def test_schema_column_definitions_see_all_records(request_info):
