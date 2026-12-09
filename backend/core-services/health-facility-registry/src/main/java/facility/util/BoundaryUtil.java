@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static facility.config.ServiceConstants.*;
@@ -30,6 +31,8 @@ public class BoundaryUtil {
      * Avoids loading the full hierarchy tree when enriching bulk search results.
      */
     private static final int BOUNDARY_CODE_BATCH_SIZE = 50;
+    /** A facility id: letters, then year, then a running number (FAC/2025/0045, ED/2026/0013). */
+    private static final Pattern FACILITY_ID_SEGMENT = Pattern.compile("[A-Za-z]+/\\d{4}/\\d+");
     @Autowired
     private RestTemplate restTemplate;
 
@@ -453,10 +456,15 @@ public class BoundaryUtil {
     }
 
     /**
-     * Facility boundary codes embed the facility id (e.g. fac/2026/0013) after the block prefix.
+     * Facility boundary codes end with the facility id (e.g. FAC/2025/0045, ED/2026/0013) after the block prefix.
+     * A "/" alone is not enough: block names can contain one (e.g. DHENKANAL/SADAR).
      */
-    private boolean isFacilityLevelBoundaryCode(String code) {
-        return code != null && code.contains("/");
+    boolean isFacilityLevelBoundaryCode(String code) {
+        if (code == null) {
+            return false;
+        }
+        String lastSegment = code.substring(code.lastIndexOf('_') + 1);
+        return FACILITY_ID_SEGMENT.matcher(lastSegment).matches();
     }
 
 }

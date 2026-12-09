@@ -5,7 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.egov.rms.config.RMSConfiguration;
 import org.egov.rms.model.CenterIdToHfrIdMapping;
 import org.egov.rms.model.CenterMappingResponse;
-import org.egov.rms.model.RMSFacilityData;
+import org.egov.rms.model.MappingSearchRequest;
+import org.egov.rms.model.MappingSearchResponse;
+import org.egov.rms.model.MappingSyncSummary;
 import org.egov.rms.repository.CenterIdMappingRepository;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -28,169 +30,117 @@ import static org.egov.rms.service.RestTemplateSslUtils.restTemplateAcceptingAll
 public class CenterIdMappingService {
 
     private final CenterIdMappingRepository mappingRepository;
-    private final FacilityServiceClient facilityServiceClient;
+    private final LivelihoodFacilityMatcher facilityMatcher;
     private final RMSConfiguration config;
     private final RestTemplate restTemplate;
 
     /**
-     * Syncs mappings from RMS mapping API
-     * This API is updated weekly by RMS team with latest Center ID to HFR ID and NIN ID mappings
+     * Syncs device mappings from the RMS vendor's get_center_details (updated weekly by the vendor), and matches
+     * each device to a livelihood end user site by MIS id. Every device is stored with its HFRID as received;
+     * mis_id is set only when a facility with that MIS id (additionalDetails.misId) exists.
      */
-    public void syncMappingsFromApi() {
-        log.info("Starting Center ID to HFR ID mapping sync from RMS API");
-        
+    public MappingSyncSummary syncMappingsFromApi() {
+        log.info("Starting Center ID mapping sync from RMS API");
+        MappingSyncSummary summary = new MappingSyncSummary();
+
+        CenterMappingResponse response;
         try {
-            CenterMappingResponse response = fetchMappingsFromApi();
-            
-            if (response == null || response.getList() == null || response.getList().isEmpty()) {
-                log.warn("No mapping data received from RMS API");
-                return;
-            }
-            
-            int synced = 0;
-            int updated = 0;
-            int missingHfrId = 0;
-            
-            for (CenterMappingResponse.CenterMapping mappingData : response.getList()) {
-                String centerId = mappingData.getCenterId();
-                
-                if (centerId == null || centerId.isEmpty()) {
-                    continue;
-                }
-                
-                // Extract HFR ID - handle "Not Available" and "Not available" as null
-                String hfrid = mappingData.getHfrid();
-                String hfrId = null;
-                if (hfrid != null && !hfrid.isEmpty() && 
-                    !hfrid.equalsIgnoreCase("Not Available") && 
-                    !hfrid.equalsIgnoreCase("Not available")) {
-                    hfrId = hfrid.trim();
-                } else {
-                    missingHfrId++;
-                    log.debug("HFR ID missing or not available for center: {}, facility: {}", 
-                            centerId, mappingData.getHealthCenterName());
-                }
-                
-                // Extract NIN ID - handle empty strings as null
-                String nin = mappingData.getNin();
-                String ninId = (nin != null && !nin.trim().isEmpty()) ? nin.trim() : null;
-                
-                String facilityName = mappingData.getHealthCenterName();
-                
-                // Extract device instance ID from centerId (format: device_instance_XXXXX_...)
-                String deviceInstanceId = centerId;
-                String deviceId = centerId; // Same as centerId in this API
-                
-                // Create or update mapping
-                CenterIdToHfrIdMapping mapping = CenterIdToHfrIdMapping.builder()
-                        .id(UUID.randomUUID().toString())
-                        .centerId(centerId)
-                        .deviceId(deviceId)
-                        .deviceInstanceId(deviceInstanceId)
-                        .hfrId(hfrId)
-                        .ninId(ninId)
-                        .facilityName(facilityName)
-                        .isActive(true)
-                        .lastSyncTime(Instant.now())
-                        .lastValidatedAt(Instant.now())
-                        .build();
-                
-                // Check if mapping exists
-                boolean exists = mappingRepository.findByCenterId(centerId).isPresent();
-                
-                mappingRepository.saveOrUpdateMapping(mapping);
-                
-                if (exists) {
-                    updated++;
-                } else {
-                    synced++;
-                }
-            }
-            
-            log.info("Mapping sync completed: {} new, {} updated, {} missing HFR ID", 
-                    synced, updated, missingHfrId);
-            
+            response = fetchMappingsFromApi();
         } catch (Exception e) {
             log.error("Error during mapping sync from API", e);
+            summary.setError("Could not read devices from the RMS API: " + e.getMessage());
+            return summary;
         }
+        if (response == null || response.getList() == null || response.getList().isEmpty()) {
+            log.warn("No mapping data received from RMS API");
+            return summary;
+        }
+
+        for (CenterMappingResponse.CenterMapping mappingData : response.getList()) {
+            String centerId = mappingData.getCenterId();
+            if (centerId == null || centerId.isEmpty()) {
+                continue;
+            }
+            summary.setDevices(summary.getDevices() + 1);
+            Optional<CenterIdToHfrIdMapping> existing = mappingRepository.findByCenterId(centerId);
+
+            String misId = LivelihoodFacilityMatcher.normalizeMisId(mappingData.getHfrid());
+            LivelihoodFacilityMatcher.Match match = matchOrKeepPrevious(centerId, misId, existing, summary);
+
+            CenterIdToHfrIdMapping mapping = CenterIdToHfrIdMapping.builder()
+                    .id(UUID.randomUUID().toString())
+                    .centerId(centerId)
+                    .deviceId(centerId)
+                    .deviceInstanceId(centerId)
+                    .hfrId(trimToNull(mappingData.getHfrid()))
+                    .ninId(trimToNull(mappingData.getNin()))
+                    .facilityName(mappingData.getHealthCenterName())
+                    .misId(match.facilityId() != null ? misId : null)
+                    .facilityId(match.facilityId())
+                    .matchStatus(match.status() != null ? match.status().name() : null)
+                    .matchedAt(Instant.now())
+                    .isActive(true)
+                    .lastSyncTime(Instant.now())
+                    .lastValidatedAt(Instant.now())
+                    .build();
+            mappingRepository.saveOrUpdateMapping(mapping);
+
+            if (existing.isPresent()) {
+                summary.setUpdated(summary.getUpdated() + 1);
+            } else {
+                summary.setCreated(summary.getCreated() + 1);
+            }
+        }
+
+        log.info("Mapping sync completed: {}", summary);
+        return summary;
     }
 
     /**
-     * Syncs mappings from provided facility data (fallback method)
-     * This should be called periodically (every 7 days) to refresh mappings
+     * Matches the device's MIS id to a facility. When the lookup itself fails (facility-service down), the device
+     * keeps its previous match rather than losing it until the next weekly run.
      */
-    public void syncMappings(List<RMSFacilityData> facilities) {
-        log.info("Starting Center ID to HFR ID mapping sync for {} facilities", facilities.size());
-        
+    private LivelihoodFacilityMatcher.Match matchOrKeepPrevious(String centerId, String misId,
+                                                                Optional<CenterIdToHfrIdMapping> existing,
+                                                                MappingSyncSummary summary) {
         try {
-            int synced = 0;
-            int updated = 0;
-            int missingHfrId = 0;
-            
-            for (RMSFacilityData facility : facilities) {
-                String centerId = facility.getCenterId() != null ? 
-                        facility.getCenterId() : facility.getFacilityId();
-                
-                if (centerId == null || centerId.isEmpty()) {
-                    continue;
-                }
-                
-                // Try to get HFR ID from existing mapping or fetch from Facility Registry
-                String hfrId = facility.getHfrId();
-                
-                if (hfrId == null || hfrId.isEmpty()) {
-                    // Try to find from existing mapping
-                    hfrId = mappingRepository.findHfrIdByCenterId(centerId)
-                            .orElse(null);
-                    
-                    // If still not found, try to fetch from Facility Registry by facility name
-                    if (hfrId == null && facility.getFacilityName() != null) {
-                        // This would require additional Facility Registry search by name
-                        // For now, we'll mark it for manual review
-                        log.warn("HFR ID not found for center: {}, facility: {}", 
-                                centerId, facility.getFacilityName());
-                        missingHfrId++;
-                    }
-                }
-                
-                // Create or update mapping
-                CenterIdToHfrIdMapping mapping = CenterIdToHfrIdMapping.builder()
-                        .id(UUID.randomUUID().toString())
-                        .centerId(centerId)
-                        .deviceId(facility.getFacilityId())
-                        .deviceInstanceId(facility.getFacilityId())
-                        .hfrId(hfrId)
-                        .ninId(null) // Not available from facility data
-                        .facilityName(facility.getFacilityName())
-                        .isActive(true)
-                        .lastSyncTime(Instant.now())
-                        .lastValidatedAt(Instant.now())
-                        .build();
-                
-                // Check if mapping exists
-                boolean exists = mappingRepository.findByCenterId(centerId).isPresent();
-                
-                mappingRepository.saveOrUpdateMapping(mapping);
-                
-                if (exists) {
-                    updated++;
-                } else {
-                    synced++;
-                }
+            LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId);
+            summary.count(match.status());
+            if (match.status() != CenterIdToHfrIdMapping.MatchStatus.MATCHED) {
+                log.info("RMS_MAPPING_{} centerId={} misId={}", match.status(), centerId, misId);
             }
-            
-            log.info("Mapping sync completed: {} new, {} updated, {} missing HFR ID", 
-                    synced, updated, missingHfrId);
-            
+            return match;
         } catch (Exception e) {
-            log.error("Error during mapping sync", e);
+            summary.setErrors(summary.getErrors() + 1);
+            log.error("Facility lookup failed for centerId={}; keeping its previous match", centerId, e);
+            return existing
+                    .map(previous -> new LivelihoodFacilityMatcher.Match(
+                            parseStatus(previous.getMatchStatus()), previous.getFacilityId()))
+                    .orElse(new LivelihoodFacilityMatcher.Match(null, null));
         }
+    }
+
+    /** A stored match status, or null for one this version doesn't know (e.g. an older NO_MOBILE). */
+    private static CenterIdToHfrIdMapping.MatchStatus parseStatus(String status) {
+        try {
+            return status != null ? CenterIdToHfrIdMapping.MatchStatus.valueOf(status) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** Vendor ids are kept as received (e.g. "na"), only trimmed. */
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**
      * Fetches mappings from RMS mapping API
      */
-    private CenterMappingResponse fetchMappingsFromApi() throws Exception {
+    CenterMappingResponse fetchMappingsFromApi() throws Exception {
         RestTemplate rt = restTemplateAcceptingAllCerts();
         String url = config.getRmsApiBaseUrl() + config.getCenterMappingsEndpoint();
         
@@ -239,90 +189,65 @@ public class CenterIdMappingService {
     }
 
     /**
-     * Enriches facility data with HFR ID from mapping table
+     * Re-checks mappings not validated for {@code daysOld} days: each device is matched again by its MIS id, which
+     * catches an end user site that was removed or a MIS id that changed.
      */
-    public void enrichFacilityDataWithHfrId(RMSFacilityData facility) {
-        String centerId = facility.getCenterId() != null ? 
-                facility.getCenterId() : facility.getFacilityId();
-        
-        if (centerId == null || centerId.isEmpty()) {
-            return;
-        }
-        
-        // If HFR ID is already present, update mapping
-        if (facility.getHfrId() != null && !facility.getHfrId().isEmpty()) {
-            CenterIdToHfrIdMapping mapping = CenterIdToHfrIdMapping.builder()
-                    .id(UUID.randomUUID().toString())
-                    .centerId(centerId)
-                    .deviceId(facility.getFacilityId())
-                    .deviceInstanceId(facility.getFacilityId())
-                    .hfrId(facility.getHfrId())
-                    .facilityName(facility.getFacilityName())
-                    .isActive(true)
-                    .lastSyncTime(Instant.now())
-                    .build();
-            
-            mappingRepository.saveOrUpdateMapping(mapping);
-            return;
-        }
-        
-        // Try to get HFR ID from mapping table
-        Optional<String> hfrIdOpt = mappingRepository.findHfrIdByCenterId(centerId);
-        if (hfrIdOpt.isPresent()) {
-            facility.setHfrId(hfrIdOpt.get());
-        }
-    }
-
-    /**
-     * Enriches a list of facilities with HFR IDs
-     */
-    public void enrichFacilitiesWithHfrId(List<RMSFacilityData> facilities) {
-        for (RMSFacilityData facility : facilities) {
-            enrichFacilityDataWithHfrId(facility);
-        }
-    }
-
-    /**
-     * Validates mappings that are older than specified days
-     */
-    public void validateMappings(int daysOld) {
+    public MappingSyncSummary validateMappings(int daysOld) {
         log.info("Validating mappings older than {} days", daysOld);
-        
-        List<CenterIdToHfrIdMapping> mappings = mappingRepository.findMappingsNeedingValidation(daysOld);
-        
-        int validated = 0;
-        int markedInactive = 0;
-        
-        for (CenterIdToHfrIdMapping mapping : mappings) {
+        MappingSyncSummary summary = new MappingSyncSummary();
+
+        for (CenterIdToHfrIdMapping mapping : mappingRepository.findMappingsNeedingValidation(daysOld)) {
+            summary.setDevices(summary.getDevices() + 1);
             try {
-                // Validate by checking if facility still exists
-                if (mapping.getHfrId() != null && !mapping.getHfrId().isEmpty()) {
-                    var facility = facilityServiceClient.getFacilityByHfrId(
-                            mapping.getHfrId(), config.getDefaultTenantId());
-                    
-                    if (facility != null) {
-                        // Update validation timestamp
-                        mappingRepository.updateValidationTimestamp(mapping.getCenterId());
-                        validated++;
-                    } else {
-                        // Facility not found, mark as inactive
-                        mappingRepository.markInactive(mapping.getCenterId());
-                        markedInactive++;
-                        log.warn("Marking mapping as inactive - facility not found: centerId={}, hfrId={}", 
-                                mapping.getCenterId(), mapping.getHfrId());
-                    }
-                } else {
-                    // No HFR ID, update validation timestamp but keep as is
-                    mappingRepository.updateValidationTimestamp(mapping.getCenterId());
-                    validated++;
+                String misId = LivelihoodFacilityMatcher.normalizeMisId(mapping.getHfrId());
+                LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId);
+                summary.count(match.status());
+                mappingRepository.updateFacilityMatch(mapping.getCenterId(),
+                        match.facilityId() != null ? misId : null, match.facilityId(), match.status().name());
+                if (match.status() != CenterIdToHfrIdMapping.MatchStatus.MATCHED) {
+                    log.warn("RMS_MAPPING_{} on validation centerId={} previousFacilityId={}",
+                            match.status(), mapping.getCenterId(), mapping.getFacilityId());
                 }
             } catch (Exception e) {
+                summary.setErrors(summary.getErrors() + 1);
                 log.error("Error validating mapping for centerId: {}", mapping.getCenterId(), e);
             }
         }
-        
-        log.info("Mapping validation completed: {} validated, {} marked inactive", 
-                validated, markedInactive);
+
+        log.info("Mapping validation completed: {}", summary);
+        return summary;
+    }
+
+    /** Devices and their facility match, e.g. the NO_MATCH and MULTIPLE_MATCH ones someone has to fix. */
+    public MappingSearchResponse searchMappings(MappingSearchRequest request) {
+        MappingSearchRequest.Criteria criteria = request != null && request.getMappingSearch() != null
+                ? request.getMappingSearch() : new MappingSearchRequest.Criteria();
+        List<String> statuses = criteria.getMatchStatus() == null ? List.of() : criteria.getMatchStatus();
+        for (String status : statuses) {
+            try {
+                CenterIdToHfrIdMapping.MatchStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Unknown matchStatus: " + status);
+            }
+        }
+        int offset = criteria.getOffset() == null ? 0 : Math.max(0, criteria.getOffset());
+        int limit = criteria.getLimit() == null ? 50 : Math.min(Math.max(1, criteria.getLimit()), 500);
+
+        List<MappingSearchResponse.Item> items = mappingRepository.searchMappings(statuses, offset, limit).stream()
+                .map(mapping -> MappingSearchResponse.Item.builder()
+                        .centerId(mapping.getCenterId())
+                        .vendorSiteName(mapping.getFacilityName())
+                        .vendorMisId(mapping.getHfrId())
+                        .misId(mapping.getMisId())
+                        .facilityId(mapping.getFacilityId())
+                        .matchStatus(mapping.getMatchStatus())
+                        .matchedAt(mapping.getMatchedAt())
+                        .lastSyncTime(mapping.getLastSyncTime())
+                        .build())
+                .toList();
+        return MappingSearchResponse.builder()
+                .totalCount(mappingRepository.countMappings(statuses))
+                .mappings(items)
+                .build();
     }
 }
-
