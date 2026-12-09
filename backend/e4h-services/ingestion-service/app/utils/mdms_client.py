@@ -11,6 +11,11 @@ from app.schemas.vendor_ingestion_shema_response import IngestionSchemaResponse,
 # Bounded so a hung MDMS surfaces as a clear failure rather than a stalled request.
 MDMS_REQUEST_TIMEOUT_SECONDS = 30
 
+# MDMS v2 returns only `mdms.default.limit` records (100 on prod) when a search carries no limit, newest first,
+# and says nothing about the rest. Every list is therefore read page by page.
+MDMS_PAGE_SIZE = 500
+MDMS_MAX_PAGES = 200  # 200 x 500 records is far beyond any master
+
 
 def get_nested_value(data: Dict[str, Any], path: str) -> Any:
     """Resolve a dotted path (optionally prefixed with '$.') against a dict."""
@@ -98,21 +103,34 @@ class MDMSClient:
             return data["active"] is True
         return True
 
-    def fetch_schema(self, request_info: RequestInfo, schema_code: str) -> 'IngestionSchemaResponse':
+    def _search_all(self, request_info: RequestInfo, criteria: Dict[str, Any], strict: bool = False,
+                    timeout: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Every record of an MDMS v2 `_search`, newest first, read page by page until a page adds nothing new.
+
+        A failed page after the first always raises, and so does reaching MDMS_MAX_PAGES, so a partial list is
+        never returned as a complete one. The first page raises only with strict=True (otherwise an error body
+        simply has no records, as before). A record id repeated across a page boundary is kept once.
+        """
         url = f"{self.mdms_url}/egov-mdms-service/v2/_search"
-        payload = {
-            "RequestInfo": {"authToken": request_info.auth_token},
-            "MdmsCriteria": {
-                "tenantId": LIVELIHOOD_TENANT_ID,
-                "schemaCode": schema_code
-            }
-        }
-        headers = {
-            "Accept": "application/json, text/plain, */*",
-        }
-        response = requests.post(url, headers=headers, json=payload)
-        # return convert_json_to_object(response.text)
-        return IngestionSchemaResponse.model_validate(response.json())
+        headers = {"Accept": "application/json, text/plain, */*"}
+        records: List[Dict[str, Any]] = []
+        seen_ids = set()
+        for _ in range(MDMS_MAX_PAGES):
+            payload = {"RequestInfo": {"authToken": request_info.auth_token},
+                       "MdmsCriteria": {**criteria, "limit": MDMS_PAGE_SIZE, "offset": len(records)}}
+            response = requests.post(url, headers=headers, json=payload, timeout=timeout)
+            if strict or records:
+                response.raise_for_status()
+            new = [r for r in response.json().get("mdms") or [] if r.get("id") not in seen_ids]
+            if not new:
+                return records
+            seen_ids.update(r["id"] for r in new if r.get("id") is not None)
+            records += new
+        raise RuntimeError(f"MDMS {criteria.get('schemaCode')}: more than {MDMS_MAX_PAGES * MDMS_PAGE_SIZE} records")
+
+    def fetch_schema(self, request_info: RequestInfo, schema_code: str) -> 'IngestionSchemaResponse':
+        records = self._search_all(request_info, {"tenantId": LIVELIHOOD_TENANT_ID, "schemaCode": schema_code})
+        return IngestionSchemaResponse.model_validate({"mdms": records})
 
     # Optionally, keep convenience methods for clarity
     def fetch_vendor_schema(self, request_info: RequestInfo) -> 'IngestionSchemaResponse':
@@ -148,7 +166,6 @@ class MDMSClient:
         `uniqueIdentifiers` matters for size, not just tidiness: the unfiltered
         livelihood.BOMFormSchema response is ~620 KB, a single solution's two forms ~48 KB.
         """
-        url = f"{self.mdms_url}/egov-mdms-service/v2/_search"
         criteria: Dict[str, Any] = {
             "tenantId": LIVELIHOOD_TENANT_ID,
             "schemaCode": schema_code,
@@ -156,15 +173,7 @@ class MDMSClient:
         if unique_identifiers:
             criteria["uniqueIdentifiers"] = list(unique_identifiers)
 
-        response = requests.post(
-            url,
-            headers={"Accept": "application/json, text/plain, */*"},
-            json={"RequestInfo": {"authToken": request_info.auth_token},
-                  "MdmsCriteria": criteria},
-            timeout=MDMS_REQUEST_TIMEOUT_SECONDS,
-        )
-        response.raise_for_status()
-        records = response.json().get("mdms") or []
+        records = self._search_all(request_info, criteria, strict=True, timeout=MDMS_REQUEST_TIMEOUT_SECONDS)
         # isActive lives on the v2 envelope; `data.active` is the older per-record convention and
         # both are used across these masters, so honour whichever the record carries.
         return [record for record in records
@@ -172,17 +181,7 @@ class MDMSClient:
                 and (record.get("data") or {}).get("active", True)]
 
     def fetch_schema_column_definitions(self, request_info: RequestInfo, schema_code: str) -> IngestionSchemaResponse:
-        url = f"{self.mdms_url}/egov-mdms-service/v2/_search"
-        payload = {
-            "RequestInfo": {"authToken": request_info.auth_token},
-            "MdmsCriteria": {
-                "tenantId": LIVELIHOOD_TENANT_ID,
-                "schemaCode": schema_code
-            }
-        }
-        headers = {"Accept": "application/json, text/plain, */*"}
-        response = requests.post(url, headers=headers, json=payload)
-        parsed = IngestionSchemaResponse.model_validate(response.json())
+        parsed = self.fetch_schema(request_info, schema_code)
         if parsed.mdms:
             parsed.mdms = [mdms for mdms in parsed.mdms if self._is_active_mdms_entry(mdms)]
         return parsed
