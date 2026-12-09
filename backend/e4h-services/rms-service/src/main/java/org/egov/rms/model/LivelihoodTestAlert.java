@@ -20,7 +20,7 @@ public class LivelihoodTestAlert {
     /** End user's mobile number; im-services checks it is the facility's registered end user. */
     private String mobileNumber;
 
-    /** The end user's facility. */
+    /** The end user's facility; when absent, the one `deviceId` was matched to by the mapping sync. */
     private String facilityId;
 
     /** Optional: the sub-asset (PANEL/BATTERY/INVERTER unit). Resolved from the facility's assets when absent. */
