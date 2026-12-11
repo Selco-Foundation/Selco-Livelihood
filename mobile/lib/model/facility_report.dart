@@ -57,7 +57,15 @@ extension FacilityReportPresentation on ActivityFacilityWorkflow {
   Future<double> installationProgress() {
     final id = activityFacility.id;
     if (id == null) return Future.value(0.0);
-    return assetProgressRepository.fractionFor(id);
+    // Same BOM sources, in the same order, as `createSolar`.
+    final bom = <String, dynamic>{
+      ...?activityFacility.additionalDetails?.bom,
+      ...?activityFacility.billOfMaterial?.data,
+    };
+    return assetProgressRepository.fractionFor(
+      id,
+      requiredTypes: solarTypesRequiredByBom(bom).map((type) => type.name),
+    );
   }
 
   Future<InstallationProgress> installationState() async {

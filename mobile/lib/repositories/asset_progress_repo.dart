@@ -57,10 +57,15 @@ class AssetProgressRepository {
     }
   }
 
-  /// Average, across the 3 solar asset types, of
-  /// `min(progress, maxStepsPerType) / maxStepsPerType`, clamped 0–1. An
-  /// activity facility with no rows yet is 0.0 — never defaults to "done".
-  Future<double> fractionFor(String activityFacilityId) async {
+  /// Average, across [requiredTypes] (default: all 3 solar asset types), of
+  /// `min(progress, maxStepsPerType) / maxStepsPerType`, clamped 0–1. Any
+  /// other type with recorded progress also counts, matching the asset flow
+  /// that keeps types holding data visible. An activity facility with no
+  /// rows yet is 0.0 — never defaults to "done".
+  Future<double> fractionFor(
+    String activityFacilityId, {
+    Iterable<String> requiredTypes = types,
+  }) async {
     if (!_hasTestIsar) return 0.0;
     try {
       final isar = await _isar;
@@ -71,12 +76,18 @@ class AssetProgressRepository {
       final byType = {
         for (final row in rows) row.assetType: row.progress,
       };
+      final counted = {
+        ...requiredTypes,
+        for (final entry in byType.entries)
+          if (entry.value > 0) entry.key,
+      };
+      if (counted.isEmpty) return 0.0;
       var sum = 0.0;
-      for (final type in types) {
+      for (final type in counted) {
         final steps = (byType[type] ?? 0).clamp(0, maxStepsPerType);
         sum += steps / maxStepsPerType;
       }
-      return (sum / types.length).clamp(0.0, 1.0);
+      return (sum / counted.length).clamp(0.0, 1.0);
     } catch (_) {
       return 0.0;
     }
