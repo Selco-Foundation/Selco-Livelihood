@@ -36,8 +36,9 @@ public class CenterIdMappingService {
 
     /**
      * Syncs device mappings from the RMS vendor's get_center_details (updated weekly by the vendor), and matches
-     * each device to a livelihood end user site by MIS id. Every device is stored with its HFRID as received;
-     * mis_id is set only when a facility with that MIS id (additionalDetails.misId) exists.
+     * each device to a livelihood end user site: by MIS id (end_user_id, else HFRID, against
+     * additionalDetails.misId) and, when no facility has it, by end_user_phone (against the facility PoC phone).
+     * Every device is stored with the vendor's ids as received; mis_id is set only on a MIS id match.
      */
     public MappingSyncSummary syncMappingsFromApi() {
         log.info("Starting Center ID mapping sync from RMS API");
@@ -64,8 +65,9 @@ public class CenterIdMappingService {
             summary.setDevices(summary.getDevices() + 1);
             Optional<CenterIdToHfrIdMapping> existing = mappingRepository.findByCenterId(centerId);
 
-            String misId = LivelihoodFacilityMatcher.normalizeMisId(mappingData.getHfrid());
-            LivelihoodFacilityMatcher.Match match = matchOrKeepPrevious(centerId, misId, existing, summary);
+            String misId = LivelihoodFacilityMatcher.misIdOf(mappingData.getEndUserId(), mappingData.getHfrid());
+            String phone = LivelihoodFacilityMatcher.normalizePhone(mappingData.getEndUserPhone());
+            LivelihoodFacilityMatcher.Match match = matchOrKeepPrevious(centerId, misId, phone, existing, summary);
 
             CenterIdToHfrIdMapping mapping = CenterIdToHfrIdMapping.builder()
                     .id(UUID.randomUUID().toString())
@@ -74,8 +76,11 @@ public class CenterIdMappingService {
                     .deviceInstanceId(centerId)
                     .hfrId(trimToNull(mappingData.getHfrid()))
                     .ninId(trimToNull(mappingData.getNin()))
-                    .facilityName(mappingData.getHealthCenterName())
-                    .misId(match.facilityId() != null ? misId : null)
+                    .endUserId(trimToNull(mappingData.getEndUserId()))
+                    .endUserPhone(trimToNull(mappingData.getEndUserPhone()))
+                    .facilityName(mappingData.getHealthCenterName() != null
+                            ? mappingData.getHealthCenterName() : mappingData.getEndUserName())
+                    .misId(matchedMisId(match, misId))
                     .facilityId(match.facilityId())
                     .matchStatus(match.status() != null ? match.status().name() : null)
                     .matchedAt(Instant.now())
@@ -97,14 +102,14 @@ public class CenterIdMappingService {
     }
 
     /**
-     * Matches the device's MIS id to a facility. When the lookup itself fails (facility-service down), the device
-     * keeps its previous match rather than losing it until the next weekly run.
+     * Matches the device to a facility by MIS id, then phone. When the lookup itself fails (facility-service down),
+     * the device keeps its previous match rather than losing it until the next weekly run.
      */
-    private LivelihoodFacilityMatcher.Match matchOrKeepPrevious(String centerId, String misId,
+    private LivelihoodFacilityMatcher.Match matchOrKeepPrevious(String centerId, String misId, String phone,
                                                                 Optional<CenterIdToHfrIdMapping> existing,
                                                                 MappingSyncSummary summary) {
         try {
-            LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId);
+            LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId, phone);
             summary.count(match.status());
             if (match.status() != CenterIdToHfrIdMapping.MatchStatus.MATCHED) {
                 log.info("RMS_MAPPING_{} centerId={} misId={}", match.status(), centerId, misId);
@@ -118,6 +123,11 @@ public class CenterIdMappingService {
                             parseStatus(previous.getMatchStatus()), previous.getFacilityId()))
                     .orElse(new LivelihoodFacilityMatcher.Match(null, null));
         }
+    }
+
+    /** The MIS id to store as mis_id: only a facility matched by it has it. */
+    private static String matchedMisId(LivelihoodFacilityMatcher.Match match, String misId) {
+        return match.status() == CenterIdToHfrIdMapping.MatchStatus.MATCHED ? misId : null;
     }
 
     /** A stored match status, or null for one this version doesn't know (e.g. an older NO_MOBILE). */
@@ -189,8 +199,8 @@ public class CenterIdMappingService {
     }
 
     /**
-     * Re-checks mappings not validated for {@code daysOld} days: each device is matched again by its MIS id, which
-     * catches an end user site that was removed or a MIS id that changed.
+     * Re-checks mappings not validated for {@code daysOld} days: each device is matched again by its MIS id and
+     * phone, which catches an end user site that was removed or a MIS id or phone that changed.
      */
     public MappingSyncSummary validateMappings(int daysOld) {
         log.info("Validating mappings older than {} days", daysOld);
@@ -199,12 +209,13 @@ public class CenterIdMappingService {
         for (CenterIdToHfrIdMapping mapping : mappingRepository.findMappingsNeedingValidation(daysOld)) {
             summary.setDevices(summary.getDevices() + 1);
             try {
-                String misId = LivelihoodFacilityMatcher.normalizeMisId(mapping.getHfrId());
-                LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId);
+                String misId = LivelihoodFacilityMatcher.misIdOf(mapping.getEndUserId(), mapping.getHfrId());
+                String phone = LivelihoodFacilityMatcher.normalizePhone(mapping.getEndUserPhone());
+                LivelihoodFacilityMatcher.Match match = facilityMatcher.match(misId, phone);
                 summary.count(match.status());
                 mappingRepository.updateFacilityMatch(mapping.getCenterId(),
-                        match.facilityId() != null ? misId : null, match.facilityId(), match.status().name());
-                if (match.status() != CenterIdToHfrIdMapping.MatchStatus.MATCHED) {
+                        matchedMisId(match, misId), match.facilityId(), match.status().name());
+                if (match.facilityId() == null) {
                     log.warn("RMS_MAPPING_{} on validation centerId={} previousFacilityId={}",
                             match.status(), mapping.getCenterId(), mapping.getFacilityId());
                 }
@@ -238,6 +249,8 @@ public class CenterIdMappingService {
                         .centerId(mapping.getCenterId())
                         .vendorSiteName(mapping.getFacilityName())
                         .vendorMisId(mapping.getHfrId())
+                        .vendorEndUserId(mapping.getEndUserId())
+                        .vendorEndUserPhone(mapping.getEndUserPhone())
                         .misId(mapping.getMisId())
                         .facilityId(mapping.getFacilityId())
                         .matchStatus(mapping.getMatchStatus())

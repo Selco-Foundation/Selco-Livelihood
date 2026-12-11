@@ -26,7 +26,7 @@ public class MappingSearchRequest {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Criteria {
-        /** MATCHED, NO_MATCH, MULTIPLE_MATCH and/or NO_MOBILE; empty for every device. */
+        /** MATCHED, MATCHED_BY_PHONE, NO_MATCH, MULTIPLE_MATCH and/or NO_MIS_ID; empty for every device. */
         @JsonProperty("matchStatus")
         private List<String> matchStatus;
 

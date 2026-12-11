@@ -38,7 +38,15 @@ public class MappingSearchResponse {
         @JsonProperty("vendorMisId")
         private String vendorMisId;
 
-        /** The MIS id of the matched facility; null when there is no match. */
+        /** The end_user_id the RMS vendor sent, as received. */
+        @JsonProperty("vendorEndUserId")
+        private String vendorEndUserId;
+
+        /** The end_user_phone the RMS vendor sent, as received. */
+        @JsonProperty("vendorEndUserPhone")
+        private String vendorEndUserPhone;
+
+        /** The MIS id of the facility matched by MIS id; null otherwise. */
         @JsonProperty("misId")
         private String misId;
 

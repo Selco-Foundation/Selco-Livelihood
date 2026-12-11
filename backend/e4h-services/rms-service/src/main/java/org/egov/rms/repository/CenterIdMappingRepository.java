@@ -33,8 +33,8 @@ public class CenterIdMappingRepository {
         String sql = "INSERT INTO center_id_to_hfr_id_mapping " +
                 "(id, center_id, device_id, device_instance_id, hfr_id, nin_id, facility_name, " +
                 "is_active, last_sync_time, last_validated_at, created_at, updated_at, " +
-                "mis_id, facility_id, match_status, matched_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "mis_id, facility_id, match_status, matched_at, end_user_id, end_user_phone) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (center_id) DO UPDATE SET " +
                 "mis_id = EXCLUDED.mis_id, " +
                 "facility_id = EXCLUDED.facility_id, " +
@@ -44,6 +44,8 @@ public class CenterIdMappingRepository {
                 "device_instance_id = EXCLUDED.device_instance_id, " +
                 "hfr_id = EXCLUDED.hfr_id, " +
                 "nin_id = EXCLUDED.nin_id, " +
+                "end_user_id = EXCLUDED.end_user_id, " +
+                "end_user_phone = EXCLUDED.end_user_phone, " +
                 "facility_name = EXCLUDED.facility_name, " +
                 "is_active = EXCLUDED.is_active, " +
                 "last_sync_time = EXCLUDED.last_sync_time, " +
@@ -69,7 +71,9 @@ public class CenterIdMappingRepository {
                 mapping.getMisId(),
                 mapping.getFacilityId(),
                 mapping.getMatchStatus(),
-                mapping.getMatchedAt() != null ? Timestamp.from(mapping.getMatchedAt()) : null
+                mapping.getMatchedAt() != null ? Timestamp.from(mapping.getMatchedAt()) : null,
+                mapping.getEndUserId(),
+                mapping.getEndUserPhone()
         );
     }
 
@@ -209,6 +213,8 @@ public class CenterIdMappingRepository {
                     .hfrId(rs.getString("hfr_id"))
                     .ninId(rs.getString("nin_id"))
                     .facilityName(rs.getString("facility_name"))
+                    .endUserId(rs.getString("end_user_id"))
+                    .endUserPhone(rs.getString("end_user_phone"))
                     .isActive(rs.getBoolean("is_active"))
                     .lastSyncTime(rs.getTimestamp("last_sync_time") != null ?
                             rs.getTimestamp("last_sync_time").toInstant() : null)
