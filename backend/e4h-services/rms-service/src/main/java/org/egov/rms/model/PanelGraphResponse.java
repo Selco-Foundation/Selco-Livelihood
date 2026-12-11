@@ -1,5 +1,6 @@
 package org.egov.rms.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,6 +17,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PanelGraphResponse {
 
     @JsonProperty("data")
@@ -25,6 +27,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class PanelData {
         @JsonProperty("graphType")
         private String graphType;
@@ -40,6 +43,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Pagination {
         @JsonProperty("page")
         private Integer page;
@@ -61,6 +65,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class PanelFacility {
         @JsonProperty("deviceInstanceId")
         private String deviceInstanceId;
@@ -79,6 +84,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class CenterData {
         @JsonProperty("center_id")
         private String centerId;
@@ -118,6 +124,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Consumption {
         @JsonProperty("categories")
         private List<String> categories;
@@ -142,6 +149,7 @@ public class PanelGraphResponse {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class BatteryHealth {
         @JsonProperty("batteryCharging")
         private Double batteryCharging;

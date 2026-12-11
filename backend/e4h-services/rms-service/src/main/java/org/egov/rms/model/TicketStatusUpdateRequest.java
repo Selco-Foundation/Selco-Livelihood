@@ -21,20 +21,4 @@ public class TicketStatusUpdateRequest {
 
     @JsonProperty("requestInfo")
     private RequestInfo requestInfo;
-
-    /**
-     * Checks if the ticket status indicates a closed/resolved ticket
-     */
-    public boolean isClosedStatus() {
-        if (applicationStatus == null) {
-            return false;
-        }
-        String status = applicationStatus.toUpperCase();
-        return status.equals("RESOLVED") || 
-               status.equals("CLOSEDAFTERRESOLUTION") || 
-               status.equals("REJECTED") || 
-               status.equals("CLOSEDAFTERREJECTION");
-    }
 }
-
-

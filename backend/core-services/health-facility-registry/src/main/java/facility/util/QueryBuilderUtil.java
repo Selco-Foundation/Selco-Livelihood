@@ -126,6 +126,12 @@ public class QueryBuilderUtil {
             log.debug("Added {} facility IDs to WHERE clause", criteria.getFacilityIds().size());
         }
 
+        if (!CollectionUtils.isEmpty(criteria.getMisIds())) {
+            whereClause.append(" AND fac.additional_details->>'misId' in ( ").append(createQuery(criteria.getMisIds().size())).append(" )");
+            params.addAll(criteria.getMisIds());
+            log.debug("Added {} MIS IDs to WHERE clause", criteria.getMisIds().size());
+        }
+
         if (!CollectionUtils.isEmpty(criteria.getFacilityCategory())) {
             whereClause.append(" AND fac.facility_category in ( ").append(createQuery(criteria.getFacilityCategory().size())).append(" )");
             params.addAll(criteria.getFacilityCategory());

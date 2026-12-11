@@ -145,7 +145,7 @@ describe("createImRoutes", () => {
   });
 
   describe("navItems", () => {
-    it("builds the inbox nav item with IM_ROLES and the complaint-details match prefix", () => {
+    it("builds the inbox nav item with IM_ROLES and the PoC-only RMS Settings item", () => {
       expect(navItems).toEqual([
         expect.objectContaining({
           id: "im-inbox",
@@ -154,6 +154,12 @@ describe("createImRoutes", () => {
           to: inboxPath,
           matchPrefixes: [`/livelihood-ui${IM_ROUTES.complaintDetails}`],
           roles: [...IM_ROLES],
+        }),
+        expect.objectContaining({
+          id: "im-rms-settings",
+          labelKey: "RMS_SETTINGS_TITLE",
+          to: `/livelihood-ui${IM_ROUTES.rmsSettings}`,
+          roles: ["LIVELIHOOD_POC"],
         }),
       ]);
     });

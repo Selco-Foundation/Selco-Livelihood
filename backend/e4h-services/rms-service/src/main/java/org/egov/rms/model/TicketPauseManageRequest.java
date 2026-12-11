@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.egov.common.contract.request.RequestInfo;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -23,5 +25,9 @@ public class TicketPauseManageRequest {
 
     @JsonProperty("PauseFacility")
     private TicketPausePayload ticketPause;
+
+    /** Several facilities at once; all are validated before any is changed. Used instead of PauseFacility. */
+    @JsonProperty("PauseFacilities")
+    private List<TicketPausePayload> ticketPauses;
 }
 

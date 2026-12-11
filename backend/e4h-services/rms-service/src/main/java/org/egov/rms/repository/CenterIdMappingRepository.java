@@ -10,6 +10,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,13 +32,20 @@ public class CenterIdMappingRepository {
     public void saveOrUpdateMapping(CenterIdToHfrIdMapping mapping) {
         String sql = "INSERT INTO center_id_to_hfr_id_mapping " +
                 "(id, center_id, device_id, device_instance_id, hfr_id, nin_id, facility_name, " +
-                "is_active, last_sync_time, last_validated_at, created_at, updated_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "is_active, last_sync_time, last_validated_at, created_at, updated_at, " +
+                "mis_id, facility_id, match_status, matched_at, end_user_id, end_user_phone) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (center_id) DO UPDATE SET " +
+                "mis_id = EXCLUDED.mis_id, " +
+                "facility_id = EXCLUDED.facility_id, " +
+                "match_status = EXCLUDED.match_status, " +
+                "matched_at = EXCLUDED.matched_at, " +
                 "device_id = EXCLUDED.device_id, " +
                 "device_instance_id = EXCLUDED.device_instance_id, " +
                 "hfr_id = EXCLUDED.hfr_id, " +
                 "nin_id = EXCLUDED.nin_id, " +
+                "end_user_id = EXCLUDED.end_user_id, " +
+                "end_user_phone = EXCLUDED.end_user_phone, " +
                 "facility_name = EXCLUDED.facility_name, " +
                 "is_active = EXCLUDED.is_active, " +
                 "last_sync_time = EXCLUDED.last_sync_time, " +
@@ -58,8 +67,60 @@ public class CenterIdMappingRepository {
                 mapping.getLastSyncTime() != null ? Timestamp.from(mapping.getLastSyncTime()) : Timestamp.from(now),
                 mapping.getLastValidatedAt() != null ? Timestamp.from(mapping.getLastValidatedAt()) : null,
                 mapping.getCreatedAt() != null ? Timestamp.from(mapping.getCreatedAt()) : Timestamp.from(now),
-                Timestamp.from(now)
+                Timestamp.from(now),
+                mapping.getMisId(),
+                mapping.getFacilityId(),
+                mapping.getMatchStatus(),
+                mapping.getMatchedAt() != null ? Timestamp.from(mapping.getMatchedAt()) : null,
+                mapping.getEndUserId(),
+                mapping.getEndUserPhone()
         );
+    }
+
+    /** Livelihood: records a device's facility match (or why there is none) after re-checking it. */
+    public void updateFacilityMatch(String centerId, String misId, String facilityId, String matchStatus) {
+        String sql = "UPDATE center_id_to_hfr_id_mapping " +
+                "SET mis_id = ?, facility_id = ?, match_status = ?, matched_at = CURRENT_TIMESTAMP, " +
+                "last_validated_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP " +
+                "WHERE center_id = ?";
+        jdbcTemplate.update(sql, misId, facilityId, matchStatus, centerId);
+    }
+
+    /** Livelihood: the facility an active device is matched to. */
+    public Optional<String> findFacilityIdByCenterId(String centerId) {
+        String sql = "SELECT facility_id FROM center_id_to_hfr_id_mapping " +
+                "WHERE center_id = ? AND is_active = true AND facility_id IS NOT NULL";
+        List<String> results = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("facility_id"), centerId);
+        return results.isEmpty() ? Optional.empty() : Optional.ofNullable(results.get(0));
+    }
+
+    /** Device mappings, optionally only those with the given match statuses, by device. */
+    public List<CenterIdToHfrIdMapping> searchMappings(List<String> matchStatuses, int offset, int limit) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM center_id_to_hfr_id_mapping WHERE is_active = true");
+        List<Object> args = new ArrayList<>();
+        appendMatchStatusFilter(sql, args, matchStatuses);
+        sql.append(" ORDER BY center_id OFFSET ? LIMIT ?");
+        args.add(offset);
+        args.add(limit);
+        return jdbcTemplate.query(sql.toString(), new MappingRowMapper(), args.toArray());
+    }
+
+    public long countMappings(List<String> matchStatuses) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM center_id_to_hfr_id_mapping WHERE is_active = true");
+        List<Object> args = new ArrayList<>();
+        appendMatchStatusFilter(sql, args, matchStatuses);
+        Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, args.toArray());
+        return count == null ? 0L : count;
+    }
+
+    private static void appendMatchStatusFilter(StringBuilder sql, List<Object> args, List<String> matchStatuses) {
+        if (matchStatuses == null || matchStatuses.isEmpty()) {
+            return;
+        }
+        sql.append(" AND match_status IN (")
+                .append(String.join(", ", Collections.nCopies(matchStatuses.size(), "?")))
+                .append(")");
+        args.addAll(matchStatuses);
     }
 
     /**
@@ -152,6 +213,8 @@ public class CenterIdMappingRepository {
                     .hfrId(rs.getString("hfr_id"))
                     .ninId(rs.getString("nin_id"))
                     .facilityName(rs.getString("facility_name"))
+                    .endUserId(rs.getString("end_user_id"))
+                    .endUserPhone(rs.getString("end_user_phone"))
                     .isActive(rs.getBoolean("is_active"))
                     .lastSyncTime(rs.getTimestamp("last_sync_time") != null ?
                             rs.getTimestamp("last_sync_time").toInstant() : null)
@@ -161,6 +224,11 @@ public class CenterIdMappingRepository {
                             rs.getTimestamp("created_at").toInstant() : null)
                     .updatedAt(rs.getTimestamp("updated_at") != null ?
                             rs.getTimestamp("updated_at").toInstant() : null)
+                    .misId(rs.getString("mis_id"))
+                    .facilityId(rs.getString("facility_id"))
+                    .matchStatus(rs.getString("match_status"))
+                    .matchedAt(rs.getTimestamp("matched_at") != null ?
+                            rs.getTimestamp("matched_at").toInstant() : null)
                     .build();
         }
     }

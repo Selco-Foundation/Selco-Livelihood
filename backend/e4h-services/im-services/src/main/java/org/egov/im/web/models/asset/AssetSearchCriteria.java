@@ -23,4 +23,8 @@ public class AssetSearchCriteria {
 
     @JsonProperty("vendorId")
     private String vendorId;
+
+    /** Nests each asset's units (PANEL/BATTERY/INVERTER of a SOLAR asset) under it as children. */
+    @JsonProperty("includeChildren")
+    private Boolean includeChildren;
 }

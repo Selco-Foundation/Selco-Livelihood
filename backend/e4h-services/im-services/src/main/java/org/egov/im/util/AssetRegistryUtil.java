@@ -176,17 +176,20 @@ public class AssetRegistryUtil {
             }
             int offset = 0;
             while (true) {
+                // Units are hidden from vendors unless nested, and tickets can be raised on a unit (e.g. RMS).
                 AssetSearchCriteria criteria = AssetSearchCriteria.builder()
                         .tenantId(tenantId)
                         .vendorId(vendorKey.trim())
+                        .includeChildren(Boolean.TRUE)
                         .build();
                 List<Asset> page = searchAssets(requestInfo, criteria, VENDOR_ASSET_PAGE_SIZE, offset);
                 if (CollectionUtils.isEmpty(page)) {
                     break;
                 }
                 for (Asset asset : page) {
-                    if (asset != null && asset.getAssetId() != null && !asset.getAssetId().isBlank()) {
-                        assetIds.add(asset.getAssetId().trim());
+                    addAssetId(assetIds, asset);
+                    if (asset != null && asset.getChildren() != null) {
+                        asset.getChildren().forEach(unit -> addAssetId(assetIds, unit));
                     }
                 }
                 if (page.size() < VENDOR_ASSET_PAGE_SIZE) {
@@ -196,6 +199,12 @@ public class AssetRegistryUtil {
             }
         }
         return assetIds;
+    }
+
+    private static void addAssetId(Set<String> assetIds, Asset asset) {
+        if (asset != null && asset.getAssetId() != null && !asset.getAssetId().isBlank()) {
+            assetIds.add(asset.getAssetId().trim());
+        }
     }
 
     private List<Asset> searchAssets(RequestInfo requestInfo, AssetSearchCriteria criteria, int limit, int offset) {

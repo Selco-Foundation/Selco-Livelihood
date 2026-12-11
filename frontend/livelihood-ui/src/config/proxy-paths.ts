@@ -18,4 +18,5 @@ export const API_PROXY_PATHS = [
   "/field-planner",
   "/ingestion-service",
   "/vendor",
+  "/rms-service",
 ] as const;

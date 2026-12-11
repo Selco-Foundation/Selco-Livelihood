@@ -80,6 +80,14 @@ public class LivelihoodCreateService {
 
         validateVerificationDocuments(workflow);
 
+        boolean rms = isRmsChannel(incident);
+        if (rms && !isSystemUser(request.getRequestInfo())) {
+            throw new CustomException("RMS_CHANNEL_NOT_ALLOWED", "Only the RMS system user can create RMS tickets");
+        }
+        if (rms && StringUtils.isBlank(incident.getIncidentSubType())) {
+            throw new CustomException("ISSUE_SUBTYPE_MISSING", "incidentSubType is mandatory for RMS tickets");
+        }
+
         Asset asset = assetRegistryUtil.fetchAsset(
                 request.getRequestInfo(),
                 incident.getTenantId(),
@@ -95,14 +103,25 @@ public class LivelihoodCreateService {
             );
         }
 
+        // A unit (PANEL/BATTERY/INVERTER of a SOLAR asset) is a sub-asset: the issue type and vendor are those
+        // of its parent, so a unit ticket is a Solar System ticket with the sub-asset and issue sub type on it.
+        boolean subAsset = StringUtils.isNotBlank(asset.getParentId());
+        Asset groupAsset = subAsset
+                ? assetRegistryUtil.fetchAsset(request.getRequestInfo(), incident.getTenantId(),
+                        asset.getParentId().trim(), incident.getFacilityId())
+                : asset;
+
         String assetCategory = livelihoodIssueTypeUtil.resolveAssetCategory(
                 request.getRequestInfo(),
                 incident.getTenantId(),
-                asset
+                groupAsset
         );
         livelihoodIssueTypeUtil.validateIssueType(incident.getIncidentType(), assetCategory, mdmsData);
         livelihoodIssueTypeUtil.storeAssetCategory(incident, assetCategory);
-        incident.setIncidentSubType(null);
+        applySubAsset(incident, asset, groupAsset, subAsset, rms, mdmsData);
+        if (rms) {
+            storeDetail(incident, RMS_AUTO_GENERATED_DETAIL_KEY, Boolean.TRUE);
+        }
 
         if (StringUtils.isBlank(incident.getBoundaryCode()) && StringUtils.isNotBlank(asset.getBoundaryCode())) {
             incident.setBoundaryCode(asset.getBoundaryCode());
@@ -114,12 +133,45 @@ public class LivelihoodCreateService {
                 incident.getBoundaryCode()
         );
 
-        String vendorUserUuid = resolveVendorUserUuid(asset, request.getRequestInfo(), incident.getTenantId());
+        String vendorUserUuid = resolveVendorUserUuid(groupAsset, request.getRequestInfo(), incident.getTenantId());
         workflow.setAssignes(List.of(vendorUserUuid));
         workflow.setAction(resolveCreateWorkflowAction(request.getRequestInfo()));
 
         enrichEntryMetadata(request);
-        rejectDuplicate(request);
+        // RMS tickets are raised even with an open ticket on the same asset (PRD SPL-01); RMS-side dedup comes later.
+        if (!rms) {
+            rejectDuplicate(request);
+        }
+    }
+
+    private static boolean isRmsChannel(Incident incident) {
+        return ENTRY_CHANNEL_RMS.equalsIgnoreCase(StringUtils.trimToEmpty(incident.getEntryChannel()));
+    }
+
+    /**
+     * A ticket on a unit records the sub-asset; an issue sub type is only valid on a unit and must apply to its
+     * type (MDMS IssueSubTypes). A ticket on a whole asset keeps no sub type, as before; RMS must name a sub-asset.
+     */
+    private void applySubAsset(Incident incident, Asset asset, Asset parent, boolean subAsset, boolean rms,
+                               Object mdmsData) {
+        String subType = StringUtils.trimToNull(incident.getIncidentSubType());
+        if (subType != null && !subAsset && !rms) {
+            subType = null;
+        }
+        if (subType != null && !subAsset) {
+            throw new CustomException(
+                    "INVALID_ISSUE_SUBTYPE",
+                    "Issue sub type needs a sub-asset (panel, battery or inverter); assetId " + asset.getAssetId()
+                            + " is not one"
+            );
+        }
+        Map<String, Object> subTypeRow = subType != null
+                ? livelihoodIssueTypeUtil.validateIssueSubType(subType, asset, mdmsData)
+                : null;
+        incident.setIncidentSubType(subTypeRow != null ? String.valueOf(subTypeRow.get("code")).trim() : null);
+        if (subAsset) {
+            livelihoodIssueTypeUtil.storeSubAsset(incident, asset, parent, subTypeRow);
+        }
     }
 
     private void validateVerificationDocuments(Workflow workflow) {
@@ -208,6 +260,21 @@ public class LivelihoodCreateService {
             return;
         }
 
+        // RMS: raised by rms-service's system account for the facility's end user. When the RMS vendor reports
+        // the end user's mobile, it must match that end user; otherwise the facility alone identifies them.
+        if (isRmsChannel(incident)) {
+            incident.setEntryChannel(ENTRY_CHANNEL_RMS);
+            User sent = incident.getReporter();
+            if (sent != null && (StringUtils.isNotBlank(sent.getMobileNumber()) || StringUtils.isNotBlank(sent.getUuid()))) {
+                resolveEndUserByMobile(request,
+                        "RMS_MOBILE_REQUIRED", "reporter.mobileNumber of the end user is required for RMS tickets",
+                        "RMS_MOBILE_NOT_END_USER", "Mobile number is not the registered end user of facility ");
+            } else {
+                setEndUserAsReporter(incident, findFacilityEndUser(request));
+            }
+            return;
+        }
+
         if (incident.getCreatedOnBehalf() == null) {
             incident.setCreatedOnBehalf(pocUser);
         }
@@ -228,25 +295,28 @@ public class LivelihoodCreateService {
      * {@code reporter.uuid} — must be that same user. Rejects the request otherwise; never creates a user.
      */
     private void resolveIvrEndUser(IncidentRequest request) {
+        resolveEndUserByMobile(request,
+                "IVR_CALLER_REQUIRED", "reporter.mobileNumber of the IVR caller is required for IVR/WhatsApp tickets",
+                "IVR_CALLER_NOT_END_USER", "Caller is not the registered end user of facility ");
+    }
+
+    /**
+     * Sets the reporter to the facility's registered end user (HRMS COMPLAINANT at the facility boundary) after
+     * checking that {@code reporter.mobileNumber} (or {@code reporter.uuid}) sent with the request is that user.
+     * Shared by IVR (the caller's number) and RMS (the number the RMS vendor reports for the device).
+     */
+    private void resolveEndUserByMobile(IncidentRequest request, String missingCode, String missingMessage,
+                                        String mismatchCode, String mismatchMessage) {
         Incident incident = request.getIncident();
-        RequestInfo requestInfo = request.getRequestInfo();
 
         User sent = incident.getReporter();
         String callerMobile = sent != null ? StringUtils.trimToNull(sent.getMobileNumber()) : null;
         String callerUuid = sent != null ? StringUtils.trimToNull(sent.getUuid()) : null;
         if (callerMobile == null && callerUuid == null) {
-            throw new CustomException(
-                    "IVR_CALLER_REQUIRED",
-                    "reporter.mobileNumber of the IVR caller is required for IVR/WhatsApp tickets"
-            );
+            throw new CustomException(missingCode, missingMessage);
         }
 
-        Map<String, String> complainant = hrmsUtil.findComplainantAtBoundary(
-                requestInfo,
-                incident.getTenantId(),
-                resolveFacilityBoundary(incident)
-        );
-        User endUser = userService.resolveReporterFromComplainant(complainant, requestInfo, incident.getTenantId());
+        User endUser = findFacilityEndUser(request);
 
         boolean callerIsEndUser = endUser != null && (
                 (callerUuid != null && callerUuid.equals(endUser.getUuid()))
@@ -254,13 +324,26 @@ public class LivelihoodCreateService {
                         || samePhone(callerMobile, endUser.getUserName())))
         );
         if (!callerIsEndUser) {
-            log.warn("IVR caller does not match the facility end user | facilityId={}", incident.getFacilityId());
-            throw new CustomException(
-                    "IVR_CALLER_NOT_END_USER",
-                    "Caller is not the registered end user of facility " + incident.getFacilityId()
-            );
+            log.warn("{} mobile does not match the facility end user | facilityId={}",
+                    incident.getEntryChannel(), incident.getFacilityId());
+            throw new CustomException(mismatchCode, mismatchMessage + incident.getFacilityId());
         }
 
+        setEndUserAsReporter(incident, endUser);
+    }
+
+    /** The facility's registered end user: the HRMS COMPLAINANT at the facility boundary. */
+    private User findFacilityEndUser(IncidentRequest request) {
+        Incident incident = request.getIncident();
+        Map<String, String> complainant = hrmsUtil.findComplainantAtBoundary(
+                request.getRequestInfo(),
+                incident.getTenantId(),
+                resolveFacilityBoundary(incident)
+        );
+        return userService.resolveReporterFromComplainant(complainant, request.getRequestInfo(), incident.getTenantId());
+    }
+
+    private void setEndUserAsReporter(Incident incident, User endUser) {
         incident.setReporter(endUser);
         incident.setAccountId(endUser.getUuid());
         incident.setCreatedOnBehalf(false);
@@ -376,20 +459,16 @@ public class LivelihoodCreateService {
      * COMPLAINANT HRMS users are registered at facility boundary; incident boundary is asset-level.
      */
     private String resolveFacilityBoundary(Incident incident) {
-        String assetBoundary = incident.getBoundaryCode();
-        String assetId = incident.getAssetId();
-        if (StringUtils.isNotBlank(assetBoundary) && StringUtils.isNotBlank(assetId)) {
-            String suffix = "_" + assetId;
-            if (assetBoundary.endsWith(suffix)) {
-                return assetBoundary.substring(0, assetBoundary.length() - suffix.length());
-            }
-        }
-        return assetBoundary;
+        return BoundaryService.resolveFacilityBoundaryCode(incident);
     }
 
     private void storeRaisedByPoc(Incident incident, String pocUuid) {
+        storeDetail(incident, LIVELIHOOD_RAISED_BY_POC_DETAIL_KEY, pocUuid);
+    }
+
+    private void storeDetail(Incident incident, String key, Object value) {
         Map<String, Object> details = toMutableMap(incident.getAdditionalDetail());
-        details.put(LIVELIHOOD_RAISED_BY_POC_DETAIL_KEY, pocUuid);
+        details.put(key, value);
         incident.setAdditionalDetail(details);
     }
 

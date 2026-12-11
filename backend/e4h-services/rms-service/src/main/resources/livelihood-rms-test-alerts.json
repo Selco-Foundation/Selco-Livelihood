@@ -1,0 +1,30 @@
+[
+  {
+    "facilityId": "ED/2026/0027",
+    "alertType": "PANEL",
+    "alertSubType": "LOW_GENERATION",
+    "lastSyncTime": "2026-12-01T10:15:00Z",
+    "deviceId": "TEST-DEVICE-1"
+  },
+  {
+    "facilityId": "ED/2026/0027",
+    "alertType": "INVERTER",
+    "alertSubType": "SHUTDOWN",
+    "lastSyncTime": "2026-11-28T08:00:00Z",
+    "deviceId": "TEST-DEVICE-1"
+  },
+  {
+    "facilityId": "ED/2026/0027",
+    "alertType": "BATTERY",
+    "alertSubType": "BURNT_DISCONNECTED",
+    "lastSyncTime": "2026-12-01T10:15:00Z",
+    "deviceId": "TEST-DEVICE-1"
+  },
+  {
+    "facilityId": "ED/2026/0027",
+    "alertType": "BATTERY",
+    "alertSubType": "DEEP_DISCHARGING",
+    "lastSyncTime": "2026-12-01T10:15:00Z",
+    "deviceId": "TEST-DEVICE-1"
+  }
+]

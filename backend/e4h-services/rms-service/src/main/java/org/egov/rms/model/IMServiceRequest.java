@@ -1,5 +1,6 @@
 package org.egov.rms.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -75,6 +76,19 @@ public class IMServiceRequest {
         @JsonProperty("reporter")
         private User reporter;
 
+        // Livelihood: the ticket's facility (end user) and asset (a sub-asset for RMS), and its entry channel.
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @JsonProperty("facilityId")
+        private String facilityId;
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @JsonProperty("assetId")
+        private String assetId;
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @JsonProperty("entryChannel")
+        private String entryChannel;
+
     }
 
     @Data
@@ -102,6 +116,11 @@ public class IMServiceRequest {
 
         @JsonProperty("tenantId")
         private String tenantId;
+
+        /** Livelihood: the end user's mobile number, matched by im-services against the facility end user. */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @JsonProperty("mobileNumber")
+        private String mobileNumber;
     }
 }
 
