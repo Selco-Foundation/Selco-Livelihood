@@ -15,6 +15,7 @@ public class MappingSyncSummary {
     private int created;
     private int updated;
     private int matched;
+    private int matchedByPhone;
     private int noMatch;
     private int multipleMatch;
     private int noMisId;
@@ -26,6 +27,7 @@ public class MappingSyncSummary {
     public void count(CenterIdToHfrIdMapping.MatchStatus status) {
         switch (status) {
             case MATCHED -> matched++;
+            case MATCHED_BY_PHONE -> matchedByPhone++;
             case NO_MATCH -> noMatch++;
             case MULTIPLE_MATCH -> multipleMatch++;
             case NO_MIS_ID -> noMisId++;

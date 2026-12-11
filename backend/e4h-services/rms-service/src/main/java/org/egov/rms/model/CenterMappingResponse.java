@@ -37,6 +37,17 @@ public class CenterMappingResponse {
 
         @JsonProperty("health_center_name")
         private String healthCenterName;
+
+        /** Livelihood: the end user's MIS id; preferred over HFRID when sent. */
+        @JsonProperty("end_user_id")
+        private String endUserId;
+
+        @JsonProperty("end_user_name")
+        private String endUserName;
+
+        /** Livelihood: the end user's mobile, matched to the facility PoC phone when the MIS id matches nothing. */
+        @JsonProperty("end_user_phone")
+        private String endUserPhone;
     }
 }
 
