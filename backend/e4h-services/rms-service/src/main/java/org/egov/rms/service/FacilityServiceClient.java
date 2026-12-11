@@ -59,11 +59,20 @@ public class FacilityServiceClient {
     }
 
     /** Livelihood facilities (end user sites) whose additionalDetails.misId is the given MIS id. */
-    @SuppressWarnings("unchecked")
     public List<FacilityDetails> searchFacilitiesByMisId(String misId) {
+        return bulkSearch("misIds", misId);
+    }
+
+    /** Livelihood facilities whose PoC phone is the given mobile (facility-service encrypts it before comparing). */
+    public List<FacilityDetails> searchFacilitiesByPhone(String mobileNumber) {
+        return bulkSearch("facilityPocPhones", mobileNumber);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<FacilityDetails> bulkSearch(String criteriaField, String value) {
         Map<String, Object> criteria = new LinkedHashMap<>();
         criteria.put("tenantIds", List.of(config.getLivelihoodTenantId()));
-        criteria.put("misIds", List.of(misId));
+        criteria.put(criteriaField, List.of(value));
         criteria.put("limit", 10);
         criteria.put("offset", 0);
         Map<String, Object> body = new LinkedHashMap<>();
