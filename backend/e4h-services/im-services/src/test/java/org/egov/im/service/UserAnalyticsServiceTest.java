@@ -82,7 +82,7 @@ class UserAnalyticsServiceTest {
         service.publishIncidentCreate(request(actor("CITIZEN", "COMPLAINANT"), "PENDINGFORASSIGNMENT", null));
 
         UserAnalyticsEvent event = captureEvent();
-        assertEquals("INCIDENT_ACTION", event.getEventType());
+        assertEquals("TICKET_CREATED", event.getEventType());
         assertEquals("CREATE", event.getAction());
         assertEquals("END_USER", event.getPrimaryRole());
         assertEquals("COMPLAINANT", event.getSystemRole());
@@ -106,6 +106,7 @@ class UserAnalyticsServiceTest {
                 "PENDINGFORRESOLUTION");
 
         UserAnalyticsEvent event = captureEvent();
+        assertEquals("TICKET_UPDATED", event.getEventType());
         assertEquals("RESOLVE", event.getAction());
         assertEquals("VENDOR", event.getPrimaryRole());
         assertEquals("PENDINGFORRESOLUTION", event.getFromStatus());

@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Publishes an INCIDENT_ACTION user-analytics event for every incident create / workflow action taken by
+ * Publishes a TICKET_CREATED / TICKET_UPDATED user-analytics event for every incident create / workflow action taken by
  * a Livelihood END_USER, VENDOR or PROGRAM_POC. Other actors (SYSTEM, RMS, IVR, admins) are skipped.
  * Never throws: analytics must not affect incident processing.
  */
@@ -33,7 +33,8 @@ import java.util.stream.Collectors;
 @Service
 public class UserAnalyticsService {
 
-    public static final String EVENT_INCIDENT_ACTION = "INCIDENT_ACTION";
+    public static final String EVENT_TICKET_CREATED = "TICKET_CREATED";
+    public static final String EVENT_TICKET_UPDATED = "TICKET_UPDATED";
     public static final String ACTION_CREATE = "CREATE";
 
     private static final String MODULE_IM = "IM";
@@ -59,7 +60,7 @@ public class UserAnalyticsService {
     }
 
     public void publishIncidentCreate(IncidentRequest request) {
-        publish(request, ACTION_CREATE, null);
+        publish(request, EVENT_TICKET_CREATED, ACTION_CREATE, null);
     }
 
     /**
@@ -68,10 +69,10 @@ public class UserAnalyticsService {
      */
     public void publishIncidentUpdate(IncidentRequest request, String fromStatus) {
         String action = request.getWorkflow() != null ? request.getWorkflow().getAction() : null;
-        publish(request, action, fromStatus);
+        publish(request, EVENT_TICKET_UPDATED, action, fromStatus);
     }
 
-    private void publish(IncidentRequest request, String action, String fromStatus) {
+    private void publish(IncidentRequest request, String eventType, String action, String fromStatus) {
         if (!Boolean.TRUE.equals(config.getUserAnalyticsEnabled())) {
             return;
         }
@@ -90,7 +91,7 @@ public class UserAnalyticsService {
 
             UserAnalyticsEvent event = UserAnalyticsEvent.builder()
                     .eventId(UUID.randomUUID().toString())
-                    .eventType(EVENT_INCIDENT_ACTION)
+                    .eventType(eventType)
                     .eventTime(Instant.now().toString())
                     .application(config.getUserAnalyticsApplication())
                     .user(trimUser(actor))

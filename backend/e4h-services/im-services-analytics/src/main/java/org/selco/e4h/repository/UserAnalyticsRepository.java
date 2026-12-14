@@ -26,10 +26,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import static org.selco.e4h.util.UserAnalyticsConstants.ACTION_CREATE;
-import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_INCIDENT_ACTION;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_LOGIN_FAILED;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_LOGIN_SUCCESS;
+import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_TICKET_CREATED;
+import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_TICKET_UPDATED;
+import static org.selco.e4h.util.UserAnalyticsConstants.TICKET_EVENT_TYPES;
 import static org.selco.e4h.util.UserAnalyticsConstants.TRACKED_EVENT_TYPES;
 
 /**
@@ -45,7 +46,6 @@ public class UserAnalyticsRepository {
     static final String AGG_BY_TYPE = "by_type";
     static final String AGG_UNIQUE_LOGGED_IN = "unique_logged_in";
     static final String AGG_ACTIVE_USERS = "active_users";
-    static final String AGG_TICKETS = "tickets";
     static final String AGG_BY_ROLE = "by_role";
     static final String AGG_DEVICES = "devices";
     static final String AGG_FAILURES = "failures";
@@ -155,14 +155,13 @@ public class UserAnalyticsRepository {
         aggs.put(AGG_UNIQUE_LOGGED_IN, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_SUCCESS),
                 Map.of(AGG_UNIQUE, cardinality(uuid))));
         aggs.put(AGG_ACTIVE_USERS, cardinality(uuid));
-        aggs.put(AGG_TICKETS, Map.of("filter", term(properties.getActionField(), ACTION_CREATE)));
 
         Map<String, Object> deviceTerms = terms(properties.getDeviceTypeField(), 10);
         deviceTerms.put("aggs", Map.of(AGG_UNIQUE, cardinality(uuid)));
         aggs.put(AGG_DEVICES, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_SUCCESS), Map.of(AGG_BY_VALUE, deviceTerms)));
         aggs.put(AGG_FAILURES, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_FAILED),
                 Map.of(AGG_BY_VALUE, terms(properties.getFailureReasonField(), TERMS_SIZE))));
-        aggs.put(AGG_ACTIONS, filtered(term(properties.getEventTypeField(), EVENT_INCIDENT_ACTION),
+        aggs.put(AGG_ACTIONS, filtered(Map.of("terms", Map.of(properties.getEventTypeField(), TICKET_EVENT_TYPES)),
                 Map.of(AGG_BY_VALUE, terms(properties.getActionField(), TERMS_SIZE))));
 
         Map<String, Object> histogram = new LinkedHashMap<>();
@@ -173,7 +172,6 @@ public class UserAnalyticsRepository {
         Map<String, Object> dailyAggs = new LinkedHashMap<>();
         dailyAggs.put(AGG_ACTIVE_USERS, cardinality(uuid));
         dailyAggs.put(AGG_BY_TYPE, terms(properties.getEventTypeField(), 10));
-        dailyAggs.put(AGG_TICKETS, Map.of("filter", term(properties.getActionField(), ACTION_CREATE)));
         Map<String, Object> daily = new LinkedHashMap<>();
         daily.put("date_histogram", histogram);
         daily.put("aggs", dailyAggs);
@@ -186,10 +184,10 @@ public class UserAnalyticsRepository {
         Map<String, Long> byType = termCounts(aggs.get(AGG_BY_TYPE));
         activity.setLogins(byType.getOrDefault(EVENT_LOGIN_SUCCESS, 0L));
         activity.setFailedLogins(byType.getOrDefault(EVENT_LOGIN_FAILED, 0L));
-        activity.setIncidentActions(byType.getOrDefault(EVENT_INCIDENT_ACTION, 0L));
+        activity.setTicketsRaised(byType.getOrDefault(EVENT_TICKET_CREATED, 0L));
+        activity.setIncidentActions(activity.getTicketsRaised() + byType.getOrDefault(EVENT_TICKET_UPDATED, 0L));
         activity.setUniqueLoggedIn(value(map(aggs.get(AGG_UNIQUE_LOGGED_IN)).get(AGG_UNIQUE)));
         activity.setActiveUsers(value(aggs.get(AGG_ACTIVE_USERS)));
-        activity.setTicketsRaised(docCount(aggs.get(AGG_TICKETS)));
 
         for (Map<String, Object> bucket : buckets(map(aggs.get(AGG_DEVICES)).get(AGG_BY_VALUE))) {
             activity.getUsersByDevice().put(String.valueOf(bucket.get("key")), value(bucket.get(AGG_UNIQUE)));
@@ -210,9 +208,9 @@ public class UserAnalyticsRepository {
             day.setDate(day(bucket, zone));
             day.setLogins(byType.getOrDefault(EVENT_LOGIN_SUCCESS, 0L));
             day.setFailedLogins(byType.getOrDefault(EVENT_LOGIN_FAILED, 0L));
-            day.setIncidentActions(byType.getOrDefault(EVENT_INCIDENT_ACTION, 0L));
+            day.setTicketsRaised(byType.getOrDefault(EVENT_TICKET_CREATED, 0L));
+            day.setIncidentActions(day.getTicketsRaised() + byType.getOrDefault(EVENT_TICKET_UPDATED, 0L));
             day.setActiveUsers(value(bucket.get(AGG_ACTIVE_USERS)));
-            day.setTicketsRaised(docCount(bucket.get(AGG_TICKETS)));
             daily.put(day.getDate(), day);
         }
         return daily;

@@ -13,11 +13,11 @@ public final class UserAnalyticsConstants {
 
     public static final String EVENT_LOGIN_SUCCESS = "LOGIN_SUCCESS";
     public static final String EVENT_LOGIN_FAILED = "LOGIN_FAILED";
-    public static final String EVENT_INCIDENT_ACTION = "INCIDENT_ACTION";
+    public static final String EVENT_TICKET_CREATED = "TICKET_CREATED";
+    public static final String EVENT_TICKET_UPDATED = "TICKET_UPDATED";
+    public static final List<String> TICKET_EVENT_TYPES = List.of(EVENT_TICKET_CREATED, EVENT_TICKET_UPDATED);
     public static final List<String> TRACKED_EVENT_TYPES =
-            List.of(EVENT_LOGIN_SUCCESS, EVENT_LOGIN_FAILED, EVENT_INCIDENT_ACTION);
-
-    public static final String ACTION_CREATE = "CREATE";
+            List.of(EVENT_LOGIN_SUCCESS, EVENT_LOGIN_FAILED, EVENT_TICKET_CREATED, EVENT_TICKET_UPDATED);
 
     public static final String PERSONA_END_USER = "END_USER";
     public static final String PERSONA_VENDOR = "VENDOR";

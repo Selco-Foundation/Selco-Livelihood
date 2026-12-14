@@ -86,7 +86,7 @@ class UserAnalyticsRepositoryTest {
         Map<String, Object> body = captor.getValue().getBody();
         String json = body.toString();
         assertEquals(0, body.get("size"));
-        assertTrue(json.contains("Data.event_type=[LOGIN_SUCCESS, LOGIN_FAILED, INCIDENT_ACTION]"));
+        assertTrue(json.contains("Data.event_type=[LOGIN_SUCCESS, LOGIN_FAILED, TICKET_CREATED, TICKET_UPDATED]"));
         assertTrue(json.contains("Data.application=LIVELIHOOD"));
         assertTrue(json.contains("gte=2026-12-06T18:30:00Z"));
         assertTrue(json.contains("lt=2026-12-13T18:30:00Z"));
@@ -99,23 +99,20 @@ class UserAnalyticsRepositoryTest {
     void shouldParsePeriodActivity() {
         Map<String, Object> roleBucket = Map.of(
                 "key", "VENDOR",
-                "by_type", buckets(bucket("LOGIN_SUCCESS", 5), bucket("LOGIN_FAILED", 2), bucket("INCIDENT_ACTION", 7)),
+                "by_type", buckets(bucket("LOGIN_SUCCESS", 5), bucket("LOGIN_FAILED", 2), bucket("TICKET_UPDATED", 7)),
                 "unique_logged_in", Map.of("doc_count", 5, "unique", Map.of("value", 3)),
                 "active_users", Map.of("value", 4),
-                "tickets", Map.of("doc_count", 0),
                 "devices", Map.of("by_value", buckets(Map.of("key", "DESKTOP", "doc_count", 5, "unique", Map.of("value", 3)))),
                 "failures", Map.of("by_value", buckets(bucket("INVALID_CREDENTIALS", 2))),
                 "actions", Map.of("by_value", buckets(bucket("RESOLVE", 7))),
                 "daily", buckets(Map.of("key", DAY_MILLIS, "doc_count", 14, "active_users", Map.of("value", 4))));
         Map<String, Object> aggregations = Map.of(
-                "by_type", buckets(bucket("LOGIN_SUCCESS", 9), bucket("LOGIN_FAILED", 2), bucket("INCIDENT_ACTION", 10)),
+                "by_type", buckets(bucket("LOGIN_SUCCESS", 9), bucket("LOGIN_FAILED", 2), bucket("TICKET_CREATED", 3), bucket("TICKET_UPDATED", 7)),
                 "unique_logged_in", Map.of("doc_count", 9, "unique", Map.of("value", 6)),
                 "active_users", Map.of("value", 8),
-                "tickets", Map.of("doc_count", 3),
                 "by_role", buckets(roleBucket),
                 "daily", buckets(Map.of("key", DAY_MILLIS, "doc_count", 21, "active_users", Map.of("value", 8),
-                        "by_type", buckets(bucket("LOGIN_SUCCESS", 9), bucket("INCIDENT_ACTION", 12)),
-                        "tickets", Map.of("doc_count", 3))));
+                        "by_type", buckets(bucket("LOGIN_SUCCESS", 9), bucket("TICKET_CREATED", 3), bucket("TICKET_UPDATED", 9)))));
         when(restTemplate.postForObject(anyString(), any(), eq(Map.class))).thenReturn(Map.of("aggregations", aggregations));
 
         PeriodActivity period = repository.fetchPeriodActivity(FROM, TO, IST);
@@ -126,9 +123,12 @@ class UserAnalyticsRepositoryTest {
         assertEquals(6, platform.getUniqueLoggedIn());
         assertEquals(8, platform.getActiveUsers());
         assertEquals(3, platform.getTicketsRaised());
+        assertEquals(10, platform.getIncidentActions());
 
         RoleActivity vendor = period.role("VENDOR");
         assertEquals(3, vendor.getUniqueLoggedIn());
+        assertEquals(7, vendor.getIncidentActions());
+        assertEquals(0, vendor.getTicketsRaised());
         assertEquals(3L, vendor.getUsersByDevice().get("DESKTOP"));
         assertEquals(2L, vendor.getFailuresByReason().get("INVALID_CREDENTIALS"));
         assertEquals(7L, vendor.getActionsByAction().get("RESOLVE"));
