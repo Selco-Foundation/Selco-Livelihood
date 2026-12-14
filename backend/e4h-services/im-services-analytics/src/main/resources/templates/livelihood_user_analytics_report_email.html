@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"></head>
+<body style="font-family: Arial, Helvetica, sans-serif; color: #222; font-size: 14px; line-height: 1.5;">
+<p>Dear ${NAME},</p>
+<p>Please find attached the SETU4Livelihoods platform usage report for <strong>${WEEK_START_DATE} to ${WEEK_END_DATE}</strong>.</p>
+${PARTIAL_WEEK_NOTE}
+<table cellpadding="6" cellspacing="0" style="border-collapse: collapse; border: 1px solid #ddd;">
+    <tr><td style="border: 1px solid #ddd;">Successful logins</td><td style="border: 1px solid #ddd; text-align: right;">${LOGINS}</td></tr>
+    <tr><td style="border: 1px solid #ddd;">Failed logins</td><td style="border: 1px solid #ddd; text-align: right;">${FAILED_LOGINS}</td></tr>
+    <tr><td style="border: 1px solid #ddd;">Unique users logged in</td><td style="border: 1px solid #ddd; text-align: right;">${UNIQUE_LOGGED_IN}</td></tr>
+    <tr><td style="border: 1px solid #ddd;">Weekly active users</td><td style="border: 1px solid #ddd; text-align: right;">${ACTIVE_USERS}</td></tr>
+    <tr><td style="border: 1px solid #ddd;">Tickets raised</td><td style="border: 1px solid #ddd; text-align: right;">${TICKETS_RAISED}</td></tr>
+    <tr><td style="border: 1px solid #ddd;">Registered users who never logged in</td><td style="border: 1px solid #ddd; text-align: right;">${NEVER_LOGGED_IN}</td></tr>
+</table>
+<p>The attached workbook breaks these down by role (End user, Vendor, Program POC), by day, by login failure reason and by incident action.</p>
+<p>This is an automated report from SETU4Livelihoods.</p>
+</body>
+</html>

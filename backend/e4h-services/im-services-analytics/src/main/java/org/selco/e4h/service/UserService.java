@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
+import org.egov.tracer.model.CustomException;
 import org.selco.e4h.config.ConsumerConfiguration;
 import org.selco.e4h.config.LivelihoodSummaryProperties;
 import org.selco.e4h.repository.ServiceRequestRepository;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Service to interact with egov-user service for user queries
@@ -75,6 +77,37 @@ public class UserService {
             log.error("Error searching employees for boundary code: {} with roles: {}", boundaryCode, roleCodes, e);
             return new ArrayList<>();
         }
+    }
+
+    /**
+     * Every active HRMS employee on the Livelihood tenant holding any of {@code roleCodes}, paged until HRMS
+     * returns a short page. No boundary filter.
+     */
+    public List<User> searchActiveEmployeesByRoles(RequestInfo requestInfo, List<String> roleCodes, int pageSize) {
+        List<User> users = new ArrayList<>();
+        SLARequest request = SLARequest.builder().requestInfo(requestInfo).build();
+        String baseUrl = consumerConfiguration.getHrmsHost() + consumerConfiguration.getHrmsSearchUrl()
+                + "?tenantId=" + livelihoodProperties.getLivelihoodTenantId()
+                + "&isActive=true&roles=" + String.join(",", roleCodes)
+                + "&limit=" + pageSize;
+        int offset = 0;
+        while (true) {
+            Object response = serviceRequestRepository.fetchResult(new StringBuilder(baseUrl + "&offset=" + offset), request);
+            if (response == null) {
+                // fetchResult swallows non-4xx failures; a partial list would silently undercount registered users.
+                throw new CustomException("USER_ANALYTICS_HRMS_ERROR", "HRMS employee search failed for roles " + roleCodes);
+            }
+            EmployeeResponse employeeResponse = objectMapper.convertValue(response, EmployeeResponse.class);
+            List<Employee> page = employeeResponse == null || employeeResponse.getEmployees() == null
+                    ? List.of() : employeeResponse.getEmployees();
+            page.stream().map(Employee::getUser).filter(Objects::nonNull).forEach(users::add);
+            if (page.size() < pageSize) {
+                break;
+            }
+            offset += pageSize;
+        }
+        log.info("Found {} active employees with roles {}", users.size(), roleCodes);
+        return users;
     }
 
     private String resolveBoundaryForSearch(String boundaryCode, List<String> roleCodes) {
