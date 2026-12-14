@@ -65,6 +65,8 @@ public class IMService {
 
     private LivelihoodVendorScopeService livelihoodVendorScopeService;
 
+    private UserAnalyticsService userAnalyticsService;
+
     @Value("#{'${workflow.ticket.open.statuses}'.split(',')}")
     private Set<String> openTicketStatuses;
 
@@ -84,7 +86,8 @@ public class IMService {
             LivelihoodTenantUtil livelihoodTenantUtil, LivelihoodCreateService livelihoodCreateService,
             LivelihoodNotificationService livelihoodNotificationService,
             LivelihoodUpdateService livelihoodUpdateService,
-            LivelihoodVendorScopeService livelihoodVendorScopeService
+            LivelihoodVendorScopeService livelihoodVendorScopeService,
+            UserAnalyticsService userAnalyticsService
     ) {
         this.enrichmentService = enrichmentService;
         this.userService = userService;
@@ -105,6 +108,7 @@ public class IMService {
         this.livelihoodNotificationService = livelihoodNotificationService;
         this.livelihoodUpdateService = livelihoodUpdateService;
         this.livelihoodVendorScopeService = livelihoodVendorScopeService;
+        this.userAnalyticsService = userAnalyticsService;
     }
 
 
@@ -265,6 +269,7 @@ public class IMService {
         enrichmentService.enrichFieldsForAuditIndexing(wrapper, startingStatus);
         producer.push(tenantId, config.getAuditCreateTopicIndexer(), wrapper);
 
+        userAnalyticsService.publishIncidentCreate(request);
         livelihoodNotificationService.notifyOnCreate(request);
         log.info("Livelihood incident created successfully with incidentId={}", request.getIncident().getIncidentId());
         return request;
@@ -476,6 +481,7 @@ public class IMService {
         }
 
         if (livelihoodTenantUtil.isLivelihood(tenantId)) {
+            userAnalyticsService.publishIncidentUpdate(request, startingStatus);
             livelihoodNotificationService.notifyOnUpdate(request, startingStatus, existingIncident);
         }
 

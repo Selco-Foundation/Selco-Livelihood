@@ -23,6 +23,7 @@ import org.egov.user.domain.exception.UserNotFoundException;
 import org.egov.user.domain.model.SecureUser;
 import org.egov.user.domain.model.User;
 import org.egov.user.domain.model.enums.UserType;
+import org.egov.user.domain.service.LoginAnalyticsService;
 import org.egov.user.domain.service.UserService;
 import org.egov.user.domain.service.utils.EncryptionDecryptionUtil;
 import org.egov.user.web.contract.auth.Role;
@@ -72,6 +73,11 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
     @Autowired
     private HttpServletRequest request;
+
+    @Autowired
+    private LoginAnalyticsService loginAnalyticsService;
+
+    private enum MatchResult { MATCHED, BAD_PASSWORD, BAD_OTP, OTP_SERVICE_ERROR }
 
 
     public CustomAuthenticationProvider(UserService userService) {
@@ -127,6 +133,7 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
         }
 
         if (user.getActive() == null || !user.getActive()) {
+            loginAnalyticsService.publishLoginFailure(LoginAnalyticsService.REASON_ACCOUNT_INACTIVE, user, request);
             throw new OAuth2Exception("Please activate your account");
         }
 
@@ -136,8 +143,10 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
             if (userService.isAccountUnlockAble(user)) {
                 user = unlockAccount(user, requestInfo);
-            } else
+            } else {
+                loginAnalyticsService.publishLoginFailure(LoginAnalyticsService.REASON_ACCOUNT_LOCKED, user, request);
                 throw new OAuth2Exception("Account locked");
+            }
         }
 
 
@@ -145,19 +154,19 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
         if (user.getType() != null && user.getType().equals(UserType.CITIZEN))
             isCitizen = true;
 
-        boolean isPasswordMatched;
+        MatchResult matchResult;
         if (isCitizen) {
             if (fixedOTPEnabled && !fixedOTPPassword.equals("") && fixedOTPPassword.equals(password)) {
                 //for automation allow fixing otp validation to a fixed otp
-                isPasswordMatched = true;
+                matchResult = MatchResult.MATCHED;
             } else {
-                isPasswordMatched = isPasswordMatch(citizenLoginPasswordOtpEnabled, password, user, authentication);
+                matchResult = isPasswordMatch(citizenLoginPasswordOtpEnabled, password, user, authentication);
             }
         } else {
-            isPasswordMatched = isPasswordMatch(employeeLoginPasswordOtpEnabled, password, user, authentication);
+            matchResult = isPasswordMatch(employeeLoginPasswordOtpEnabled, password, user, authentication);
         }
 
-        if (isPasswordMatched) {
+        if (matchResult == MatchResult.MATCHED) {
 
 			/*
 			  We assume that there will be only one type. If it is multiple
@@ -168,9 +177,11 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
             grantedAuths.add(new SimpleGrantedAuthority("ROLE_" + user.getType()));
             final SecureUser secureUser = new SecureUser(getUser(user));
             userService.resetFailedLoginAttempts(user);
+            loginAnalyticsService.publishLoginSuccess(user, request);
             return new UsernamePasswordAuthenticationToken(secureUser,
                     password, grantedAuths);
         } else {
+            loginAnalyticsService.publishLoginFailure(failureReason(matchResult), user, request);
             // Handle failed login attempt
             // Fetch Real IP after being forwarded by reverse proxy
             userService.handleFailedLogin(user, request.getHeader(IP_HEADER_NAME), requestInfo);
@@ -180,28 +191,39 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
     }
 
-    private boolean isPasswordMatch(Boolean isOtpBased, String password, User user, Authentication authentication) {
+    private MatchResult isPasswordMatch(Boolean isOtpBased, String password, User user, Authentication authentication) {
         BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
         final LinkedHashMap<String, String> details = (LinkedHashMap<String, String>) authentication.getDetails();
         String isCallInternal = details.get("isInternal");
         if (isOtpBased) {
             if (null != isCallInternal && isCallInternal.equals("true")) {
                 log.debug("Skipping otp validation during login.........");
-                return true;
+                return MatchResult.MATCHED;
             }
             user.setOtpReference(password);
             try {
-                return userService.validateOtp(user);
+                return userService.validateOtp(user) ? MatchResult.MATCHED : MatchResult.BAD_OTP;
             } catch (ServiceCallException e) {
                 log.error("OTP validation failed ");
-                return false;
+                return MatchResult.OTP_SERVICE_ERROR;
             }
         } else {
             if (null != isCallInternal && isCallInternal.equals("true")) {
                 log.debug("Skipping password validation during login.........");
-                return true;
+                return MatchResult.MATCHED;
             }
-            return bcrypt.matches(password, user.getPassword());
+            return bcrypt.matches(password, user.getPassword()) ? MatchResult.MATCHED : MatchResult.BAD_PASSWORD;
+        }
+    }
+
+    private static String failureReason(MatchResult matchResult) {
+        switch (matchResult) {
+            case BAD_OTP:
+                return LoginAnalyticsService.REASON_OTP_FAILURE;
+            case OTP_SERVICE_ERROR:
+                return LoginAnalyticsService.REASON_TECHNICAL_ERROR;
+            default:
+                return LoginAnalyticsService.REASON_INVALID_CREDENTIALS;
         }
     }
 
