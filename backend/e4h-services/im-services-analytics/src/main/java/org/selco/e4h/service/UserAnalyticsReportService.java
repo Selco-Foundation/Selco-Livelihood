@@ -8,14 +8,13 @@ import org.selco.e4h.config.UserAnalyticsProperties;
 import org.selco.e4h.repository.UserAnalyticsRepository;
 import org.selco.e4h.web.models.Role;
 import org.selco.e4h.web.models.User;
-import org.selco.e4h.web.models.analytics.PeriodActivity;
 import org.selco.e4h.web.models.analytics.RegisteredUsers;
 import org.selco.e4h.web.models.analytics.UserAnalyticsReport;
+import org.selco.e4h.web.models.analytics.VendorActivity;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -23,22 +22,30 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.selco.e4h.repository.UserAnalyticsRepository.TOTAL_KEY;
+import static org.selco.e4h.util.UserAnalyticsConstants.PERSONA_VENDOR;
 
 /**
- * Builds the weekly Livelihood user-analytics report: event activity from Elasticsearch for the reported
- * and previous week, MAU over the trailing window, and registered users with last-login recency from HRMS.
+ * Builds the weekly Livelihood user-analytics report: event activity from Elasticsearch for the reported and
+ * previous week, tickets raised by entry channel from the incident index, registered users from HRMS and
+ * how many of them logged in, and the vendor activity list.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserAnalyticsReportService {
+
+    private static final Comparator<VendorActivity> MOST_ACTIVE_FIRST = Comparator
+            .comparingLong(VendorActivity::getActions).reversed()
+            .thenComparing(Comparator.comparingLong(VendorActivity::getTickets).reversed())
+            .thenComparing(v -> v.getName() != null ? v.getName() : v.getUuid(), String.CASE_INSENSITIVE_ORDER);
 
     private final UserAnalyticsRepository repository;
     private final UserService userService;
@@ -52,40 +59,37 @@ public class UserAnalyticsReportService {
      */
     public UserAnalyticsReport buildReport(String weekStartDate, RequestInfo requestInfo) {
         ZoneId zone = ZoneId.of(properties.getZone());
-        Instant now = clock.instant();
-        LocalDate currentWeekStart = LocalDate.ofInstant(now, zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate currentWeekStart = LocalDate.ofInstant(clock.instant(), zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate weekStart = resolveWeekStart(weekStartDate, currentWeekStart);
         boolean partialWeek = weekStart.equals(currentWeekStart);
 
         Instant from = weekStart.atStartOfDay(zone).toInstant();
         Instant to = weekStart.plusWeeks(1).atStartOfDay(zone).toInstant();
-        // A partial week is measured up to now, so recency and MAU are relative to the report time.
-        Instant asOf = partialWeek ? now : to;
-        int daysCovered = partialWeek
-                ? (int) ChronoUnit.DAYS.between(weekStart, LocalDate.ofInstant(now, zone)) + 1
-                : 7;
+        Instant previousFrom = from.minus(7, ChronoUnit.DAYS);
 
         log.info("User analytics: building report for week {} (partial={})", weekStart, partialWeek);
-        PeriodActivity current = repository.fetchPeriodActivity(from, to, zone);
-        PeriodActivity previous = repository.fetchPeriodActivity(from.minus(7, ChronoUnit.DAYS), from, zone);
-        Map<String, Long> monthlyActive = new HashMap<>(
-                repository.fetchActiveUsersByRole(asOf.minus(properties.getMauDays(), ChronoUnit.DAYS), asOf));
-        Long monthlyActiveTotal = monthlyActive.remove(TOTAL_KEY);
-        Map<String, Instant> lastLogins = repository.fetchLastLogins(asOf);
+        Map<String, Long> ticketsBySource = repository.fetchTicketsBySource(from, to);
+        long previousTicketsRaised = repository.fetchTicketsBySource(previousFrom, from).values().stream()
+                .mapToLong(Long::longValue).sum();
 
         List<User> employees = userService.searchActiveEmployeesByRoles(requestInfo,
                 new ArrayList<>(properties.getPersonaMapping().keySet()), properties.getHrmsPageSize());
+        Map<String, User> usersByUuid = new HashMap<>();
+        employees.stream().filter(user -> user.getUuid() != null).forEach(user -> usersByUuid.putIfAbsent(user.getUuid(), user));
+        Map<String, String> personaByUser = classifyRegistered(employees);
+        List<VendorActivity> vendorActivity = vendorActivity(repository.fetchVendorActivity(from, to), usersByUuid);
 
         return UserAnalyticsReport.builder()
                 .weekStartDate(weekStart)
                 .weekEndDate(weekStart.plusDays(6))
                 .partialWeek(partialWeek)
-                .daysCovered(daysCovered)
-                .current(current)
-                .previous(previous)
-                .monthlyActiveByRole(monthlyActive)
-                .monthlyActiveTotal(monthlyActiveTotal != null ? monthlyActiveTotal : 0L)
-                .registeredByRole(classifyRegistered(employees, lastLogins, asOf))
+                .current(repository.fetchPeriodActivity(from, to))
+                .previous(repository.fetchPeriodActivity(previousFrom, from))
+                .registeredByRole(countRegistered(personaByUser, repository.fetchLoggedInUsers(from, to)))
+                .ticketsBySource(ticketsBySource)
+                .previousTicketsRaised(previousTicketsRaised)
+                .vendorActivity(vendorActivity)
+                .inactiveVendors(countInactiveVendors(personaByUser, vendorActivity))
                 .build();
     }
 
@@ -109,38 +113,55 @@ public class UserAnalyticsReportService {
     }
 
     /**
-     * Counts each registered user once, under the first persona of the mapping their roles match, and
-     * buckets them by how long before {@code asOf} they last logged in.
+     * Maps each registered user, once, to the first persona of the mapping their roles match. Users with no
+     * tracked role are left out.
      */
-    Map<String, RegisteredUsers> classifyRegistered(List<User> employees, Map<String, Instant> lastLogins, Instant asOf) {
-        Map<String, RegisteredUsers> byPersona = new HashMap<>();
-        Set<String> seen = new HashSet<>();
+    Map<String, String> classifyRegistered(List<User> employees) {
+        Map<String, String> personaByUser = new LinkedHashMap<>();
         for (User user : employees) {
-            if (user.getUuid() == null || !seen.add(user.getUuid())) {
+            if (user.getUuid() == null || personaByUser.containsKey(user.getUuid())) {
                 continue;
             }
             String persona = resolvePersona(user.getRoles());
-            if (persona == null) {
-                continue;
-            }
-            RegisteredUsers counts = byPersona.computeIfAbsent(persona, p -> new RegisteredUsers());
-            counts.setRegistered(counts.getRegistered() + 1);
-
-            Instant lastLogin = lastLogins.get(user.getUuid());
-            if (lastLogin == null) {
-                counts.setNeverLoggedIn(counts.getNeverLoggedIn() + 1);
-                continue;
-            }
-            long days = Duration.between(lastLogin, asOf).toDays();
-            if (days < 7) {
-                counts.setLoggedInLast7Days(counts.getLoggedInLast7Days() + 1);
-            } else if (days < 30) {
-                counts.setLoggedIn8To30Days(counts.getLoggedIn8To30Days() + 1);
-            } else {
-                counts.setLoggedInOver30Days(counts.getLoggedInOver30Days() + 1);
+            if (persona != null) {
+                personaByUser.put(user.getUuid(), persona);
             }
         }
+        return personaByUser;
+    }
+
+    Map<String, RegisteredUsers> countRegistered(Map<String, String> personaByUser, Set<String> loggedIn) {
+        Map<String, RegisteredUsers> byPersona = new HashMap<>();
+        personaByUser.forEach((uuid, persona) -> {
+            RegisteredUsers counts = byPersona.computeIfAbsent(persona, p -> new RegisteredUsers());
+            counts.setRegistered(counts.getRegistered() + 1);
+            if (loggedIn.contains(uuid)) {
+                counts.setLoggedIn(counts.getLoggedIn() + 1);
+            }
+        });
         return byPersona;
+    }
+
+    /** Adds HRMS names and sorts most active first. */
+    List<VendorActivity> vendorActivity(List<VendorActivity> vendors, Map<String, User> usersByUuid) {
+        List<VendorActivity> named = new ArrayList<>(vendors);
+        for (VendorActivity vendor : named) {
+            User user = usersByUuid.get(vendor.getUuid());
+            if (user != null) {
+                vendor.setName(user.getName());
+                vendor.setUserName(user.getUserName());
+            }
+        }
+        named.sort(MOST_ACTIVE_FIRST);
+        return named;
+    }
+
+    long countInactiveVendors(Map<String, String> personaByUser, List<VendorActivity> vendorActivity) {
+        Set<String> active = new HashSet<>();
+        vendorActivity.forEach(vendor -> active.add(vendor.getUuid()));
+        return personaByUser.entrySet().stream()
+                .filter(entry -> PERSONA_VENDOR.equals(entry.getValue()) && !active.contains(entry.getKey()))
+                .count();
     }
 
     private String resolvePersona(List<Role> roles) {

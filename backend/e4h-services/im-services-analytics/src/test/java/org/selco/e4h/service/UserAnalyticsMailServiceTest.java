@@ -25,6 +25,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -100,6 +101,7 @@ class UserAnalyticsMailServiceTest {
         assertEquals(Map.of("fs-1", "report.xlsx"), email.get("fileStoreId"));
         assertTrue(((String) email.get("subject")).contains("07 Dec 2026 to 13 Dec 2026"));
         assertTrue(((String) email.get("body")).contains("Asha"));
+        assertTrue(((String) email.get("body")).contains("Total tickets raised</td><td style=\"border: 1px solid #ddd; text-align: right;\">7<"));
     }
 
     @Test
@@ -132,9 +134,9 @@ class UserAnalyticsMailServiceTest {
         return UserAnalyticsReport.builder()
                 .weekStartDate(monday)
                 .weekEndDate(monday.plusDays(6))
-                .daysCovered(7)
                 .current(new PeriodActivity())
                 .previous(new PeriodActivity())
+                .ticketsBySource(new LinkedHashMap<>(Map.of("DIRECT", 4L, "RMS", 3L)))
                 .build();
     }
 }

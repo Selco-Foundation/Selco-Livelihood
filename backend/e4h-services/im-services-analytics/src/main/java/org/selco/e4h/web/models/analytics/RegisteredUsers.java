@@ -3,26 +3,21 @@ package org.selco.e4h.web.models.analytics;
 import lombok.Data;
 
 /**
- * Registered (active HRMS) users of one persona and how recently they last logged in.
+ * Registered (active HRMS) users of one persona and how many of them logged in during the week.
  */
 @Data
 public class RegisteredUsers {
 
     private long registered;
 
-    private long loggedInLast7Days;
+    private long loggedIn;
 
-    private long loggedIn8To30Days;
-
-    private long loggedInOver30Days;
-
-    private long neverLoggedIn;
+    public long notLoggedIn() {
+        return registered - loggedIn;
+    }
 
     public void add(RegisteredUsers other) {
         registered += other.registered;
-        loggedInLast7Days += other.loggedInLast7Days;
-        loggedIn8To30Days += other.loggedIn8To30Days;
-        loggedInOver30Days += other.loggedInOver30Days;
-        neverLoggedIn += other.neverLoggedIn;
+        loggedIn += other.loggedIn;
     }
 }

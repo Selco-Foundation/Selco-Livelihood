@@ -5,9 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.egov.tracer.model.CustomException;
 import org.selco.e4h.config.UserAnalyticsProperties;
 import org.selco.e4h.util.UpdateUtils;
-import org.selco.e4h.web.models.analytics.DailyActivity;
 import org.selco.e4h.web.models.analytics.PeriodActivity;
 import org.selco.e4h.web.models.analytics.RoleActivity;
+import org.selco.e4h.web.models.analytics.VendorActivity;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -16,27 +16,28 @@ import org.springframework.stereotype.Repository;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
 
+import static org.selco.e4h.util.IMConstants.LIVELIHOOD_INCIDENT;
+import static org.selco.e4h.util.UserAnalyticsConstants.ENTRY_CHANNEL_MISSING;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_LOGIN_FAILED;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_LOGIN_SUCCESS;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_TICKET_CREATED;
 import static org.selco.e4h.util.UserAnalyticsConstants.EVENT_TICKET_UPDATED;
-import static org.selco.e4h.util.UserAnalyticsConstants.TICKET_EVENT_TYPES;
+import static org.selco.e4h.util.UserAnalyticsConstants.PERSONA_VENDOR;
 import static org.selco.e4h.util.UserAnalyticsConstants.TRACKED_EVENT_TYPES;
 
 /**
- * Aggregation searches over the {@code user-analytics-report} index. Every search is {@code size:0} and
- * restricted to the Livelihood application and the tracked event types, so other producers sharing the
- * index (e.g. AMC events) are left out.
+ * Aggregation searches over the {@code user-analytics-report} index, plus the ticket count by entry channel
+ * from the Livelihood incident index. Every search is {@code size:0}. User-analytics searches are restricted
+ * to the Livelihood application and the tracked event types, so other producers sharing the index (e.g. AMC
+ * events) are left out.
  */
 @Slf4j
 @Repository
@@ -45,19 +46,12 @@ public class UserAnalyticsRepository {
 
     static final String AGG_BY_TYPE = "by_type";
     static final String AGG_UNIQUE_LOGGED_IN = "unique_logged_in";
-    static final String AGG_ACTIVE_USERS = "active_users";
     static final String AGG_BY_ROLE = "by_role";
-    static final String AGG_DEVICES = "devices";
-    static final String AGG_FAILURES = "failures";
-    static final String AGG_ACTIONS = "actions";
-    static final String AGG_DAILY = "daily";
     static final String AGG_USERS = "users";
-    static final String AGG_LAST_LOGIN = "last_login";
+    static final String AGG_TICKETS = "tickets";
+    static final String AGG_LAST_ACTION = "last_action";
     static final String AGG_UNIQUE = "unique";
-    static final String AGG_BY_VALUE = "by_value";
-
-    /** Key of the platform-wide total in {@link #fetchActiveUsersByRole}. */
-    public static final String TOTAL_KEY = "_total";
+    static final String AGG_BY_CHANNEL = "by_channel";
 
     private static final int CARDINALITY_PRECISION = 40000;
     private static final int TERMS_SIZE = 100;
@@ -73,53 +67,85 @@ public class UserAnalyticsRepository {
     private int esPort;
 
     /**
-     * Activity over {@code [from, to)}: totals, per persona and per day (days in {@code zone}).
+     * Activity over {@code [from, to)}: platform totals and per persona.
      */
-    public PeriodActivity fetchPeriodActivity(Instant from, Instant to, ZoneId zone) {
-        Map<String, Object> aggs = new LinkedHashMap<>(activityAggs(zone));
+    public PeriodActivity fetchPeriodActivity(Instant from, Instant to) {
+        Map<String, Object> aggs = new LinkedHashMap<>(activityAggs());
 
         Map<String, Object> byRole = terms(properties.getPrimaryRoleField(), 10);
-        byRole.put("aggs", activityAggs(zone));
+        byRole.put("aggs", activityAggs());
         aggs.put(AGG_BY_ROLE, byRole);
 
-        Map<String, Object> response = search(query(from, to, TRACKED_EVENT_TYPES), aggs);
+        Map<String, Object> response = search(properties.getIndex(), query(from, to, TRACKED_EVENT_TYPES), aggs);
         Map<String, Object> aggregations = map(response.get("aggregations"));
 
         PeriodActivity period = new PeriodActivity();
-        period.setPlatform(parseActivity(aggregations, zone));
+        period.setPlatform(parseActivity(aggregations));
         for (Map<String, Object> bucket : buckets(aggregations.get(AGG_BY_ROLE))) {
-            period.getByRole().put(String.valueOf(bucket.get("key")), parseActivity(bucket, zone));
+            period.getByRole().put(String.valueOf(bucket.get("key")), parseActivity(bucket));
         }
-        period.setDaily(parseDaily(aggregations, zone));
         return period;
     }
 
     /**
-     * Distinct active users over {@code [from, to)}, per persona, plus the platform total under {@link #TOTAL_KEY}.
+     * Uuids of every user with a successful login in {@code [from, to)}.
      */
-    public Map<String, Long> fetchActiveUsersByRole(Instant from, Instant to) {
-        Map<String, Object> aggs = new LinkedHashMap<>();
-        aggs.put(AGG_ACTIVE_USERS, cardinality(properties.getUserUuidField()));
-        Map<String, Object> byRole = terms(properties.getPrimaryRoleField(), 10);
-        byRole.put("aggs", Map.of(AGG_ACTIVE_USERS, cardinality(properties.getUserUuidField())));
-        aggs.put(AGG_BY_ROLE, byRole);
-
-        Map<String, Object> aggregations = map(search(query(from, to, TRACKED_EVENT_TYPES), aggs).get("aggregations"));
-
-        Map<String, Long> result = new HashMap<>();
-        result.put(TOTAL_KEY, value(aggregations.get(AGG_ACTIVE_USERS)));
-        for (Map<String, Object> bucket : buckets(aggregations.get(AGG_BY_ROLE))) {
-            result.put(String.valueOf(bucket.get("key")), value(bucket.get(AGG_ACTIVE_USERS)));
+    public Set<String> fetchLoggedInUsers(Instant from, Instant to) {
+        Set<String> uuids = new HashSet<>();
+        for (Map<String, Object> bucket : compositeByUser(query(from, to, List.of(EVENT_LOGIN_SUCCESS)), null)) {
+            uuids.add(String.valueOf(map(bucket.get("key")).get(AGG_USERS)));
         }
-        return result;
+        return uuids;
     }
 
     /**
-     * Last successful login before {@code to} of every user that ever logged in, paged through a composite
-     * aggregation on the user uuid.
+     * Ticket update actions per vendor user over {@code [from, to)}. Names are left to the caller.
      */
-    public Map<String, Instant> fetchLastLogins(Instant to) {
-        Map<String, Instant> lastLogins = new HashMap<>();
+    public List<VendorActivity> fetchVendorActivity(Instant from, Instant to) {
+        Map<String, Object> query = query(from, to, List.of(EVENT_TICKET_UPDATED),
+                term(properties.getPrimaryRoleField(), PERSONA_VENDOR));
+        Map<String, Object> subAggs = new LinkedHashMap<>();
+        subAggs.put(AGG_TICKETS, cardinality(properties.getEntityIdField()));
+        subAggs.put(AGG_LAST_ACTION, Map.of("max", Map.of("field", properties.getEventTimeField())));
+
+        List<VendorActivity> vendors = new ArrayList<>();
+        for (Map<String, Object> bucket : compositeByUser(query, subAggs)) {
+            Object lastAction = map(bucket.get(AGG_LAST_ACTION)).get("value");
+            vendors.add(VendorActivity.builder()
+                    .uuid(String.valueOf(map(bucket.get("key")).get(AGG_USERS)))
+                    .actions(docCount(bucket))
+                    .tickets(value(bucket.get(AGG_TICKETS)))
+                    .lastAction(lastAction instanceof Number epochMillis ? Instant.ofEpochMilli(epochMillis.longValue()) : null)
+                    .build());
+        }
+        return vendors;
+    }
+
+    /**
+     * Livelihood tickets created in {@code [from, to)} per incident entry channel, whoever raised them.
+     * Tickets without an entry channel are counted under {@code NOT_RECORDED}.
+     */
+    public Map<String, Long> fetchTicketsBySource(Instant from, Instant to) {
+        Map<String, Object> range = new LinkedHashMap<>();
+        range.put("gte", from.toEpochMilli());
+        range.put("lt", to.toEpochMilli());
+        List<Object> filters = List.of(
+                term(properties.getIncidentBusinessServiceField(), LIVELIHOOD_INCIDENT),
+                Map.of("range", Map.of(properties.getIncidentCreatedTimeField(), range)));
+
+        Map<String, Object> channelTerms = new LinkedHashMap<>();
+        channelTerms.put("field", properties.getIncidentEntryChannelField());
+        channelTerms.put("size", TERMS_SIZE);
+        channelTerms.put("missing", ENTRY_CHANNEL_MISSING);
+
+        Map<String, Object> response = search(properties.getIncidentIndex(), Map.of("bool", Map.of("filter", filters)),
+                Map.of(AGG_BY_CHANNEL, Map.of("terms", channelTerms)));
+        return termCounts(map(response.get("aggregations")).get(AGG_BY_CHANNEL));
+    }
+
+    /** Every per-user bucket of the query, paged through a composite aggregation on the user uuid. */
+    private List<Map<String, Object>> compositeByUser(Map<String, Object> query, Map<String, Object> subAggs) {
+        List<Map<String, Object>> all = new ArrayList<>();
         Map<String, Object> afterKey = null;
         do {
             Map<String, Object> composite = new LinkedHashMap<>();
@@ -130,114 +156,60 @@ public class UserAnalyticsRepository {
             }
             Map<String, Object> users = new LinkedHashMap<>();
             users.put("composite", composite);
-            users.put("aggs", Map.of(AGG_LAST_LOGIN, Map.of("max", Map.of("field", properties.getEventTimeField()))));
-
-            Map<String, Object> response = search(query(null, to, List.of(EVENT_LOGIN_SUCCESS)), Map.of(AGG_USERS, users));
-            Map<String, Object> usersAgg = map(map(response.get("aggregations")).get(AGG_USERS));
-            List<Map<String, Object>> buckets = buckets(usersAgg);
-            for (Map<String, Object> bucket : buckets) {
-                Object uuid = map(bucket.get("key")).get(AGG_USERS);
-                Object max = map(bucket.get(AGG_LAST_LOGIN)).get("value");
-                if (uuid != null && max instanceof Number epochMillis) {
-                    lastLogins.put(String.valueOf(uuid), Instant.ofEpochMilli(epochMillis.longValue()));
-                }
+            if (subAggs != null) {
+                users.put("aggs", subAggs);
             }
-            afterKey = buckets.isEmpty() ? null : nullableMap(usersAgg.get("after_key"));
+
+            Map<String, Object> response = search(properties.getIndex(), query, Map.of(AGG_USERS, users));
+            Map<String, Object> usersAgg = map(map(response.get("aggregations")).get(AGG_USERS));
+            List<Map<String, Object>> page = buckets(usersAgg);
+            page.stream().filter(bucket -> map(bucket.get("key")).get(AGG_USERS) != null).forEach(all::add);
+            afterKey = page.isEmpty() ? null : nullableMap(usersAgg.get("after_key"));
         } while (afterKey != null);
-        return lastLogins;
+        return all;
     }
 
     /** Sub-aggregations shared by the platform level and each persona bucket. */
-    private Map<String, Object> activityAggs(ZoneId zone) {
-        String uuid = properties.getUserUuidField();
+    private Map<String, Object> activityAggs() {
         Map<String, Object> aggs = new LinkedHashMap<>();
         aggs.put(AGG_BY_TYPE, terms(properties.getEventTypeField(), 10));
         aggs.put(AGG_UNIQUE_LOGGED_IN, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_SUCCESS),
-                Map.of(AGG_UNIQUE, cardinality(uuid))));
-        aggs.put(AGG_ACTIVE_USERS, cardinality(uuid));
-
-        Map<String, Object> deviceTerms = terms(properties.getDeviceTypeField(), 10);
-        deviceTerms.put("aggs", Map.of(AGG_UNIQUE, cardinality(uuid)));
-        aggs.put(AGG_DEVICES, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_SUCCESS), Map.of(AGG_BY_VALUE, deviceTerms)));
-        aggs.put(AGG_FAILURES, filtered(term(properties.getEventTypeField(), EVENT_LOGIN_FAILED),
-                Map.of(AGG_BY_VALUE, terms(properties.getFailureReasonField(), TERMS_SIZE))));
-        aggs.put(AGG_ACTIONS, filtered(Map.of("terms", Map.of(properties.getEventTypeField(), TICKET_EVENT_TYPES)),
-                Map.of(AGG_BY_VALUE, terms(properties.getActionField(), TERMS_SIZE))));
-
-        Map<String, Object> histogram = new LinkedHashMap<>();
-        histogram.put("field", properties.getEventTimeField());
-        histogram.put("calendar_interval", "day");
-        histogram.put("time_zone", zone.getId());
-        histogram.put("min_doc_count", 1);
-        Map<String, Object> dailyAggs = new LinkedHashMap<>();
-        dailyAggs.put(AGG_ACTIVE_USERS, cardinality(uuid));
-        dailyAggs.put(AGG_BY_TYPE, terms(properties.getEventTypeField(), 10));
-        Map<String, Object> daily = new LinkedHashMap<>();
-        daily.put("date_histogram", histogram);
-        daily.put("aggs", dailyAggs);
-        aggs.put(AGG_DAILY, daily);
+                Map.of(AGG_UNIQUE, cardinality(properties.getUserUuidField()))));
         return aggs;
     }
 
-    private RoleActivity parseActivity(Map<String, Object> aggs, ZoneId zone) {
+    private RoleActivity parseActivity(Map<String, Object> aggs) {
         RoleActivity activity = new RoleActivity();
         Map<String, Long> byType = termCounts(aggs.get(AGG_BY_TYPE));
         activity.setLogins(byType.getOrDefault(EVENT_LOGIN_SUCCESS, 0L));
         activity.setFailedLogins(byType.getOrDefault(EVENT_LOGIN_FAILED, 0L));
-        activity.setTicketsRaised(byType.getOrDefault(EVENT_TICKET_CREATED, 0L));
-        activity.setIncidentActions(activity.getTicketsRaised() + byType.getOrDefault(EVENT_TICKET_UPDATED, 0L));
+        activity.setTicketsCreated(byType.getOrDefault(EVENT_TICKET_CREATED, 0L));
+        activity.setTicketUpdates(byType.getOrDefault(EVENT_TICKET_UPDATED, 0L));
         activity.setUniqueLoggedIn(value(map(aggs.get(AGG_UNIQUE_LOGGED_IN)).get(AGG_UNIQUE)));
-        activity.setActiveUsers(value(aggs.get(AGG_ACTIVE_USERS)));
-
-        for (Map<String, Object> bucket : buckets(map(aggs.get(AGG_DEVICES)).get(AGG_BY_VALUE))) {
-            activity.getUsersByDevice().put(String.valueOf(bucket.get("key")), value(bucket.get(AGG_UNIQUE)));
-        }
-        activity.setFailuresByReason(termCounts(map(aggs.get(AGG_FAILURES)).get(AGG_BY_VALUE)));
-        activity.setActionsByAction(termCounts(map(aggs.get(AGG_ACTIONS)).get(AGG_BY_VALUE)));
-        for (Map<String, Object> bucket : buckets(aggs.get(AGG_DAILY))) {
-            activity.getDailyActiveUsers().put(day(bucket, zone), value(bucket.get(AGG_ACTIVE_USERS)));
-        }
         return activity;
     }
 
-    private Map<LocalDate, DailyActivity> parseDaily(Map<String, Object> aggs, ZoneId zone) {
-        Map<LocalDate, DailyActivity> daily = new TreeMap<>();
-        for (Map<String, Object> bucket : buckets(aggs.get(AGG_DAILY))) {
-            Map<String, Long> byType = termCounts(bucket.get(AGG_BY_TYPE));
-            DailyActivity day = new DailyActivity();
-            day.setDate(day(bucket, zone));
-            day.setLogins(byType.getOrDefault(EVENT_LOGIN_SUCCESS, 0L));
-            day.setFailedLogins(byType.getOrDefault(EVENT_LOGIN_FAILED, 0L));
-            day.setTicketsRaised(byType.getOrDefault(EVENT_TICKET_CREATED, 0L));
-            day.setIncidentActions(day.getTicketsRaised() + byType.getOrDefault(EVENT_TICKET_UPDATED, 0L));
-            day.setActiveUsers(value(bucket.get(AGG_ACTIVE_USERS)));
-            daily.put(day.getDate(), day);
-        }
-        return daily;
-    }
-
-    Map<String, Object> query(Instant from, Instant to, List<String> eventTypes) {
+    Map<String, Object> query(Instant from, Instant to, List<String> eventTypes, Object... extraFilters) {
         Map<String, Object> range = new LinkedHashMap<>();
-        if (from != null) {
-            range.put("gte", from.toString());
-        }
+        range.put("gte", from.toString());
         range.put("lt", to.toString());
 
         List<Object> filters = new ArrayList<>();
         filters.add(Map.of("terms", Map.of(properties.getEventTypeField(), eventTypes)));
         filters.add(term(properties.getApplicationField(), properties.getApplication()));
         filters.add(Map.of("range", Map.of(properties.getEventTimeField(), range)));
+        filters.addAll(List.of(extraFilters));
         return Map.of("bool", Map.of("filter", filters));
     }
 
     @SuppressWarnings("unchecked")
-    Map<String, Object> search(Map<String, Object> query, Map<String, Object> aggs) {
+    Map<String, Object> search(String index, Map<String, Object> query, Map<String, Object> aggs) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("size", 0);
         body.put("query", query);
         body.put("aggs", aggs);
 
-        String url = esHost + ":" + esPort + "/" + properties.getIndex() + "/_search";
+        String url = esHost + ":" + esPort + "/" + index + "/_search";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", updateUtils.getESEncodedCredentials());
@@ -250,7 +222,7 @@ public class UserAnalyticsRepository {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.error("User analytics: Elasticsearch search on {} failed", properties.getIndex(), e);
+            log.error("User analytics: Elasticsearch search on {} failed", index, e);
             throw new CustomException("USER_ANALYTICS_ES_ERROR", "Failed to query user analytics: " + e.getMessage());
         }
     }
@@ -274,10 +246,6 @@ public class UserAnalyticsRepository {
         agg.put("filter", filter);
         agg.put("aggs", aggs);
         return agg;
-    }
-
-    private static LocalDate day(Map<String, Object> bucket, ZoneId zone) {
-        return Instant.ofEpochMilli(((Number) bucket.get("key")).longValue()).atZone(zone).toLocalDate();
     }
 
     private static Map<String, Long> termCounts(Object agg) {

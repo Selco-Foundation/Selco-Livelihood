@@ -137,11 +137,11 @@ public class UserAnalyticsMailService {
         variables.put("WEEK_START_DATE", format(report.getWeekStartDate()));
         variables.put("WEEK_END_DATE", format(report.getWeekEndDate()));
         variables.put("LOGINS", String.valueOf(current.getLogins()));
-        variables.put("FAILED_LOGINS", String.valueOf(current.getFailedLogins()));
         variables.put("UNIQUE_LOGGED_IN", String.valueOf(current.getUniqueLoggedIn()));
-        variables.put("ACTIVE_USERS", String.valueOf(current.getActiveUsers()));
-        variables.put("TICKETS_RAISED", String.valueOf(current.getTicketsRaised()));
-        variables.put("NEVER_LOGGED_IN", String.valueOf(report.registeredTotal().getNeverLoggedIn()));
+        variables.put("FAILED_LOGINS", String.valueOf(current.getFailedLogins()));
+        variables.put("TICKETS_RAISED", String.valueOf(report.ticketsRaised()));
+        variables.put("TICKET_UPDATES", String.valueOf(current.getTicketUpdates()));
+        variables.put("NOT_LOGGED_IN", String.valueOf(report.registeredTotal().notLoggedIn()));
         variables.put("PARTIAL_WEEK_NOTE", report.isPartialWeek()
                 ? "<p>This week is still in progress, so the figures cover it only up to the time the report was generated.</p>" : "");
 

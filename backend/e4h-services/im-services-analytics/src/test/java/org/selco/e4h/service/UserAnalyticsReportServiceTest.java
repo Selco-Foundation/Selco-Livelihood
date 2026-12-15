@@ -17,16 +17,16 @@ import org.selco.e4h.web.models.User;
 import org.selco.e4h.web.models.analytics.PeriodActivity;
 import org.selco.e4h.web.models.analytics.RegisteredUsers;
 import org.selco.e4h.web.models.analytics.UserAnalyticsReport;
+import org.selco.e4h.web.models.analytics.VendorActivity;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,7 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,41 +64,44 @@ class UserAnalyticsReportServiceTest {
     void setUp() {
         service.clock = Clock.fixed(NOW, ZoneOffset.UTC);
         when(properties.getZone()).thenReturn("Asia/Kolkata");
-        when(properties.getMauDays()).thenReturn(30);
         when(properties.getHrmsPageSize()).thenReturn(500);
         when(properties.getPersonaMapping()).thenReturn(UserAnalyticsProperties.parsePersonaMapping(MAPPING));
-        when(repository.fetchPeriodActivity(any(), any(), any())).thenReturn(new PeriodActivity());
-        Map<String, Long> mau = new HashMap<>(Map.of(UserAnalyticsRepository.TOTAL_KEY, 20L, "VENDOR", 7L));
-        when(repository.fetchActiveUsersByRole(any(), any())).thenReturn(mau);
-        when(repository.fetchLastLogins(any())).thenReturn(Map.of());
+        when(repository.fetchPeriodActivity(any(), any())).thenReturn(new PeriodActivity());
+        when(repository.fetchLoggedInUsers(any(), any())).thenReturn(Set.of());
+        when(repository.fetchVendorActivity(any(), any())).thenReturn(List.of());
+        when(repository.fetchTicketsBySource(any(), any())).thenReturn(Map.of());
         when(userService.searchActiveEmployeesByRoles(any(), any(), anyInt())).thenReturn(List.of());
     }
 
     @Test
-    @DisplayName("should default to the last completed week")
+    @DisplayName("should default to the last completed week and query it and the week before")
     void shouldDefaultToLastCompletedWeek() {
+        Instant from = Instant.parse("2026-12-06T18:30:00Z");
+        Instant to = Instant.parse("2026-12-13T18:30:00Z");
+        Instant previousFrom = Instant.parse("2026-11-29T18:30:00Z");
+        when(repository.fetchTicketsBySource(from, to)).thenReturn(Map.of("DIRECT", 4L, "RMS", 3L));
+        when(repository.fetchTicketsBySource(previousFrom, from)).thenReturn(Map.of("DIRECT", 2L, "IVR_WHATSAPP", 3L));
+
         UserAnalyticsReport report = service.buildReport(null, null);
 
         assertEquals(LocalDate.of(2026, 12, 7), report.getWeekStartDate());
         assertEquals(LocalDate.of(2026, 12, 13), report.getWeekEndDate());
         assertFalse(report.isPartialWeek());
-        assertEquals(7, report.getDaysCovered());
-        verify(repository).fetchPeriodActivity(eq(Instant.parse("2026-12-06T18:30:00Z")), eq(Instant.parse("2026-12-13T18:30:00Z")), any());
-        verify(repository).fetchPeriodActivity(eq(Instant.parse("2026-11-29T18:30:00Z")), eq(Instant.parse("2026-12-06T18:30:00Z")), any());
-        assertEquals(20L, report.getMonthlyActiveTotal());
-        assertEquals(7L, report.getMonthlyActiveByRole().get("VENDOR"));
-        assertFalse(report.getMonthlyActiveByRole().containsKey(UserAnalyticsRepository.TOTAL_KEY));
+        verify(repository).fetchPeriodActivity(from, to);
+        verify(repository).fetchPeriodActivity(previousFrom, from);
+        verify(repository).fetchLoggedInUsers(from, to);
+        verify(repository).fetchVendorActivity(from, to);
+        assertEquals(7, report.ticketsRaised());
+        assertEquals(5, report.getPreviousTicketsRaised());
     }
 
     @Test
-    @DisplayName("should flag the current week as partial and measure up to now")
+    @DisplayName("should flag the current week as partial")
     void shouldFlagPartialWeek() {
         UserAnalyticsReport report = service.buildReport("2026-12-14", null);
 
         assertTrue(report.isPartialWeek());
-        assertEquals(3, report.getDaysCovered());
-        verify(repository).fetchLastLogins(NOW);
-        verify(repository).fetchActiveUsersByRole(NOW.minus(30, ChronoUnit.DAYS), NOW);
+        verify(repository).fetchLoggedInUsers(Instant.parse("2026-12-13T18:30:00Z"), Instant.parse("2026-12-20T18:30:00Z"));
     }
 
     @Test
@@ -111,9 +113,8 @@ class UserAnalyticsReportServiceTest {
     }
 
     @Test
-    @DisplayName("should classify registered users once by persona order and bucket last logins")
-    void shouldClassifyRegisteredUsers() {
-        Instant asOf = Instant.parse("2026-12-13T18:30:00Z");
+    @DisplayName("should count registered users once by persona order and how many logged in")
+    void shouldCountRegisteredUsers() {
         List<User> employees = List.of(
                 user("poc", "LIVELIHOOD_POC", "LIVELIHOOD_VENDOR"),
                 user("v1", "LIVELIHOOD_VENDOR"),
@@ -122,22 +123,44 @@ class UserAnalyticsReportServiceTest {
                 user("e1", "COMPLAINANT"),
                 user("e2", "COMPLAINANT"),
                 user("admin", "SUPERUSER"));
-        Map<String, Instant> lastLogins = Map.of(
-                "poc", asOf.minus(2, ChronoUnit.DAYS),
-                "v1", asOf.minus(10, ChronoUnit.DAYS),
-                "e1", asOf.minus(45, ChronoUnit.DAYS));
 
-        Map<String, RegisteredUsers> result = service.classifyRegistered(employees, lastLogins, asOf);
+        Map<String, String> personaByUser = service.classifyRegistered(employees);
+        Map<String, RegisteredUsers> result = service.countRegistered(personaByUser, Set.of("poc", "v1", "e1", "admin"));
 
+        assertEquals(5, personaByUser.size());
         assertEquals(1, result.get("PROGRAM_POC").getRegistered());
-        assertEquals(1, result.get("PROGRAM_POC").getLoggedInLast7Days());
+        assertEquals(1, result.get("PROGRAM_POC").getLoggedIn());
         assertEquals(2, result.get("VENDOR").getRegistered());
-        assertEquals(1, result.get("VENDOR").getLoggedIn8To30Days());
-        assertEquals(1, result.get("VENDOR").getNeverLoggedIn());
+        assertEquals(1, result.get("VENDOR").getLoggedIn());
+        assertEquals(1, result.get("VENDOR").notLoggedIn());
         assertEquals(2, result.get("END_USER").getRegistered());
-        assertEquals(1, result.get("END_USER").getLoggedInOver30Days());
-        assertEquals(1, result.get("END_USER").getNeverLoggedIn());
+        assertEquals(1, result.get("END_USER").notLoggedIn());
         assertEquals(3, result.size());
+    }
+
+    @Test
+    @DisplayName("should name vendors from HRMS, rank the most active first and count inactive vendors")
+    void shouldBuildVendorActivity() {
+        User ravi = user("v1", "LIVELIHOOD_VENDOR");
+        ravi.setName("Ravi");
+        ravi.setUserName("VEN_RAVI");
+        User anil = user("v2", "VENDOR_ADMIN");
+        anil.setName("Anil");
+        User idle = user("v3", "COMPLAINT_RESOLVER");
+        when(userService.searchActiveEmployeesByRoles(any(), any(), anyInt())).thenReturn(List.of(ravi, anil, idle, user("e1", "COMPLAINANT")));
+        when(repository.fetchVendorActivity(any(), any())).thenReturn(List.of(
+                VendorActivity.builder().uuid("gone").actions(9).tickets(2).build(),
+                VendorActivity.builder().uuid("v2").actions(4).tickets(4).build(),
+                VendorActivity.builder().uuid("v1").actions(4).tickets(2).build()));
+
+        UserAnalyticsReport report = service.buildReport(null, null);
+
+        List<VendorActivity> vendors = report.getVendorActivity();
+        assertEquals(List.of("gone", "v2", "v1"), vendors.stream().map(VendorActivity::getUuid).collect(Collectors.toList()));
+        assertNull(vendors.get(0).getName());
+        assertEquals("Anil", vendors.get(1).getName());
+        assertEquals("VEN_RAVI", vendors.get(2).getUserName());
+        assertEquals(1, report.getInactiveVendors());
     }
 
     @Test

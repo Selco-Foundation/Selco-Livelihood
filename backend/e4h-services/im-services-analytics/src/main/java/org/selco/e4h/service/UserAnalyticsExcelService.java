@@ -1,5 +1,6 @@
 package org.selco.e4h.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
@@ -13,19 +14,18 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.egov.tracer.model.CustomException;
-import org.selco.e4h.web.models.analytics.DailyActivity;
+import org.selco.e4h.config.UserAnalyticsProperties;
 import org.selco.e4h.web.models.analytics.PeriodActivity;
 import org.selco.e4h.web.models.analytics.RegisteredUsers;
 import org.selco.e4h.web.models.analytics.RoleActivity;
 import org.selco.e4h.web.models.analytics.UserAnalyticsReport;
+import org.selco.e4h.web.models.analytics.VendorActivity;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,42 +33,39 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import static org.selco.e4h.util.UserAnalyticsConstants.DEVICE_DESKTOP;
-import static org.selco.e4h.util.UserAnalyticsConstants.DEVICE_MOBILE;
-import static org.selco.e4h.util.UserAnalyticsConstants.DEVICE_TABLET;
-import static org.selco.e4h.util.UserAnalyticsConstants.FAILURE_REASONS;
-import static org.selco.e4h.util.UserAnalyticsConstants.FAILURE_REASON_LABELS;
+import static org.selco.e4h.util.UserAnalyticsConstants.ENTRY_CHANNELS;
+import static org.selco.e4h.util.UserAnalyticsConstants.ENTRY_CHANNEL_LABELS;
 import static org.selco.e4h.util.UserAnalyticsConstants.NOT_APPLICABLE;
-import static org.selco.e4h.util.UserAnalyticsConstants.NOT_CAPTURED;
 import static org.selco.e4h.util.UserAnalyticsConstants.PERSONAS;
 import static org.selco.e4h.util.UserAnalyticsConstants.PERSONA_LABELS;
 import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_BY_ROLE;
-import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_DAILY_ACTIVITY;
-import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_INCIDENT_ACTIONS;
-import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_LOGIN_FAILURES;
 import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_SUMMARY;
+import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_TICKETS;
+import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_VENDORS;
 
 /**
- * Renders a {@link UserAnalyticsReport} as an xlsx workbook: Summary, By role, Login failures, Daily activity
- * and Incident actions. Counts only, no per-user rows.
+ * Renders a {@link UserAnalyticsReport} as an xlsx workbook: Summary, By role, Tickets (raised by source) and
+ * Most active vendors.
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class UserAnalyticsExcelService {
 
     private static final String TOTAL = "Total";
     private static final String PERCENT_FORMAT = "0.0\"%\"";
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm", Locale.ENGLISH);
+
+    private final UserAnalyticsProperties properties;
 
     public byte[] generate(UserAnalyticsReport report) {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Styles styles = new Styles(workbook);
             writeSummary(new SheetWriter(workbook.createSheet(SHEET_SUMMARY), styles), report);
             writeByRole(new SheetWriter(workbook.createSheet(SHEET_BY_ROLE), styles), report);
-            writeLoginFailures(new SheetWriter(workbook.createSheet(SHEET_LOGIN_FAILURES), styles), report);
-            writeDailyActivity(new SheetWriter(workbook.createSheet(SHEET_DAILY_ACTIVITY), styles), report);
-            writeIncidentActions(new SheetWriter(workbook.createSheet(SHEET_INCIDENT_ACTIONS), styles), report);
+            writeTickets(new SheetWriter(workbook.createSheet(SHEET_TICKETS), styles), report);
+            writeVendors(new SheetWriter(workbook.createSheet(SHEET_VENDORS), styles), report);
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -83,171 +80,92 @@ public class UserAnalyticsExcelService {
 
         RoleActivity current = report.getCurrent().getPlatform();
         RoleActivity previous = report.getPrevious().getPlatform();
-        countRow(writer, "Login attempts", current.loginAttempts(), previous.loginAttempts());
-        countRow(writer, "Successful logins", current.getLogins(), previous.getLogins());
-        countRow(writer, "Failed logins", current.getFailedLogins(), previous.getFailedLogins());
-
-        Row rate = writer.row();
-        writer.label(rate, 0, "Login success rate");
-        Double currentRate = successRate(current);
-        Double previousRate = successRate(previous);
-        writer.percent(rate, 1, currentRate);
-        writer.percent(rate, 2, previousRate);
-        writer.text(rate, 3, currentRate == null || previousRate == null ? NOT_APPLICABLE
-                : String.format(Locale.ENGLISH, "%+.1f pp", currentRate - previousRate));
-
+        countRow(writer, "Total logins", current.getLogins(), previous.getLogins());
         countRow(writer, "Unique users logged in", current.getUniqueLoggedIn(), previous.getUniqueLoggedIn());
-        countRow(writer, "Weekly active users (login or ticket action)", current.getActiveUsers(), previous.getActiveUsers());
-        countRow(writer, "Incident actions", current.getIncidentActions(), previous.getIncidentActions());
-        countRow(writer, "Tickets raised", current.getTicketsRaised(), previous.getTicketsRaised());
-
-        RegisteredUsers registered = report.registeredTotal();
-        currentOnlyRow(writer, "Registered users", registered.getRegistered());
-        currentOnlyRow(writer, "Never logged in", registered.getNeverLoggedIn());
-
-        for (String metric : List.of("Total visits", "Unique visitors", "Login page views", "Mobile vs desktop visits")) {
-            Row row = writer.row();
-            writer.label(row, 0, metric);
-            writer.text(row, 1, NOT_CAPTURED);
-        }
+        countRow(writer, "Failed logins", current.getFailedLogins(), previous.getFailedLogins());
+        countRow(writer, "Total tickets raised", report.ticketsRaised(), report.getPreviousTicketsRaised());
+        countRow(writer, "Ticket update actions", current.getTicketUpdates(), previous.getTicketUpdates());
         writer.finish();
     }
 
     private void writeByRole(SheetWriter writer, UserAnalyticsReport report) {
         writeHeading(writer, report, "Usage by role");
-        writer.headerRow(List.of("Role", "Registered", "Unique logged in", "Never logged in", "Logins", "Failed logins",
-                "DAU avg", "DAU peak", "WAU", "MAU", "Mobile users", "Tablet users", "Desktop users", "Incident actions",
-                "Last login ≤7 days", "Last login 8–30 days", "Last login >30 days"));
+        writer.headerRow(List.of("Role", "Registered", "Logged in", "Didn't log in", "Total logins", "Unique users",
+                "Failed logins", "Tickets created", "Update actions"));
 
         PeriodActivity current = report.getCurrent();
         for (String persona : PERSONAS) {
-            Map<LocalDate, Long> daily = current.role(persona).getDailyActiveUsers();
-            roleRow(writer, PERSONA_LABELS.get(persona), false, report.registered(persona), current.role(persona), daily,
-                    report.getMonthlyActiveByRole().getOrDefault(persona, 0L), report.getDaysCovered());
+            roleRow(writer, PERSONA_LABELS.get(persona), report.registered(persona), current.role(persona));
         }
-        Map<LocalDate, Long> totalDaily = new HashMap<>();
-        current.getDaily().forEach((date, day) -> totalDaily.put(date, day.getActiveUsers()));
-        RoleActivity platform = current.getPlatform();
-        roleRow(writer, TOTAL, true, report.registeredTotal(), platform, totalDaily, report.getMonthlyActiveTotal(),
-                report.getDaysCovered());
+        Row total = roleRow(writer, TOTAL, report.registeredTotal(), current.getPlatform());
+        writer.bold(total);
 
         writer.blankRow();
-        writer.note("Mobile / tablet / desktop users: distinct users by the device of their logins this week.");
-        writer.note("MAU: distinct users with a login or ticket action in the 30 days ending with the week.");
-        writer.note("Last login buckets cover registered users who logged in at least once.");
+        writer.note("Registered: active HRMS users with the role, each counted once under their highest role.");
+        writer.note("Logged in / didn't log in: registered users with / without a successful login this week.");
         writer.finish();
     }
 
-    private void roleRow(SheetWriter writer, String label, boolean total, RegisteredUsers registered, RoleActivity activity,
-                         Map<LocalDate, Long> dailyActive, long monthlyActive, int daysCovered) {
+    private Row roleRow(SheetWriter writer, String label, RegisteredUsers registered, RoleActivity activity) {
         Row row = writer.row();
         writer.label(row, 0, label);
         int column = 1;
         writer.number(row, column++, registered.getRegistered());
-        writer.number(row, column++, activity.getUniqueLoggedIn());
-        writer.number(row, column++, registered.getNeverLoggedIn());
+        writer.number(row, column++, registered.getLoggedIn());
+        writer.number(row, column++, registered.notLoggedIn());
         writer.number(row, column++, activity.getLogins());
+        writer.number(row, column++, activity.getUniqueLoggedIn());
         writer.number(row, column++, activity.getFailedLogins());
-        long dauSum = dailyActive.values().stream().mapToLong(Long::longValue).sum();
-        writer.decimal(row, column++, daysCovered == 0 ? 0 : (double) dauSum / daysCovered);
-        writer.number(row, column++, dailyActive.values().stream().mapToLong(Long::longValue).max().orElse(0));
-        writer.number(row, column++, activity.getActiveUsers());
-        writer.number(row, column++, monthlyActive);
-        writer.number(row, column++, activity.getUsersByDevice().getOrDefault(DEVICE_MOBILE, 0L));
-        writer.number(row, column++, activity.getUsersByDevice().getOrDefault(DEVICE_TABLET, 0L));
-        writer.number(row, column++, activity.getUsersByDevice().getOrDefault(DEVICE_DESKTOP, 0L));
-        writer.number(row, column++, activity.getIncidentActions());
-        writer.number(row, column++, registered.getLoggedInLast7Days());
-        writer.number(row, column++, registered.getLoggedIn8To30Days());
-        writer.number(row, column, registered.getLoggedInOver30Days());
-        if (total) {
-            writer.bold(row);
-        }
+        writer.number(row, column++, activity.getTicketsCreated());
+        writer.number(row, column, activity.getTicketUpdates());
+        return row;
     }
 
-    private void writeLoginFailures(SheetWriter writer, UserAnalyticsReport report) {
-        writeHeading(writer, report, "Login failures by reason");
-        writer.headerRow(headersWithRoles("Reason", "Total", "Share"));
+    private void writeTickets(SheetWriter writer, UserAnalyticsReport report) {
+        writeHeading(writer, report, "Tickets raised by source");
+        writer.headerRow(List.of("Source", "Tickets"));
 
-        PeriodActivity current = report.getCurrent();
-        Set<String> reasons = new LinkedHashSet<>(FAILURE_REASONS);
-        PERSONAS.forEach(p -> reasons.addAll(current.role(p).getFailuresByReason().keySet()));
-        long allFailures = current.getPlatform().getFailedLogins();
-
-        for (String reason : reasons) {
-            Row row = writer.row();
-            writer.label(row, 0, FAILURE_REASON_LABELS.getOrDefault(reason, reason));
-            long total = 0;
-            int column = 1;
-            for (String persona : PERSONAS) {
-                long count = current.role(persona).getFailuresByReason().getOrDefault(reason, 0L);
-                writer.number(row, column++, count);
-                total += count;
+        Map<String, Long> bySource = report.getTicketsBySource();
+        Set<String> sources = new LinkedHashSet<>(ENTRY_CHANNELS);
+        sources.addAll(bySource.keySet());
+        for (String source : sources) {
+            long count = bySource.getOrDefault(source, 0L);
+            if (count == 0 && !ENTRY_CHANNELS.contains(source)) {
+                continue;
             }
-            writer.number(row, column++, total);
-            writer.percent(row, column, allFailures == 0 ? null : total * 100.0 / allFailures);
-        }
-        writer.blankRow();
-        writer.note("Failed attempts with an unknown username are not recorded.");
-        writer.finish();
-    }
-
-    private void writeDailyActivity(SheetWriter writer, UserAnalyticsReport report) {
-        writeHeading(writer, report, "Daily activity");
-        List<String> headers = new ArrayList<>(List.of("Date", "Successful logins", "Failed logins", "DAU total"));
-        PERSONAS.forEach(p -> headers.add("DAU " + PERSONA_LABELS.get(p).toLowerCase(Locale.ENGLISH)));
-        headers.addAll(List.of("Tickets raised", "Other incident actions"));
-        writer.headerRow(headers);
-
-        PeriodActivity current = report.getCurrent();
-        for (int offset = 0; offset < report.getDaysCovered(); offset++) {
-            LocalDate date = report.getWeekStartDate().plusDays(offset);
-            DailyActivity day = current.getDaily().getOrDefault(date, new DailyActivity());
             Row row = writer.row();
-            writer.label(row, 0, date.format(DAY_FORMAT));
-            int column = 1;
-            writer.number(row, column++, day.getLogins());
-            writer.number(row, column++, day.getFailedLogins());
-            writer.number(row, column++, day.getActiveUsers());
-            for (String persona : PERSONAS) {
-                writer.number(row, column++, current.role(persona).getDailyActiveUsers().getOrDefault(date, 0L));
-            }
-            writer.number(row, column++, day.getTicketsRaised());
-            writer.number(row, column, day.getIncidentActions() - day.getTicketsRaised());
-        }
-        writer.finish();
-    }
-
-    private void writeIncidentActions(SheetWriter writer, UserAnalyticsReport report) {
-        writeHeading(writer, report, "Incident actions by role");
-        writer.headerRow(headersWithRoles("Action", "Total"));
-
-        PeriodActivity current = report.getCurrent();
-        Map<String, Long> totals = new HashMap<>();
-        PERSONAS.forEach(p -> current.role(p).getActionsByAction().forEach((action, count) -> totals.merge(action, count, Long::sum)));
-        List<String> actions = new ArrayList<>(totals.keySet());
-        actions.sort(Comparator.comparing((String a) -> totals.get(a)).reversed().thenComparing(Comparator.naturalOrder()));
-
-        long[] columnTotals = new long[PERSONAS.size() + 1];
-        for (String action : actions) {
-            Row row = writer.row();
-            writer.label(row, 0, action);
-            for (int i = 0; i < PERSONAS.size(); i++) {
-                long count = current.role(PERSONAS.get(i)).getActionsByAction().getOrDefault(action, 0L);
-                writer.number(row, i + 1, count);
-                columnTotals[i] += count;
-            }
-            writer.number(row, PERSONAS.size() + 1, totals.get(action));
-            columnTotals[PERSONAS.size()] += totals.get(action);
+            writer.label(row, 0, ENTRY_CHANNEL_LABELS.getOrDefault(source, source));
+            writer.number(row, 1, count);
         }
         Row total = writer.row();
-        writer.label(total, 0, TOTAL);
-        for (int i = 0; i < columnTotals.length; i++) {
-            writer.number(total, i + 1, columnTotals[i]);
-        }
+        writer.label(total, 0, "Total raised");
+        writer.number(total, 1, report.ticketsRaised());
         writer.bold(total);
+        writer.finish();
+    }
+
+    private void writeVendors(SheetWriter writer, UserAnalyticsReport report) {
+        writeHeading(writer, report, "Most active vendors");
+        writer.headerRow(List.of("Rank", "Vendor user", "Username", "Actions taken", "Tickets acted on", "Last action"));
+
+        ZoneId zone = ZoneId.of(properties.getZone());
+        int rank = 1;
+        for (VendorActivity vendor : report.getVendorActivity()) {
+            Row row = writer.row();
+            writer.number(row, 0, rank++);
+            writer.label(row, 1, vendor.getName() != null ? vendor.getName() : "Not a registered vendor");
+            writer.text(row, 2, vendor.getUserName() != null ? vendor.getUserName() : vendor.getUuid());
+            writer.number(row, 3, vendor.getActions());
+            writer.number(row, 4, vendor.getTickets());
+            writer.text(row, 5, vendor.getLastAction() != null
+                    ? vendor.getLastAction().atZone(zone).format(DATE_TIME_FORMAT) : NOT_APPLICABLE);
+        }
         writer.blankRow();
-        writer.note("CREATE is a ticket being raised. Tickets raised by the IVR or RMS system accounts are not included.");
+        Row inactive = writer.row();
+        writer.label(inactive, 1, "Registered vendors with no actions this week");
+        writer.number(inactive, 3, report.getInactiveVendors());
+        writer.blankRow();
+        writer.note("Actions: workflow actions on existing tickets. Last action time is in " + zone.getId() + ".");
         writer.finish();
     }
 
@@ -264,27 +182,6 @@ public class UserAnalyticsExcelService {
         writer.number(row, 1, current);
         writer.number(row, 2, previous);
         writer.percent(row, 3, UserAnalyticsReport.growthPercent(current, previous));
-    }
-
-    private void currentOnlyRow(SheetWriter writer, String label, long current) {
-        Row row = writer.row();
-        writer.label(row, 0, label);
-        writer.number(row, 1, current);
-        writer.text(row, 2, NOT_APPLICABLE);
-        writer.text(row, 3, NOT_APPLICABLE);
-    }
-
-    private static Double successRate(RoleActivity activity) {
-        long attempts = activity.loginAttempts();
-        return attempts == 0 ? null : activity.getLogins() * 100.0 / attempts;
-    }
-
-    private static List<String> headersWithRoles(String first, String... trailing) {
-        List<String> headers = new ArrayList<>();
-        headers.add(first);
-        PERSONAS.forEach(p -> headers.add(PERSONA_LABELS.get(p)));
-        headers.addAll(List.of(trailing));
-        return headers;
     }
 
     /**
@@ -366,13 +263,6 @@ public class UserAnalyticsExcelService {
             measure(column, Long.toString(value));
         }
 
-        void decimal(Row row, int column, double value) {
-            Cell cell = row.createCell(column);
-            cell.setCellValue(Math.round(value * 10) / 10.0);
-            cell.setCellStyle(styles.decimal);
-            measure(column, String.format(Locale.ENGLISH, "%.1f", value));
-        }
-
         /** Null (undefined) renders as N/A rather than zero. */
         void percent(Row row, int column, Double value) {
             if (value == null) {
@@ -388,8 +278,7 @@ public class UserAnalyticsExcelService {
         void bold(Row row) {
             row.forEach(cell -> {
                 CellStyle base = cell.getCellStyle();
-                cell.setCellStyle(base == styles.percent ? styles.boldPercent
-                        : base == styles.decimal ? styles.boldDecimal : styles.boldNumber);
+                cell.setCellStyle(base == styles.percent ? styles.boldPercent : styles.boldNumber);
             });
             row.getCell(0).setCellStyle(styles.label);
         }
@@ -414,10 +303,8 @@ public class UserAnalyticsExcelService {
         private final CellStyle header;
         private final CellStyle label;
         private final CellStyle number;
-        private final CellStyle decimal;
         private final CellStyle percent;
         private final CellStyle boldNumber;
-        private final CellStyle boldDecimal;
         private final CellStyle boldPercent;
 
         Styles(Workbook workbook) {
@@ -446,14 +333,11 @@ public class UserAnalyticsExcelService {
             label = workbook.createCellStyle();
             label.setFont(bold);
 
-            short decimalFormat = workbook.createDataFormat().getFormat("0.0");
             short percentFormat = workbook.createDataFormat().getFormat(PERCENT_FORMAT);
 
             number = rightAligned(workbook, null, null);
-            decimal = rightAligned(workbook, null, decimalFormat);
             percent = rightAligned(workbook, null, percentFormat);
             boldNumber = rightAligned(workbook, bold, null);
-            boldDecimal = rightAligned(workbook, bold, decimalFormat);
             boldPercent = rightAligned(workbook, bold, percentFormat);
         }
 

@@ -40,14 +40,21 @@ public class UserAnalyticsProperties {
     @Value("${user.analytics.field.user-uuid:Data.user.uuid}")
     private String userUuidField;
 
-    @Value("${user.analytics.field.device-type:Data.device_type}")
-    private String deviceTypeField;
+    @Value("${user.analytics.field.entity-id:Data.entity_id}")
+    private String entityIdField;
 
-    @Value("${user.analytics.field.failure-reason:Data.failure_reason}")
-    private String failureReasonField;
+    /** Livelihood incident index, the source of tickets raised by entry channel (incl. RMS and IVR). */
+    @Value("${user.analytics.incident.es.index:${es.index.computed.sla.im.services}}")
+    private String incidentIndex;
 
-    @Value("${user.analytics.field.action:Data.action}")
-    private String actionField;
+    @Value("${user.analytics.incident.field.business-service:Data.currentProcessInstance.businessService.keyword}")
+    private String incidentBusinessServiceField;
+
+    @Value("${user.analytics.incident.field.created-time:Data.incident.auditDetails.createdTime}")
+    private String incidentCreatedTimeField;
+
+    @Value("${user.analytics.incident.field.entry-channel:Data.incident.entryChannel.keyword}")
+    private String incidentEntryChannelField;
 
     /** Ordered {@code ROLE_CODE:PERSONA} pairs, first match wins. Must match egov-user and im-services. */
     @Value("${user.analytics.persona.mapping:LIVELIHOOD_POC:PROGRAM_POC,VENDOR_ADMIN:VENDOR,LIVELIHOOD_VENDOR:VENDOR,COMPLAINT_RESOLVER:VENDOR,COMPLAINANT:END_USER}")
@@ -55,9 +62,6 @@ public class UserAnalyticsProperties {
 
     @Value("${user.analytics.report.zone:Asia/Kolkata}")
     private String zone;
-
-    @Value("${user.analytics.mau.days:30}")
-    private int mauDays;
 
     @Value("${user.analytics.hrms.page.size:500}")
     private int hrmsPageSize;
