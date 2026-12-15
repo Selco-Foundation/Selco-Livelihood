@@ -5,6 +5,7 @@ import 'package:digit_ui_components/widgets/powered_by_digit.dart';
 import 'package:digit_ui_components/widgets/scrollable_content.dart';
 import 'package:flutter/material.dart';
 
+import '../../repositories/amc/amc_config_repo.dart';
 import '../../repositories/amc/amc_form_schema_repo.dart';
 import '../../router/app_router.dart';
 import '../../utils/amc/amc_system_status_sync.dart';
@@ -34,8 +35,12 @@ class _AmcHomePageState extends State<AmcHomePage> {
     AmcSystemStatusSync.instance.flush();
   }
 
-  Future<void> _prefetchAmcSchemas() =>
-      AmcFormSchemaRepository().prefetchAmcSchemas(isCancelled: () => !mounted);
+  // The form schema and AMC.Config (submission window) load together.
+  Future<void> _loadAmcMdms() => Future.wait([
+        AmcFormSchemaRepository()
+            .prefetchAmcSchemas(isCancelled: () => !mounted),
+        AmcConfigRepository().load(),
+      ]);
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +69,7 @@ class _AmcHomePageState extends State<AmcHomePage> {
     ];
 
     return AmcMdmsGate(
-      load: _prefetchAmcSchemas,
+      load: _loadAmcMdms,
       child: Scaffold(
         backgroundColor: DigitTheme.instance.colorScheme.surface,
         body: Padding(

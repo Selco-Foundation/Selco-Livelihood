@@ -1217,7 +1217,8 @@ mixin _$ScheduledVisit {
   /// Visits in the whole AMC ("Visit {visitNumber} of {totalVisits}").
   int? get totalVisits => throw _privateConstructorUsedError;
 
-  /// First day a report can be submitted (30 days before the due date).
+  /// First day a report can be submitted (`AMC.Config.submissionWindowDays`
+  /// days before the due date).
   @EpochDateTimeConverter()
   DateTime? get submissionWindowOpensAt => throw _privateConstructorUsedError;
 
@@ -1726,7 +1727,8 @@ class _$ScheduledVisitImpl implements _ScheduledVisit {
   @override
   final int? totalVisits;
 
-  /// First day a report can be submitted (30 days before the due date).
+  /// First day a report can be submitted (`AMC.Config.submissionWindowDays`
+  /// days before the due date).
   @override
   @EpochDateTimeConverter()
   final DateTime? submissionWindowOpensAt;
@@ -1982,7 +1984,8 @@ abstract class _ScheduledVisit implements ScheduledVisit {
   int? get totalVisits;
   @override
 
-  /// First day a report can be submitted (30 days before the due date).
+  /// First day a report can be submitted (`AMC.Config.submissionWindowDays`
+  /// days before the due date).
   @EpochDateTimeConverter()
   DateTime? get submissionWindowOpensAt;
   @override

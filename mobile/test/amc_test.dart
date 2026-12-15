@@ -31,6 +31,7 @@ import 'package:livelihood/pages/amc/amc_home.dart';
 import 'package:livelihood/pages/home_page.dart';
 import 'package:livelihood/pages/role_selection.dart';
 import 'fixtures/amc_report_form_schema.dart';
+import 'package:livelihood/repositories/amc/amc_config_repo.dart';
 import 'package:livelihood/repositories/amc/amc_remote_data_source.dart';
 import 'package:livelihood/repositories/amc/amc_system_status_repo.dart';
 import 'package:livelihood/repositories/amc/scheduled_visit_repo.dart';
@@ -665,6 +666,43 @@ void main() {
     final now = DateTime(2026, 11, 12, 10, 30);
     ScheduledVisit visitOn(DateTime? date, {String status = 'SCHEDULED'}) =>
         ScheduledVisit(id: 'v', status: status, scheduledDate: date);
+
+    // Other tests may load AMC.Config; start each from the default.
+    setUp(() => amcSubmissionWindowDays = amcDefaultSubmissionWindowDays);
+    tearDown(() => amcSubmissionWindowDays = amcDefaultSubmissionWindowDays);
+
+    test('the window follows MDMS AMC.Config submissionWindowDays', () {
+      amcSubmissionWindowDays = 10;
+      expect(
+          amcSubmissionWindowEnd(now), DateTime(2026, 11, 22, 23, 59, 59, 999));
+      expect(visitOn(DateTime(2026, 11, 22)).isWithinAmcSubmissionWindow(now),
+          isTrue);
+      expect(visitOn(DateTime(2026, 11, 23)).isWithinAmcSubmissionWindow(now),
+          isFalse);
+    });
+
+    test('AMC.Config parsing: DEFAULT record, fallback to 30', () {
+      Map<String, dynamic> doc(Object? days,
+              {String code = 'DEFAULT', bool isActive = true}) =>
+          {
+            'uniqueIdentifier': code,
+            'isActive': isActive,
+            'data': {'code': code, 'submissionWindowDays': days},
+          };
+      int parse(List<dynamic>? docs) =>
+          AmcConfigRepository.parseSubmissionWindowDays(docs);
+
+      expect(parse([doc(200)]), 200);
+      expect(parse([doc(15, code: 'OTHER'), doc(45)]), 45);
+      expect(parse([doc(15, code: 'OTHER')]), 15);
+      expect(parse([doc(0)]), 0);
+      expect(parse([doc(45, isActive: false)]), 30);
+      expect(parse([doc(-1)]), 30);
+      expect(parse([doc(null)]), 30);
+      expect(parse([doc('20')]), 20);
+      expect(parse(const []), 30);
+      expect(parse(null), 30);
+    });
 
     test('SCHEDULED visits are listed up to 30 days ahead, by date', () {
       expect(
@@ -1470,7 +1508,7 @@ void main() {
     test('offers only 10, 20 and 30 days, 30 selected first', () {
       expect(amcSchedulePeriods, [10, 20, 30]);
       expect(amcDefaultSchedulePeriod, 30);
-      expect(amcSchedulePeriods.last, amcSubmissionWindowDays);
+      expect(amcSchedulePeriods.last, amcDefaultSubmissionWindowDays);
     });
 
     test('a period runs from the start of today to the end of its last day',
@@ -1478,7 +1516,8 @@ void main() {
       expect(amcScheduleStart(now), DateTime(2026, 11, 17));
       expect(amcScheduleEnd(10, now),
           DateTime(2026, 11, 28).subtract(const Duration(milliseconds: 1)));
-      // Same last day as New Report's 30-day window.
+      // Same last day as New Report's default 30-day window.
+      expect(amcSubmissionWindowDays, amcDefaultSubmissionWindowDays);
       expect(amcScheduleEnd(30, now), amcSubmissionWindowEnd(now));
 
       bool inTen(DateTime? date, [String status = 'SCHEDULED']) =>

@@ -207,7 +207,8 @@ class ScheduledVisitRepository {
     int offset = 0,
   }) async {
     final now = DateTime.now();
-    // Not-started visits are only listed from 30 days before their
+    // Not-started visits are only listed from amcSubmissionWindowDays
+    // (MDMS AMC.Config) before their
     // Scheduled AMC Date, and "AMC delayed" lists those whose date has
     // passed. Both apply only when every requested status is SCHEDULED.
     final scheduledOnly = statuses.isNotEmpty &&
@@ -340,7 +341,7 @@ class ScheduledVisitRepository {
   /// `scheduledDateTo` (`ScheduledVisitValidator`: "Start date is required
   /// if end date is passed", and a `!= 0` typo that refuses both dates
   /// together). So all of the field staff's not-started visits are fetched
-  /// (about one per AMC) and the 30-day window or the delayed rule is
+  /// (about one per AMC) and the submission window or the delayed rule is
   /// applied here, with the same checks as the offline copy. Page 1 fetches
   /// afresh; later pages are cut from that list, so the count and "load
   /// more" match what is shown. Once the backend is fixed the date range
@@ -673,7 +674,7 @@ class PrefilledScheduledVisitRepository {
 }
 
 /// New Report's list rules, applied on the device: not-started visits due
-/// within the 30-day window, or only overdue ones for "AMC delayed",
+/// within the submission window, or only overdue ones for "AMC delayed",
 /// soonest first (`DESC`: latest first). Visits without a due date go last.
 List<ScheduledVisit> amcNewReportVisits(
   Iterable<ScheduledVisit> visits, {

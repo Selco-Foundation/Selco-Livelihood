@@ -15,6 +15,7 @@ class _SecureStorageKeys {
   static const String loginConsentAccepted = 'loginConsentAccepted';
   static const String assetRegistryConfig = 'assetRegistryConfig';
   static const String amcFormConfigsRaw = 'amcFormConfigsRaw';
+  static const String amcConfigRaw = 'amcConfigRaw';
   static const String formSchemas = 'forms_schemas';
   static const String individualId = 'individualId';
 }
@@ -135,6 +136,19 @@ class SecureStore {
 
   Future<String?> getAMCFormConfigsRaw() async {
     return await storage.read(key: _SecureStorageKeys.amcFormConfigsRaw);
+  }
+
+  /// Raw MDMS v2 `AMC.Config` documents (submission window and other AMC
+  /// settings), the offline fallback for `AmcConfigRepository`.
+  Future<void> setAMCConfigRaw(List<Map<String, dynamic>> list) async {
+    await storage.write(
+      key: _SecureStorageKeys.amcConfigRaw,
+      value: json.encode(list),
+    );
+  }
+
+  Future<String?> getAMCConfigRaw() async {
+    return await storage.read(key: _SecureStorageKeys.amcConfigRaw);
   }
 
   /// Transformed form schemas keyed by schema name.
