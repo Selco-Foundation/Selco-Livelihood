@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.Matchers.any;
@@ -140,6 +141,14 @@ public class LoginAnalyticsServiceTest {
         assertFalse(json.contains("9999999999"));
         assertFalse(json.contains("someone@example.com"));
         assertFalse(json.contains("secret"));
+    }
+
+    @Test
+    public void test_should_serialise_null_fields() throws Exception {
+        service.publishLoginSuccess(user(UserType.CITIZEN, "COMPLAINANT"), request);
+
+        String json = new ObjectMapper().writeValueAsString(captureEvent());
+        assertTrue(json.contains("\"failure_reason\":null"));
     }
 
     @Test

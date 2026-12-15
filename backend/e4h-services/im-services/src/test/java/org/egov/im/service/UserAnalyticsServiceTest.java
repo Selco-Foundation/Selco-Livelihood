@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -175,6 +176,15 @@ class UserAnalyticsServiceTest {
         String json = new ObjectMapper().writeValueAsString(captureEvent());
         assertFalse(json.contains("9999999999"));
         assertFalse(json.contains("someone@example.com"));
+    }
+
+    @Test
+    @DisplayName("should serialise null fields instead of dropping them")
+    void shouldSerialiseNullFields() throws Exception {
+        service.publishIncidentCreate(request(actor("CITIZEN", "COMPLAINANT"), "PENDINGFORASSIGNMENT", null));
+
+        String json = new ObjectMapper().writeValueAsString(captureEvent());
+        assertTrue(json.contains("\"state\":null"));
     }
 
     private UserAnalyticsEvent captureEvent() {

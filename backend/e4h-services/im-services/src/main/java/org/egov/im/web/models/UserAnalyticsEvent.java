@@ -19,7 +19,7 @@ import org.egov.common.contract.request.User;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonInclude(JsonInclude.Include.ALWAYS)
 public class UserAnalyticsEvent {
 
     @JsonProperty("event_id")
