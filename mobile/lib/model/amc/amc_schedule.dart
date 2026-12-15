@@ -3,9 +3,9 @@ import 'amc_site_details.dart';
 import 'scheduled_visit.dart';
 
 /// View Schedule: the periods the vendor can choose, in days from
-/// today. Only up to 30 days, the same limit as New Report
-/// ([amcSubmissionWindowDays]), so the schedule never lists a visit that
-/// cannot be reported on yet.
+/// today. Fixed in the app; the longest matches New Report's default window
+/// ([amcDefaultSubmissionWindowDays]). New Report itself follows MDMS
+/// `AMC.Config` ([amcSubmissionWindowDays]).
 const List<int> amcSchedulePeriods = [10, 20, 30];
 
 /// The period selected when the screen opens.
@@ -21,7 +21,7 @@ DateTime amcScheduleStart([DateTime? now]) {
 
 /// Last instant of a [days]-day schedule: the end of the day [days] days
 /// from today (so "next 10 days" on 17 Nov runs to the end of 27 Nov,
-/// matching New Report's 30-day window).
+/// matching New Report's window when it is 30 days).
 DateTime amcScheduleEnd(int days, [DateTime? now]) {
   final today = now ?? DateTime.now();
   return DateTime(today.year, today.month, today.day + days + 1)
