@@ -2,7 +2,8 @@ export const Config = {
   label: "WBH_LOCALISATION_SEARCH_HEADER",
   type: "search",
   actionLabel: "WBH_ADD_LOCALISATION",
-  actionRole: "LOC_ADMIN",
+  // Selco: MDMS_ADMIN (the workbench admin) also gets the Add Localisation button
+  actionRoles: ["LOC_ADMIN", "MDMS_ADMIN"],
   actionLink: "workbench/localisation-add",
   apiDetails: {
     serviceName: "/localization/messages/v1/_search",
@@ -32,30 +33,12 @@ export const Config = {
         primaryLabel: "ES_COMMON_SEARCH",
         secondaryLabel: "ES_COMMON_CLEAR_SEARCH",
         minReqFields: 1,
+        // Selco: no language filter; every language is shown as its own result column (see LocalisationSearch.js)
         defaultValues: {
-          locale: "",
           module: "",
           codes: ""
         },
         fields: [
-          {
-            label: "WBH_LOC_LANG",
-            type: "dropdown",
-            isMandatory: false,
-            disable: false,
-            populators: {
-              name: "locale",
-              optionsKey: "label",
-              optionsCustomStyle: { top: "2.3rem" },
-              mdmsConfig: {
-                masterName: "StateInfo",
-                moduleName: "common-masters",
-                // localePrefix: "WBH_LOCALE_",
-                select:
-                    "(data)=>{ return data['common-masters'].StateInfo?.[0]?.languages }"
-                } 
-            },
-          },
           {
             label: "WBH_LOC_MODULE",
             type: "dropdown",
@@ -66,11 +49,11 @@ export const Config = {
               optionsKey: "label",
               optionsCustomStyle: { top: "2.3rem" },
               mdmsConfig: {
-                masterName: "StateInfo",
+                masterName: "LocalizationModules",
                 moduleName: "common-masters",
-                // localePrefix: "WBH_LOCALE_",
+                // Selco: StateInfo in Livelihood has no localizationModules; use the LocalizationModules master
                 select:
-                    "(data)=>{ return data['common-masters'].StateInfo?.[0]?.localizationModules }"
+                    "(data)=>{ return data['common-masters'].LocalizationModules }"
                 } 
             },
           },
@@ -102,18 +85,12 @@ export const Config = {
       label: "",
       uiConfig: {
         tableClassName:"table-fixed-last-column table",
+        resultsWrapperClassName:"localization-search-table",
+        // Selco: LocalisationSearch.js inserts one column per language (common-masters.Languages) after the module name
         columns: [
           {
             label: "WBH_LOC_HEADER_CODE",
             jsonPath: "code",
-          },
-          {
-            label: "WBH_LOC_HEADER_DEFAULT",
-            jsonPath: "message",
-          },
-          {
-            label: "WBH_LOC_HEADER_MESSAGE",
-            jsonPath: "defaultMessage",
           },
           {
             label: "WBH_LOC_HEADER_MODULENAME",
@@ -126,7 +103,7 @@ export const Config = {
             svg:"EditIcon",
           },
         ],
-        enableGlobalSearch: false,
+        enableGlobalSearch: true,
         enableColumnSort: true,
         resultsJsonPath: "messages",
         manualPagination:false
