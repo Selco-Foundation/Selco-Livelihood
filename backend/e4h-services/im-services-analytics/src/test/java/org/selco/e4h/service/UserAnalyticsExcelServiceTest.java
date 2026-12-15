@@ -124,7 +124,30 @@ class UserAnalyticsExcelServiceTest {
             assertEquals(2, unknown.getCell(0).getNumericCellValue());
             assertEquals("uuid-gone", unknown.getCell(2).getStringCellValue());
 
-            assertEquals(2, findRow(sheet, 1, "Registered vendors with no actions this week").getCell(3).getNumericCellValue());
+            assertEquals(5, findRow(sheet, "Registered vendors").getCell(1).getNumericCellValue());
+            assertEquals(3, findRow(sheet, "Vendors with ticket actions").getCell(1).getNumericCellValue());
+            assertEquals(2, findRow(sheet, "Vendors with no ticket actions").getCell(1).getNumericCellValue());
+            assertEquals("Last action (Asia/Kolkata)", findRow(sheet, "Rank").getCell(5).getStringCellValue());
+        }
+    }
+
+    @Test
+    @DisplayName("should say so when there are no vendors")
+    void shouldWriteEmptyVendorList() throws Exception {
+        UserAnalyticsReport report = report();
+        report.setVendorActivity(List.of());
+        try (Workbook workbook = open(service.generate(report))) {
+            assertEquals("No registered vendors",
+                    findRow(workbook.getSheet("Most active vendors"), 1, "No registered vendors").getCell(1).getStringCellValue());
+        }
+    }
+
+    @Test
+    @DisplayName("should not write notes below the tables")
+    void shouldNotWriteNotes() throws Exception {
+        try (Workbook workbook = open(service.generate(report()))) {
+            Sheet byRole = workbook.getSheet("By role");
+            assertEquals(findRow(byRole, "Total").getRowNum(), byRole.getLastRowNum());
         }
     }
 

@@ -38,6 +38,7 @@ import static org.selco.e4h.util.UserAnalyticsConstants.ENTRY_CHANNEL_LABELS;
 import static org.selco.e4h.util.UserAnalyticsConstants.NOT_APPLICABLE;
 import static org.selco.e4h.util.UserAnalyticsConstants.PERSONAS;
 import static org.selco.e4h.util.UserAnalyticsConstants.PERSONA_LABELS;
+import static org.selco.e4h.util.UserAnalyticsConstants.PERSONA_VENDOR;
 import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_BY_ROLE;
 import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_SUMMARY;
 import static org.selco.e4h.util.UserAnalyticsConstants.SHEET_TICKETS;
@@ -99,10 +100,6 @@ public class UserAnalyticsExcelService {
         }
         Row total = roleRow(writer, TOTAL, report.registeredTotal(), current.getPlatform());
         writer.bold(total);
-
-        writer.blankRow();
-        writer.note("Registered: active HRMS users with the role, each counted once under their highest role.");
-        writer.note("Logged in / didn't log in: registered users with / without a successful login this week.");
         writer.finish();
     }
 
@@ -146,26 +143,30 @@ public class UserAnalyticsExcelService {
 
     private void writeVendors(SheetWriter writer, UserAnalyticsReport report) {
         writeHeading(writer, report, "Most active vendors");
-        writer.headerRow(List.of("Rank", "Vendor user", "Username", "Actions taken", "Tickets acted on", "Last action"));
+        long registered = report.registered(PERSONA_VENDOR).getRegistered();
+        writer.count("Registered vendors", registered);
+        writer.count("Vendors with ticket actions", registered - report.getInactiveVendors());
+        writer.count("Vendors with no ticket actions", report.getInactiveVendors());
+        writer.blankRow();
 
         ZoneId zone = ZoneId.of(properties.getZone());
+        writer.headerRow(List.of("Rank", "Vendor user", "Username", "Actions taken", "Tickets acted on",
+                "Last action (" + zone.getId() + ")"));
+        if (report.getVendorActivity().isEmpty()) {
+            writer.label(writer.row(), 1, "No registered vendors");
+        }
         int rank = 1;
         for (VendorActivity vendor : report.getVendorActivity()) {
             Row row = writer.row();
             writer.number(row, 0, rank++);
-            writer.label(row, 1, vendor.getName() != null ? vendor.getName() : "Not a registered vendor");
+            writer.label(row, 1, vendor.getName() != null ? vendor.getName()
+                    : vendor.getUserName() != null ? vendor.getUserName() : "Not a registered vendor");
             writer.text(row, 2, vendor.getUserName() != null ? vendor.getUserName() : vendor.getUuid());
             writer.number(row, 3, vendor.getActions());
             writer.number(row, 4, vendor.getTickets());
             writer.text(row, 5, vendor.getLastAction() != null
                     ? vendor.getLastAction().atZone(zone).format(DATE_TIME_FORMAT) : NOT_APPLICABLE);
         }
-        writer.blankRow();
-        Row inactive = writer.row();
-        writer.label(inactive, 1, "Registered vendors with no actions this week");
-        writer.number(inactive, 3, report.getInactiveVendors());
-        writer.blankRow();
-        writer.note("Actions: workflow actions on existing tickets. Last action time is in " + zone.getId() + ".");
         writer.finish();
     }
 
@@ -219,10 +220,10 @@ public class UserAnalyticsExcelService {
             cell.setCellStyle(styles.title);
         }
 
-        void note(String text) {
-            Cell cell = row().createCell(0);
-            cell.setCellValue(text);
-            cell.setCellStyle(styles.note);
+        void count(String label, long value) {
+            Row row = row();
+            label(row, 0, label);
+            number(row, 1, value);
         }
 
         void labelled(String label, String value) {
@@ -299,7 +300,6 @@ public class UserAnalyticsExcelService {
     private static class Styles {
 
         private final CellStyle title;
-        private final CellStyle note;
         private final CellStyle header;
         private final CellStyle label;
         private final CellStyle number;
@@ -313,14 +313,9 @@ public class UserAnalyticsExcelService {
             Font titleFont = workbook.createFont();
             titleFont.setBold(true);
             titleFont.setFontHeightInPoints((short) 14);
-            Font italic = workbook.createFont();
-            italic.setItalic(true);
 
             title = workbook.createCellStyle();
             title.setFont(titleFont);
-
-            note = workbook.createCellStyle();
-            note.setFont(italic);
 
             header = workbook.createCellStyle();
             header.setFont(bold);

@@ -77,7 +77,7 @@ public class UserAnalyticsReportService {
         Map<String, User> usersByUuid = new HashMap<>();
         employees.stream().filter(user -> user.getUuid() != null).forEach(user -> usersByUuid.putIfAbsent(user.getUuid(), user));
         Map<String, String> personaByUser = classifyRegistered(employees);
-        List<VendorActivity> vendorActivity = vendorActivity(repository.fetchVendorActivity(from, to), usersByUuid);
+        List<VendorActivity> vendorActivity = vendorActivity(repository.fetchVendorActivity(from, to), personaByUser, usersByUuid);
 
         return UserAnalyticsReport.builder()
                 .weekStartDate(weekStart)
@@ -142,9 +142,20 @@ public class UserAnalyticsReportService {
         return byPersona;
     }
 
-    /** Adds HRMS names and sorts most active first. */
-    List<VendorActivity> vendorActivity(List<VendorActivity> vendors, Map<String, User> usersByUuid) {
+    /**
+     * Adds every registered vendor without an action as a zero row, fills in HRMS names and sorts most active
+     * first, then by name.
+     */
+    List<VendorActivity> vendorActivity(List<VendorActivity> vendors, Map<String, String> personaByUser,
+                                        Map<String, User> usersByUuid) {
         List<VendorActivity> named = new ArrayList<>(vendors);
+        Set<String> active = new HashSet<>();
+        vendors.forEach(vendor -> active.add(vendor.getUuid()));
+        personaByUser.forEach((uuid, persona) -> {
+            if (PERSONA_VENDOR.equals(persona) && !active.contains(uuid)) {
+                named.add(VendorActivity.builder().uuid(uuid).build());
+            }
+        });
         for (VendorActivity vendor : named) {
             User user = usersByUuid.get(vendor.getUuid());
             if (user != null) {
@@ -158,7 +169,7 @@ public class UserAnalyticsReportService {
 
     long countInactiveVendors(Map<String, String> personaByUser, List<VendorActivity> vendorActivity) {
         Set<String> active = new HashSet<>();
-        vendorActivity.forEach(vendor -> active.add(vendor.getUuid()));
+        vendorActivity.stream().filter(vendor -> vendor.getActions() > 0).forEach(vendor -> active.add(vendor.getUuid()));
         return personaByUser.entrySet().stream()
                 .filter(entry -> PERSONA_VENDOR.equals(entry.getValue()) && !active.contains(entry.getKey()))
                 .count();

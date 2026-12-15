@@ -139,7 +139,7 @@ class UserAnalyticsReportServiceTest {
     }
 
     @Test
-    @DisplayName("should name vendors from HRMS, rank the most active first and count inactive vendors")
+    @DisplayName("should list every registered vendor, zeros included, most active first, and count inactive vendors")
     void shouldBuildVendorActivity() {
         User ravi = user("v1", "LIVELIHOOD_VENDOR");
         ravi.setName("Ravi");
@@ -156,7 +156,9 @@ class UserAnalyticsReportServiceTest {
         UserAnalyticsReport report = service.buildReport(null, null);
 
         List<VendorActivity> vendors = report.getVendorActivity();
-        assertEquals(List.of("gone", "v2", "v1"), vendors.stream().map(VendorActivity::getUuid).collect(Collectors.toList()));
+        assertEquals(List.of("gone", "v2", "v1", "v3"), vendors.stream().map(VendorActivity::getUuid).collect(Collectors.toList()));
+        assertEquals(0, vendors.get(3).getActions());
+        assertNull(vendors.get(3).getLastAction());
         assertNull(vendors.get(0).getName());
         assertEquals("Anil", vendors.get(1).getName());
         assertEquals("VEN_RAVI", vendors.get(2).getUserName());
