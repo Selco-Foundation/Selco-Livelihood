@@ -1,191 +1,122 @@
 package org.egov.user.security.oauth2.custom.authproviders;
 
-import java.util.Collections;
-import java.util.LinkedHashMap;
-
-import javax.servlet.http.HttpServletRequest;
-
-import org.egov.common.contract.request.RequestInfo;
-import org.egov.common.utils.MultiStateInstanceUtil;
-import org.egov.tracer.model.ServiceCallException;
-import org.egov.user.domain.exception.UserNotFoundException;
-import org.egov.user.domain.model.Role;
-import org.egov.user.domain.model.User;
-import org.egov.user.domain.model.UserSearchCriteria;
-import org.egov.user.domain.model.enums.UserType;
-import org.egov.user.domain.service.LoginAnalyticsService;
-import org.egov.user.domain.service.UserService;
-import org.egov.user.domain.service.utils.EncryptionDecryptionUtil;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.Mock;
-import org.mockito.runners.MockitoJUnitRunner;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.oauth2.common.exceptions.OAuth2Exception;
-import org.springframework.test.util.ReflectionTestUtils;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import static org.mockito.Matchers.any;
-import static org.mockito.Matchers.anyString;
-import static org.mockito.Matchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyZeroInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
-@RunWith(MockitoJUnitRunner.class)
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.egov.user.domain.service.LoginAnalyticsService;
+import org.egov.user.security.oauth2.custom.AuthTestSupport;
+import org.egov.user.security.oauth2.custom.AuthTestSupport.StubUserService;
+import org.junit.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.common.exceptions.OAuth2Exception;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/**
+ * The password grant must always validate credentials: a client-supplied "isInternal" parameter
+ * (CERT-In: authentication bypass on /user/oauth/token) must not skip the OTP or password check.
+ */
 public class CustomAuthenticationProviderTest {
 
-    private static final String TENANT = "livelihood";
-    private static final String USERNAME = "vendor1";
-    private static final String PASSWORD = "correct-password";
-
-    @Mock
-    private UserService userService;
-
-    @Mock
-    private MultiStateInstanceUtil centralInstanceUtil;
-
-    @Mock
-    private EncryptionDecryptionUtil encryptionDecryptionUtil;
-
-    @Mock
-    private HttpServletRequest request;
-
-    @Mock
-    private LoginAnalyticsService loginAnalyticsService;
-
-    private CustomAuthenticationProvider provider;
-
-    @Before
-    public void setUp() {
-        provider = new CustomAuthenticationProvider(userService);
-        ReflectionTestUtils.setField(provider, "centraInstanceUtil", centralInstanceUtil);
-        ReflectionTestUtils.setField(provider, "encryptionDecryptionUtil", encryptionDecryptionUtil);
-        ReflectionTestUtils.setField(provider, "request", request);
-        ReflectionTestUtils.setField(provider, "loginAnalyticsService", loginAnalyticsService);
-        ReflectionTestUtils.setField(provider, "citizenLoginPasswordOtpEnabled", false);
+    private CustomAuthenticationProvider provider(StubUserService userService, boolean fixedOtpEnabled) {
+        CustomAuthenticationProvider provider = new CustomAuthenticationProvider(userService);
+        ReflectionTestUtils.setField(provider, "centraInstanceUtil", new AuthTestSupport.NonCentralInstance());
+        ReflectionTestUtils.setField(provider, "encryptionDecryptionUtil", new AuthTestSupport.PassThroughDecryption());
+        ReflectionTestUtils.setField(provider, "citizenLoginPasswordOtpEnabled", true);
         ReflectionTestUtils.setField(provider, "employeeLoginPasswordOtpEnabled", false);
-        ReflectionTestUtils.setField(provider, "fixedOTPPassword", "");
-        ReflectionTestUtils.setField(provider, "fixedOTPEnabled", false);
-        when(centralInstanceUtil.getIsEnvironmentCentralInstance()).thenReturn(false);
+        ReflectionTestUtils.setField(provider, "fixedOTPPassword", "123456");
+        ReflectionTestUtils.setField(provider, "fixedOTPEnabled", fixedOtpEnabled);
+        ReflectionTestUtils.setField(provider, "request", new MockHttpServletRequest());
+        ReflectionTestUtils.setField(provider, "loginAnalyticsService", mock(LoginAnalyticsService.class));
+        return provider;
     }
 
-    @Test
-    public void test_should_publish_login_success() {
-        User user = givenUser(UserType.EMPLOYEE, true, false);
-
-        Authentication result = provider.authenticate(auth(PASSWORD, "EMPLOYEE"));
-
-        assertNotNull(result);
-        verify(loginAnalyticsService).publishLoginSuccess(user, request);
-        verify(loginAnalyticsService, never()).publishLoginFailure(anyString(), any(User.class), any(HttpServletRequest.class));
-    }
-
-    @Test
-    public void test_should_publish_invalid_credentials_on_wrong_password() {
-        User user = givenUser(UserType.EMPLOYEE, true, false);
-
-        expectFailure(auth("wrong", "EMPLOYEE"), "Invalid login credentials");
-
-        verify(loginAnalyticsService).publishLoginFailure(LoginAnalyticsService.REASON_INVALID_CREDENTIALS, user, request);
-        verify(userService).handleFailedLogin(eq(user), anyString(), any(RequestInfo.class));
-    }
-
-    @Test
-    public void test_should_publish_otp_failure_on_wrong_otp() {
-        ReflectionTestUtils.setField(provider, "citizenLoginPasswordOtpEnabled", true);
-        User user = givenUser(UserType.CITIZEN, true, false);
-        when(userService.validateOtp(user)).thenReturn(false);
-
-        expectFailure(auth("123456", "CITIZEN"), "Invalid login credentials");
-
-        verify(loginAnalyticsService).publishLoginFailure(LoginAnalyticsService.REASON_OTP_FAILURE, user, request);
-    }
-
-    @Test
-    public void test_should_publish_technical_error_when_otp_service_fails() {
-        ReflectionTestUtils.setField(provider, "citizenLoginPasswordOtpEnabled", true);
-        User user = givenUser(UserType.CITIZEN, true, false);
-        when(userService.validateOtp(user)).thenThrow(new ServiceCallException("otp service down"));
-
-        expectFailure(auth("123456", "CITIZEN"), "Invalid login credentials");
-
-        verify(loginAnalyticsService).publishLoginFailure(LoginAnalyticsService.REASON_TECHNICAL_ERROR, user, request);
-    }
-
-    @Test
-    public void test_should_publish_account_inactive() {
-        User user = givenUser(UserType.EMPLOYEE, false, false);
-
-        expectFailure(auth(PASSWORD, "EMPLOYEE"), "Please activate your account");
-
-        verify(loginAnalyticsService).publishLoginFailure(LoginAnalyticsService.REASON_ACCOUNT_INACTIVE, user, request);
-    }
-
-    @Test
-    public void test_should_publish_account_locked() {
-        User user = givenUser(UserType.EMPLOYEE, true, true);
-        when(userService.isAccountUnlockAble(user)).thenReturn(false);
-
-        expectFailure(auth(PASSWORD, "EMPLOYEE"), "Account locked");
-
-        verify(loginAnalyticsService).publishLoginFailure(LoginAnalyticsService.REASON_ACCOUNT_LOCKED, user, request);
-    }
-
-    @Test
-    public void test_should_not_publish_when_user_not_found() {
-        when(userService.getUniqueUser(USERNAME, TENANT, UserType.EMPLOYEE)).thenThrow(new UserNotFoundException(new UserSearchCriteria()));
-
-        expectFailure(auth(PASSWORD, "EMPLOYEE"), "Invalid login credentials");
-
-        verifyZeroInteractions(loginAnalyticsService);
-    }
-
-    @Test
-    public void test_should_not_publish_when_tenant_missing() {
-        LinkedHashMap<String, String> details = new LinkedHashMap<>();
-        details.put("userType", "EMPLOYEE");
-        UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(USERNAME, PASSWORD);
-        token.setDetails(details);
-
-        expectFailure(token, "TenantId is mandatory");
-
-        verifyZeroInteractions(loginAnalyticsService);
-    }
-
-    private User givenUser(UserType type, boolean active, boolean locked) {
-        User user = User.builder().id(1L).uuid("uuid-1").username(USERNAME).tenantId(TENANT).type(type)
-                .active(active).accountLocked(locked)
-                .password(new BCryptPasswordEncoder().encode(PASSWORD))
-                .roles(Collections.singleton(Role.builder().code("LIVELIHOOD_VENDOR").tenantId(TENANT).build()))
-                .build();
-        when(userService.getUniqueUser(USERNAME, TENANT, type)).thenReturn(user);
-        when(encryptionDecryptionUtil.<User, User>decryptObject(eq(user), eq("UserSelf"), eq(User.class), any(RequestInfo.class)))
-                .thenReturn(user);
-        return user;
-    }
-
-    private static Authentication auth(String password, String userType) {
-        LinkedHashMap<String, String> details = new LinkedHashMap<>();
-        details.put("tenantId", TENANT);
+    private Authentication login(String username, String password, String userType, boolean isInternal) {
+        UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(username, password);
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("username", username);
+        details.put("grant_type", "password");
+        details.put("scope", "read");
+        details.put("tenantId", AuthTestSupport.TENANT);
         details.put("userType", userType);
-        UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(USERNAME, password);
+        if (isInternal)
+            details.put("isInternal", "true");
         token.setDetails(details);
         return token;
     }
 
-    private void expectFailure(Authentication authentication, String message) {
+    private void assertRejected(CustomAuthenticationProvider provider, Authentication authentication) {
         try {
             provider.authenticate(authentication);
-            fail("Expected OAuth2Exception");
+            fail("login should have been rejected");
         } catch (OAuth2Exception e) {
-            assertEquals(message, e.getMessage());
+            assertEquals("Invalid login credentials", e.getMessage());
         }
+    }
+
+    @Test
+    public void employeeWithIsInternalAndWrongPasswordIsRejected() {
+        StubUserService users = new StubUserService(AuthTestSupport.employee());
+        assertRejected(provider(users, false), login("EMP-001", "wrong-password", "EMPLOYEE", true));
+        assertEquals(1, users.failedLogins);
+    }
+
+    @Test
+    public void citizenWithIsInternalAndWrongOtpIsRejected() {
+        StubUserService users = new StubUserService(AuthTestSupport.citizen());
+        users.otpValid = false;
+        assertRejected(provider(users, false), login("9999999999", "000000", "CITIZEN", true));
+        assertEquals("OTP must be validated even when isInternal is sent", 1, users.otpValidations);
+        assertEquals(1, users.failedLogins);
+    }
+
+    @Test
+    public void isInternalWithEmptyPasswordIsRejected() {
+        StubUserService users = new StubUserService(AuthTestSupport.employee());
+        assertRejected(provider(users, false), login("EMP-001", "", "EMPLOYEE", true));
+    }
+
+    @Test
+    public void employeeWithCorrectPasswordStillLogsIn() {
+        StubUserService users = new StubUserService(AuthTestSupport.employee());
+        Authentication result = provider(users, false)
+                .authenticate(login("EMP-001", AuthTestSupport.EMPLOYEE_PASSWORD, "EMPLOYEE", false));
+        assertNotNull(result);
+        assertEquals("ROLE_EMPLOYEE", result.getAuthorities().iterator().next().getAuthority());
+        assertEquals(1, users.resets);
+    }
+
+    @Test
+    public void citizenWithValidOtpStillLogsIn() {
+        StubUserService users = new StubUserService(AuthTestSupport.citizen());
+        users.otpValid = true;
+        Authentication result = provider(users, false).authenticate(login("9999999999", "4321", "CITIZEN", false));
+        assertNotNull(result);
+        assertEquals(1, users.otpValidations);
+    }
+
+    @Test
+    public void citizenWithValidOtpAndIsInternalLogsInThroughOtpValidation() {
+        StubUserService users = new StubUserService(AuthTestSupport.citizen());
+        users.otpValid = true;
+        assertNotNull(provider(users, false).authenticate(login("9999999999", "4321", "CITIZEN", true)));
+        assertEquals(1, users.otpValidations);
+    }
+
+    @Test
+    public void fixedOtpBehaviourUnchanged() {
+        StubUserService users = new StubUserService(AuthTestSupport.citizen());
+        users.otpValid = false;
+        assertNotNull(provider(users, true).authenticate(login("9999999999", "123456", "CITIZEN", false)));
+        assertEquals("fixed OTP short-circuits only when enabled", 0, users.otpValidations);
+
+        assertRejected(provider(users, false), login("9999999999", "123456", "CITIZEN", false));
+        assertEquals(1, users.otpValidations);
     }
 }

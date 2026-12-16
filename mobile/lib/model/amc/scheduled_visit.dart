@@ -100,7 +100,8 @@ class ScheduledVisit with _$ScheduledVisit {
     /// Visits in the whole AMC ("Visit {visitNumber} of {totalVisits}").
     int? totalVisits,
 
-    /// First day a report can be submitted (30 days before the due date).
+    /// First day a report can be submitted (`AMC.Config.submissionWindowDays`
+    /// days before the due date).
     @EpochDateTimeConverter() DateTime? submissionWindowOpensAt,
 
     /// `SYSTEM` (auto-approved) or `REVIEWER`, once approved.
@@ -375,9 +376,8 @@ class AmcFacilityConverter implements JsonConverter<AmcFacility?, Object?> {
   const AmcFacilityConverter();
 
   @override
-  AmcFacility? fromJson(Object? json) => json is Map
-      ? AmcFacility.fromMap(Map<String, dynamic>.from(json))
-      : null;
+  AmcFacility? fromJson(Object? json) =>
+      json is Map ? AmcFacility.fromMap(Map<String, dynamic>.from(json)) : null;
 
   @override
   Object? toJson(AmcFacility? value) => value?.toMap();
@@ -399,8 +399,16 @@ DateTime amcDelayedScheduledBefore([DateTime? now]) {
       .subtract(const Duration(milliseconds: 1));
 }
 
+/// Window used until MDMS `AMC.Config` has loaded, or when it has no usable
+/// `submissionWindowDays` (the backend's `AmcMdmsOptions` uses the same
+/// default).
+const int amcDefaultSubmissionWindowDays = 30;
+
 /// Days before the Scheduled AMC Date from which a visit can be reported.
-const int amcSubmissionWindowDays = 30;
+/// Set from MDMS `AMC.Config` (`DEFAULT` record, `submissionWindowDays`) by
+/// `AmcConfigRepository` when AMC home opens; the backend checks the same
+/// value on submit.
+int amcSubmissionWindowDays = amcDefaultSubmissionWindowDays;
 
 /// Latest Scheduled AMC Date a not-started (`SCHEDULED`) visit may have to be
 /// shown: the last millisecond of the day [amcSubmissionWindowDays] days

@@ -193,13 +193,9 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
 
     private MatchResult isPasswordMatch(Boolean isOtpBased, String password, User user, Authentication authentication) {
         BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
-        final LinkedHashMap<String, String> details = (LinkedHashMap<String, String>) authentication.getDetails();
-        String isCallInternal = details.get("isInternal");
+        // Credentials are always validated here. Request parameters are client-controlled, so none of them
+        // may skip this check (the former "isInternal" bypass was removed; see RegistrationTokenIssuer).
         if (isOtpBased) {
-            if (null != isCallInternal && isCallInternal.equals("true")) {
-                log.debug("Skipping otp validation during login.........");
-                return MatchResult.MATCHED;
-            }
             user.setOtpReference(password);
             try {
                 return userService.validateOtp(user) ? MatchResult.MATCHED : MatchResult.BAD_OTP;
@@ -208,10 +204,6 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
                 return MatchResult.OTP_SERVICE_ERROR;
             }
         } else {
-            if (null != isCallInternal && isCallInternal.equals("true")) {
-                log.debug("Skipping password validation during login.........");
-                return MatchResult.MATCHED;
-            }
             return bcrypt.matches(password, user.getPassword()) ? MatchResult.MATCHED : MatchResult.BAD_PASSWORD;
         }
     }
