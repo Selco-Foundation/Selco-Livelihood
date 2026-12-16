@@ -1161,7 +1161,8 @@ router.post('/issue', async (req, res) => {
         const speakEl = await speech.phraseXml(
             prompts.ticketCreatedPieces(setuTicketId, language),
             language,
-            baseUrl(req)
+            baseUrl(req),
+            { storage: 'filestore' }
         );
         return res.type('text/xml').send(xml.response(
             speakEl + xml.wait(1) + xml.hangup()

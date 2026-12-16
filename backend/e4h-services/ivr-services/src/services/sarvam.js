@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const xml = require('../plivoXml');
+const setu = require('./setu4livelihood');
 const { isMeaningfulTranscript, safeLogMessage } = require('../validation');
 
 const CACHE_DIR = path.join(__dirname, '..', '..', 'audio_cache');
@@ -196,13 +197,31 @@ async function translate(text, language) {
 // Returns the Plivo XML element to speak `text` in `language`: a cached Sarvam clip
 // served over <Play>, falling back to Plivo's own <Speak> if Sarvam fails or the
 // language isn't one of the ones Sarvam supports for us.
-async function speakXml(text, language, baseUrl) {
+async function speakXml(text, language, baseUrl, options = {}) {
     if (!LANGUAGE_CODE[language]) return xml.speak(text, language);
 
+    let filename;
     try {
-        const filename = await synthesize(text, language);
+        filename = await synthesize(text, language);
+
+        if (options.storage === 'filestore') {
+            const startedAt = Date.now();
+            const audio = fs.readFileSync(path.join(CACHE_DIR, filename));
+            const fileStoreId = await setu.uploadIvrRecording(audio, filename);
+            const playableUrl = await setu.getIvrAudioUrl(fileStoreId);
+            console.info('Sarvam confirmation audio uploaded to Filestore', {
+                fileStoreId,
+                elapsedMs: Date.now() - startedAt,
+            });
+            return xml.play(playableUrl);
+        }
+
         return xml.play(`${baseUrl}/audio-cache/${filename}`);
     } catch (err) {
+        if (options.storage === 'filestore' && filename) {
+            console.error('Filestore audio preparation failed, using local cache fallback:', safeLogMessage(err));
+            return xml.play(`${baseUrl}/audio-cache/${filename}`);
+        }
         console.error('Sarvam TTS synthesis failed, falling back to Plivo Speak:', safeLogMessage(err));
         return xml.speak(text, language);
     }
