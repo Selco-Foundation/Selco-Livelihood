@@ -1,0 +1,6 @@
+# Pinned, including transitive dependencies, for the livelihood-user-analytics-report cron image
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+requests==2.34.2
+urllib3==2.8.1

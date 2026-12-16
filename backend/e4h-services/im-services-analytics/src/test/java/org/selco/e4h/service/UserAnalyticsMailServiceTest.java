@@ -101,7 +101,7 @@ class UserAnalyticsMailServiceTest {
         assertEquals(Map.of("fs-1", "report.xlsx"), email.get("fileStoreId"));
         assertTrue(((String) email.get("subject")).contains("07 Dec 2026 to 13 Dec 2026"));
         assertTrue(((String) email.get("body")).contains("Asha"));
-        assertTrue(((String) email.get("body")).contains("Total tickets raised</td><td style=\"border: 1px solid #ddd; text-align: right;\">7<"));
+        assertTrue(((String) email.get("body")).contains("Total tickets raised</td><td style=\"border: 1px solid #ddd; padding: 6px; text-align: right;\">7<"));
     }
 
     @Test

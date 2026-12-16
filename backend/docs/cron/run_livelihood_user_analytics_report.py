@@ -4,8 +4,11 @@ import sys
 import time
 import uuid
 
-# Endpoint and headers
-url = os.environ.get('ANALYTICS_URL', 'http://im-services-analytics.core:8080/im-services-analytics/v1/user-analytics/_report')
+# Endpoint (set in the CronJob) and headers
+url = os.environ.get('ANALYTICS_URL')
+if not url:
+    print("ANALYTICS_URL is not set")
+    sys.exit(1)
 headers = {
     'Content-Type': 'application/json'
 }

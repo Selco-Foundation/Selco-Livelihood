@@ -19,4 +19,7 @@ spec:
           - name: livelihood-user-analytics-report
             image: livelihood-user-analytics-report-cron:latest  # Your Docker image
             imagePullPolicy: IfNotPresent
+            env:
+            - name: ANALYTICS_URL  # Change the namespace if im-services-analytics is not in "core"
+              value: "http://im-services-analytics.core:8080/im-services-analytics/v1/user-analytics/_report"
           restartPolicy: OnFailure
