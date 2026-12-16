@@ -93,6 +93,29 @@ async function uploadIvrRecording(audio, filename) {
     return fileStoreId;
 }
 
+function filestoreUrlFromResponse(data, fileStoreId) {
+    const directUrl = data && data[fileStoreId];
+    if (directUrl) return directUrl;
+
+    return data?.fileStoreIds?.find((file) => file.id === fileStoreId)?.url || null;
+}
+
+async function getIvrAudioUrl(fileStoreId) {
+    const token = await getToken();
+    const params = new URLSearchParams({
+        tenantId: TENANT_ID,
+        fileStoreId,
+    });
+    const res = await fetch(`${BASE_URL}/filestore/v1/files/actualurl?${params.toString()}`, {
+        headers: { 'auth-token': token },
+    });
+    if (!res.ok) throw new Error(`Filestore URL lookup failed: ${res.status}: ${await res.text().catch(() => '')}`);
+
+    const url = filestoreUrlFromResponse(await res.json(), fileStoreId);
+    if (!url) throw new Error('Filestore URL lookup returned no playable URL');
+    return url;
+}
+
 function buildUnregisteredRequest(row, fileStoreId) {
     const phoneNumber = String(row.phone_number || '').replace(/\D/g, '').slice(-10);
     const enteredPhoneNumber = String(row.entered_phone_number || '').replace(/\D/g, '').slice(-10) || null;
@@ -264,6 +287,8 @@ function duplicateTicketFromError(err) {
 
 module.exports = {
     uploadIvrRecording,
+    filestoreUrlFromResponse,
+    getIvrAudioUrl,
     buildUnregisteredRequest,
     isRemoteUnregisteredRequestCreated,
     createUnregisteredRequest,

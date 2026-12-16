@@ -22,6 +22,7 @@ const {
     employeeMatchesPhone,
     buildUnregisteredRequest,
     isRemoteUnregisteredRequestCreated,
+    filestoreUrlFromResponse,
 } = require('../src/services/setu4livelihood');
 
 test('extracts state and district from a successful Postal PIN response', () => {
@@ -226,4 +227,18 @@ test('normalizes prefixed Plivo caller numbers for the Setu API', () => {
 test('reuses a processing Setu request during the recording retry', () => {
     assert.equal(isRemoteUnregisteredRequestCreated({ status: 'PROCESSING' }), true);
     assert.equal(isRemoteUnregisteredRequestCreated({ status: 'COLLECTING' }), false);
+});
+
+test('extracts a playable Filestore URL from either response shape', () => {
+    assert.equal(
+        filestoreUrlFromResponse({ 'file-1': 'https://files.example/file-1.mp3' }, 'file-1'),
+        'https://files.example/file-1.mp3'
+    );
+    assert.equal(
+        filestoreUrlFromResponse({
+            fileStoreIds: [{ id: 'file-2', url: 'https://files.example/file-2.mp3' }],
+        }, 'file-2'),
+        'https://files.example/file-2.mp3'
+    );
+    assert.equal(filestoreUrlFromResponse({}, 'missing'), null);
 });
