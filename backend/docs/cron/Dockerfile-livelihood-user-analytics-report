@@ -3,9 +3,9 @@ FROM python:3.10-slim
 # Set working directory
 WORKDIR /app
 
-# Install pinned dependencies from wheels only (no setup scripts)
+# Install hash-locked dependencies from wheels only (no setup scripts)
 COPY requirements-livelihood-user-analytics-report.txt .
-RUN pip install --no-cache-dir --only-binary :all: --no-deps -r requirements-livelihood-user-analytics-report.txt
+RUN pip install --no-cache-dir --only-binary :all: --no-deps --require-hashes -r requirements-livelihood-user-analytics-report.txt
 
 # Copy script
 COPY run_livelihood_user_analytics_report.py .
