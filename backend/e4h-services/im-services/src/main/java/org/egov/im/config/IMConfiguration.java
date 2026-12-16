@@ -110,6 +110,18 @@ public class IMConfiguration {
     @Value("${im.kafka.create.topic}")
     private String createTopic;
 
+    @Value("${im.kafka.user.analytics.topic:user-analytics-event}")
+    private String userAnalyticsTopic;
+
+    @Value("${user.analytics.enabled:true}")
+    private Boolean userAnalyticsEnabled;
+
+    @Value("${user.analytics.application:LIVELIHOOD}")
+    private String userAnalyticsApplication;
+
+    @Value("${user.analytics.persona.mapping:}")
+    private String userAnalyticsPersonaMapping;
+
     @Value("${im.kafka.migration.persister.topic}")
     private String batchCreateTopic;
 

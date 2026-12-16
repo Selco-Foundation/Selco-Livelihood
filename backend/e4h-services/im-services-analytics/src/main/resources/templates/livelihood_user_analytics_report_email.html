@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SETU4Livelihoods platform usage report</title>
+</head>
+<body style="font-family: Arial, Helvetica, sans-serif; color: #222; font-size: 14px; line-height: 1.5;">
+<p>Dear ${NAME},</p>
+<p>Please find attached the SETU4Livelihoods platform usage report for <strong>${WEEK_START_DATE} to ${WEEK_END_DATE}</strong>.</p>
+${PARTIAL_WEEK_NOTE}
+<table style="border-collapse: collapse; border: 1px solid #ddd;">
+    <tr><th scope="col" style="border: 1px solid #ddd; padding: 6px; text-align: left;">Metric</th><th scope="col" style="border: 1px solid #ddd; padding: 6px; text-align: right;">This week</th></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Total logins</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${LOGINS}</td></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Unique users logged in</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${UNIQUE_LOGGED_IN}</td></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Failed logins</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${FAILED_LOGINS}</td></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Total tickets raised</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${TICKETS_RAISED}</td></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Ticket update actions</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${TICKET_UPDATES}</td></tr>
+    <tr><td style="border: 1px solid #ddd; padding: 6px;">Registered users who didn't log in this week</td><td style="border: 1px solid #ddd; padding: 6px; text-align: right;">${NOT_LOGGED_IN}</td></tr>
+</table>
+<p>The attached workbook breaks these down by role (End user, Vendor, Program POC), shows tickets raised by source and lists the most active vendors.</p>
+<p>This is an automated report from SETU4Livelihoods.</p>
+</body>
+</html>

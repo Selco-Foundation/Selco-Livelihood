@@ -1,0 +1,18 @@
+FROM python:3.10-slim
+
+# Set working directory
+WORKDIR /app
+
+# Install hash-locked dependencies from wheels only (no setup scripts)
+COPY requirements-livelihood-user-analytics-report.txt .
+RUN pip install --no-cache-dir --only-binary :all: --no-deps --require-hashes -r requirements-livelihood-user-analytics-report.txt
+
+# Copy script
+COPY run_livelihood_user_analytics_report.py .
+
+# Run as an unprivileged user
+RUN useradd --system --no-create-home --uid 10001 cronjob
+USER 10001
+
+# Default entrypoint
+ENTRYPOINT ["python", "run_livelihood_user_analytics_report.py"]

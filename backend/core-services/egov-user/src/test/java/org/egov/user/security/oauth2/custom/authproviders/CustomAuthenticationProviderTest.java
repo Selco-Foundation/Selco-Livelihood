@@ -3,10 +3,12 @@ package org.egov.user.security.oauth2.custom.authproviders;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.egov.user.domain.service.LoginAnalyticsService;
 import org.egov.user.security.oauth2.custom.AuthTestSupport;
 import org.egov.user.security.oauth2.custom.AuthTestSupport.StubUserService;
 import org.junit.Test;
@@ -31,6 +33,7 @@ public class CustomAuthenticationProviderTest {
         ReflectionTestUtils.setField(provider, "fixedOTPPassword", "123456");
         ReflectionTestUtils.setField(provider, "fixedOTPEnabled", fixedOtpEnabled);
         ReflectionTestUtils.setField(provider, "request", new MockHttpServletRequest());
+        ReflectionTestUtils.setField(provider, "loginAnalyticsService", mock(LoginAnalyticsService.class));
         return provider;
     }
 
