@@ -164,6 +164,9 @@ public class ActivityConfiguration {
     @Value("${egov.iccreport.textilelighting.key}")
     private String iccreportTextileLighting;
 
+    @Value("${egov.iccreport.integratedprocessingcustom.key}")
+    private String iccreportIntegratedProcessingCustom;
+
     @Value("${search.api.limit:100}")
     private String searchApiLimit;
 
