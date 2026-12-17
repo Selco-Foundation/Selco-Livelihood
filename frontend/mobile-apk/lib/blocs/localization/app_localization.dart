@@ -86,6 +86,16 @@ class AppLocalizations {
     }
   }
 
+  /// The server's message for [code], or null when it has none (no cache
+  /// loaded yet, or the key is missing). Lets the new UI fall back to its
+  /// design English while its keys are not uploaded yet.
+  static String? lookupCached(String code) {
+    for (final l in _localizedStrings) {
+      if (l.code == code) return l.message;
+    }
+    return null;
+  }
+
   /// Readable, compact fallback used only when the backend/cache has no
   /// message. It keeps tests and first-offline-launch layouts independent of
   /// a bundled localization asset while preserving backend text precedence.

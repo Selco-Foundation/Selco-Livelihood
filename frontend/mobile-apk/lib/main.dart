@@ -4,6 +4,7 @@ import 'package:digit_forms_engine/blocs/app_localization.dart'
     as forms_localization;
 import 'package:digit_ui_components/digit_components.dart';
 import 'package:digit_ui_components/services/location_bloc.dart';
+import 'package:field_ui/field_ui.dart' show FieldBrandScope;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -21,6 +22,7 @@ import 'blocs/user_type/user_type.dart';
 import 'data/api_interceptors.dart';
 import 'data/app_shared_preferences.dart';
 import 'data/nosql/localization.dart';
+import 'features/brand/app_brand.dart';
 import 'model/appconfig/mdmsResponse.dart';
 import 'router/app_router.dart';
 import 'repositories/auth_repo.dart';
@@ -83,8 +85,8 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
       _authBloc.add(const AuthEvent.logout());
       AppErrorNotifier.showSessionExpired();
       _router.replaceAll(
-        const [
-          UnauthenticatedRouteWrapper(children: [WelcomeRoute()])
+        [
+          UnauthenticatedRouteWrapper(children: [FieldLoginRoute()])
         ],
       );
     };
@@ -194,7 +196,11 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
         debugShowCheckedModeBanner: false,
         theme: DigitTheme.instance.mobileTheme,
         scaffoldMessengerKey: AppErrorNotifier.messengerKey,
-        routerConfig: _router.config(),
+        // The observer drives didPopNext, so new list pages reload when
+        // the user comes back to them; nested routers inherit it.
+        routerConfig:
+            _router.config(navigatorObservers: () => [AutoRouteObserver()]),
+        builder: _withBrand,
         localizationsDelegates: [
           const DebugAppLocalizationsDelegate(),
           forms_localization.FormLocalization.getDelegate(
@@ -220,8 +226,9 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
 
     return BlocProvider(
       create: (context) => LocalizationBloc(isar)
+        // Start in the language chosen last time (login / side menu).
         ..add(LocalizationEvent.onSelect(
-          locale: firstLanguage,
+          locale: _savedLanguage(languages) ?? firstLanguage,
           moduleList: initialModuleList,
         )),
       child: BlocBuilder<LocalizationBloc, LocalizationState>(
@@ -243,7 +250,11 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
             debugShowCheckedModeBanner: false,
             theme: DigitTheme.instance.mobileTheme,
             scaffoldMessengerKey: AppErrorNotifier.messengerKey,
-            routerConfig: _router.config(),
+            // The observer drives didPopNext, so new list pages reload when
+            // the user comes back to them; nested routers inherit it.
+            routerConfig:
+                _router.config(navigatorObservers: () => [AutoRouteObserver()]),
+            builder: _withBrand,
             supportedLocales: (languages != null && languages.isNotEmpty)
                 ? languages.map((e) {
                     final results = e.value.split('_');
@@ -269,6 +280,17 @@ class _LivelihoodAppState extends State<LivelihoodApp> {
     );
   }
 }
+
+/// The saved language, if it is still one the app config offers.
+String? _savedLanguage(List<Language>? languages) {
+  final saved = AppSharedPreferences().getSelectedLocale;
+  if (saved == null || languages == null) return null;
+  return languages.any((l) => l.value == saved) ? saved : null;
+}
+
+/// Gives the new field_ui screens the SETU logos; old pages ignore it.
+Widget _withBrand(BuildContext context, Widget? child) =>
+    FieldBrandScope(brand: appBrand, child: child ?? const SizedBox.shrink());
 
 Future<List<dynamic>> _getLocalizationStrings(
   Isar isar,

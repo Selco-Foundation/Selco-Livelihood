@@ -89,6 +89,7 @@ differs and shapes this plan:
 | Topic | Decision |
 | --- | --- |
 | Where | In `frontend/mobile-apk`, a copy of `mobile` at `3e552aeb6`, as E4H did; `mobile` stays untouched and keeps shipping until the switch-over. Work happens on branch `new-ui`. Decided 2026-12-17. |
+| Texts | New-UI texts are `UiText` (key + design English) in `lib/features/i18n/`; all keys kept in `NEW_UI_LOCALISATION.md` and uploaded once at the end; English fallback until X1 removes it. Decided 2026-12-17. |
 | Shared UI | Local package `packages/field_ui`, copied from E4H at its X1 state. Pure UI: no bloc, no API, no app or client names. Fixes made in one app's copy are ported to the other by hand (note them in Status). |
 | App wiring | `lib/features/<feature>/`: one page per screen mapping blocs/repositories to the field_ui screen (data in, callbacks out). |
 | Data layer (phase 1) | Reused as is: `SolarInstallationDraft`, `installationDraftRepository`, `pendingSubmissionRepository`, `AssetSubmissionBloc`, `background_service.dart`, Isar caches, AMC repos. |
@@ -123,6 +124,49 @@ Dropped (2026-12-17): filter-options API (filter lists come from loaded
 records, as E4H does today), forgot password (not built), lighter list reply,
 invoice file (invoice number only, as today).
 
+## Rules from E4H's bugs
+
+`../../../new-ui-bug-fixes.md` lists the 16 bugs E4H hit while building its new UI. These rules
+apply them, and the same kinds of mistakes, to this app. "Bn" refers to that file. Each part
+below names the rules it must follow; check them when the part is reviewed.
+
+**Already done here**
+- B1: `AutoRouteObserver` registered in `main.dart` (both routers), so `didPopNext` fires.
+- B10: field_ui `FieldTabs` centres the selected tab (copied with its test).
+- B14: the HTTP log cuts reply bodies over 8,000 characters (`LoggingInterceptor.capForLog`). Successful replies were already not printed.
+- B13: old pages' `context.translate` shows the raw key when one is missing. The new UI keeps an English fallback on purpose until X1 (see R5), then removes it.
+- B15: not an issue: the app and field_ui both run on `~/flutter` 3.22.2 (no FVM).
+
+**R1 Navigation and back** (P4, I1–I9, A1–A3)
+- Every "done" exit (after a send, a code, a result screen, phone Back on Sending / Sent / Not sent) rebuilds the stack: `replaceAll([Home, list])`. Never push a list on top of a report.
+- Any page opened with a tab parameter gets `didUpdateWidget` to switch tab and reload.
+- `PopScope(canPop: false)` never calls `maybePop()` from its own handler (endless loop, B3). Do the work, then `pop()`, or set `canPop` from state. Back stays blocked only while something is really sending.
+- Guard buttons that open Sending (or any screen that starts work) against a double tap.
+- Back from a step saves without waiting for location; use the last known location.
+- Hub rows that need earlier steps show Locked, and say what is still open.
+
+**R2 Tabs and counts** (P4 Home counts, P5, A1)
+- Write the tab-pinning test **before** building the tabs: each new tab uses exactly the old app's statuses and loader (`FacilityReportModeStatuses` in `lib/utils/workflow_status.dart`: New = `ASSIGNED_TO_FIELD_STAFF`, Pending = `SUBMITTED_BY_FIELD_STAFF`, Rejected = `REJECTED_BY_QC_SPOC`, Approved = `APPROVED_BY_QC_SPOC`), and unsent phone records stay where the old list page puts them (`installation_report_list_pages.dart`, `PendingSubmissionState`). Home counts read the same lists.
+- Livelihood risk: status is per **asset**, so one centre can be in two tabs at once. The test must also pin that a centre card shows only the assets in that tab's statuses, and that counts say whether they count centres or assets (backend open question 1).
+- Same for AMC: tabs and counts come from the old AMC pages' lists; AMC rows exist only for SOLAR assets.
+
+**R3 Lists and loading** (P5, A1, I9)
+- On open, load the list of the visible tab only; other tabs get counts (`limit=0` or N2 summary) and load when opened. Show a spinner, not "empty", while a tab is waiting (B7).
+- Every paged loader checks "is this reply still current?" (request counter) **before** changing any state, including `offset`, `hasMore`, `total`, `fromCache` and `loadingMore` (B6). `reload()` resets `loadingMore`; `loadMore` is refused while a tab still needs its first load.
+- Measure the list reply size early (B5: about 240 KB a record in E4H). If it is large, raise it with backend before building on it.
+- Filter / district choices show what is cached first, then replace with the server list; a server failure keeps what is shown (B8).
+
+**R4 Errors** (all parts)
+- "No connection" and "server refused" are always separate messages (B9).
+- Compare error keys after cleaning (`errorMessageKey(...)`); stored messages can start with "Exception: " (B11).
+- A failure that cannot be retried (facility or asset no longer assigned) offers only "Back to reports", never Try again / Send later.
+- When a number or call fails, read the logged response before changing code: 400 "No static resource" = not deployed, 401 = role-action mapping missing (B16). Every new-API screen has a fallback or a clear "–" plus a dummy switch.
+
+**R5 Texts** (all parts)
+- Before building a screen, list the old page's texts and how it shows them (key or direct text), and reuse those keys and the old order of steps (B12). Don't copy design wording over an old key.
+- English fallback until X1 (decided 2026-12-17): every new-UI text is a `UiText` shown with `context.ui`, which shows the server text, or the design English while the key is not on the server yet (`kNewUiTextFallback` in `lib/features/i18n/ui_text.dart`). Never call `context.translate` directly in new-UI screens, or the text gets no fallback and never reaches the key file. X1 removes the fallback, so missing keys then show as keys (E4H bug 13).
+- All keys in one file: `python3 tool/new_ui_keys.py` writes `NEW_UI_LOCALISATION.md` (new `NEW_UI_` keys to upload, and the old keys the new UI reuses, to check) and the Postman upload collection. Run it after adding texts; everything is uploaded at once at the end.
+
 ## Phase 1 – new UI
 
 Tick a part when it is merged. Each part leaves the app building.
@@ -139,23 +183,51 @@ and the multi-asset card add some back.
   - Palette: `colors.dart` holds the Livelihood tokens: green `primary25…950`, teal `secondary25…950`, `blue50`/`blue600`; semantic tokens per the design README (`headerBg` = `secondary500` so the header and side menu are teal; `infoSurface`/`infoBorder` and `tooltipSurface` on the secondary ramp; `borderAccent` = `primary200`; `successSoft`/`successSurface` = `primary25`; `progressTrack` = `neutral100`; scrim `#1A1A1E66`; new `dueCardIcon` and `badgeSurface`/`badgeBorder`/`badgeIcon`).
   - Component audit done against the prototype's "Livelihood (SETU) palette rules": header tabs (teal), Due card icon disc, Home status info tone (blue), icon badges and step numbers (green 25 disc, teal icon), photo + tile, continue card border, outcome ring and timeline, info notice, language menu, date / month / wheel pickers (teal), help toll card, card borders, card icon buttons, filter category marker, splash wipe.
   - `NEW_UI_DUMMY_BACKEND.md`, `tool/new_ui_keys.py` (copied as is: still reads E4H-style `UiText` files; adapt in P4 once the i18n approach is set), this plan.
-- [ ] **P1 Brand** (build 0.5 h · test 0.1 d)
-  - SETU logos (white combo in the header at 32 px, coloured on white), `FieldBrandScope`, splash animation asset.
+- [x] **P1 Brand** (build 0.5 h · test 0.1 d) — done 2026-12-17
+  - `assets/images/brand/`: `setu-white-primary-combo-1.svg` (header, 32 px), `setu-white-primary.svg` (side menu 64 px, login 40 px), `setu-colored-primary-combo-2.svg` (stacked, on white), `login-hero.webp` (same photo as E4H and the prototype).
+  - Splash animation: `setu-splash.webp`, made from the design's `SETU_Logo_Animation.gif` (3 MB, 720 px, loops forever): cropped to the design's 110×165 box, 330×495 px, animated WebP that plays once and stays on the full logo (725 KB).
+  - field_ui: `FieldBrand.splashAnimation` / `splashAnimationLength`. With an animation the splash plays it with no grow-in and no wipe, "Powered by SELCO" fades in at 3.0 s over 0.4 s (SELCO in primary-500), the next screen comes at 3.9 s (pass `duration: 3900 ms`), as in the prototype. Test added.
+  - App: `lib/features/brand/app_brand.dart` (`appBrand`), both `MaterialApp.router`s wrap the app in `FieldBrandScope` (old pages ignore it; the DIGIT theme stays until P4). `flutter_svg` added. `test/app_brand_test.dart` checks every brand file is bundled and the splash runs.
+  - Left for P4: the splash's "Powered by" text goes through `i18.common.poweredBy` (`COMMON_POWERED_BY`, already exists) when the splash page is built. The launcher icon is unchanged (the design gives no app-icon export; ask the designer).
+  - The design's Logos README lists 14 files; only 3 SVGs and the GIF are in the folder. Enough for Phase 1; the illustrated (secondary) logos are not used yet.
 
 ### Shell and Login
 
-- [ ] **P4 Shell** (build 2 h · test 0.5 d)
+- [ ] **P4 Shell** (build 2 h · test 0.5 d) Rules: R1, R2 (Home counts), R4, R5.
   - Splash (SETU animation, "by SELCO Foundation"), login (Livelihood login call, consent checkbox kept), Home (Overview band with Due Installations / Due AMCs, Installation / AMC tabs by role, Needs your attention rows), side menu, bottom nav (Home, Installations, AMC), language switch, logout.
   - Replaces: welcome, login, role selection, home, installation report home.
   - Counts: today's 4 `_search` calls (assets) until N2. AMC counts: `visit/_search` with `isCountQuery: true`, one call per tile (final, per the AMC API contract); Delayed = `SCHEDULED` + `scheduledDateTo` before today.
-- [ ] **L1 Help, Privacy, Terms** (build 1 h · test 0.25 d)
-  - E4H `help_page`; content source to confirm. Toll-free number and videos "coming soon" until given.
-  - Privacy / Terms: the same web pages as today (`privacyPolicyUrl`, `termsAndConditionsUrl` from env), shown in the new page frame instead of the old dialog.
+  - Built in three steps:
+    - [x] **P4a Splash + login** — done 2026-12-17. `lib/features/shell/`: `splash_page.dart` (first screen; saved session → home, else login), `login_page.dart`, `app_languages.dart`. Old Welcome / Login stay registered (X1 removes them); logout and session expiry now open the new login.
+      - Login keeps the old rules: consent until accepted once, Remember me decides whether the phone's password manager saves the login (field_ui `FieldLoginScreen.autofillOnDispose`), trimmed user ID and password. No Forgot password (no API). The Help link appears with L1.
+      - R4: wrong user ID / password shows under the fields; no connection / server errors keep the snackbar.
+      - Language switch on the login photo (hidden with fewer than 2 languages); the app now starts in the saved language (`main.dart`; before, it reset to the first language on every start).
+      - Texts: `UiText` in `lib/features/i18n/` (E4H's approach, so `tool/new_ui_keys.py` works); old keys reused: `LOGIN_USER_ID`, `LOGIN_PASSWORD`, `LOGIN_TITLE`, `LOGIN_REMEMBER_ME`, `COMMON_REQUIRED_MESSAGE`, `COMMON_LOADING`, `COMMON_POWERED_BY`, consent keys. 7 `NEW_UI_` keys (`NEW_UI_LOCALISATION.md`).
+      - Tests: the old Welcome/login tests in `app_test.dart` / `amc_test.dart` now drive the splash and the new login (same rules); new tests for error placement.
+    - [x] **P4b Home + side menu** — done 2026-12-17. `lib/features/home/` (`home_page.dart`, `home_counts.dart`), `lib/features/shell/` (`side_menu.dart`, `user_modules.dart`).
+      - After login (and the old drawer's Home) every user lands on the new Home: no role selection, no separate AMC home (`utils/post_login_navigation.dart`). Installation and AMC tabs only when the user has both roles. The user type the old screens read follows the open tab.
+      - Installation numbers: the old `ActivityFacilityCountsBloc` (same status lists and phone-saved reports as the old lists), refreshed on open and on return. AMC numbers: `fetchAmcCounts`, through the same repository call each old AMC list uses (30-day window and "delayed" applied on the phone, as the lists do), stale replies ignored; "–" when unreadable. Both pinned by `test/features/home_statuses_test.dart`. Due Installations = Assigned; Due AMCs = the New AMC Report count.
+      - Projects and Bookmarked rows are left out until their data exists (Projects needs N2; installation bookmarks come with P5).
+      - Rows, Due cards and View all open the **old** lists and hubs until P5 / A1 (old AMC lists open on their first tab). The first AMC tap loads the AMC form once per session (the old AMC home's gate), with a loading box, a toast on failure, and a double-tap guard. Installation masters still load behind the old Home's gate.
+      - Side menu (design): Help (shows "Coming soon" until L1), Privacy, Terms (old policy pages until L1), user name, Log out with the confirm dialog. The old drawer's profile QR code is not in the design: confirm at the design call.
+      - The authenticated wrapper shows the old app bar and drawer only on old pages (route names not starting with `Field`).
+      - Not on Home yet: "Continue where you left" (needs the resume store from I1); the old Home's "sync pending" warning card (the design has none; unsent reports are counted under Pending approval, and sending moves to I6).
+    - [x] **P4c Bottom nav and wiring** — done 2026-12-17. `lib/features/shell/bottom_nav.dart`: `appBottomNav(context, tab)` for every new page (null tab for Help, Privacy, Terms), plus `openInstallations` / `openAmc`, which Home's rows use too.
+      - Tabs: Home, Installations (wrench), AMC (gears). A tab the user has no role for is hidden; one role gives two wide pills (design). Icon-only, labels for screen readers.
+      - Installations and AMC open the **old** hubs (same as Home's "View all") until P5 / A1; then they open the new lists. The AMC tab goes through the same first-tap form load as Home's AMC rows. Back returns to Home, which reloads its numbers.
+      - Old pages keep the old app bar and drawer and have no bar.
+      - Already done in P4a/P4b: post-login goes to the new Home, logout dialog. Language stays in the header (the design's menu has no language row).
+
+- [x] **L1 Help, Privacy, Terms** — done 2026-12-17. `lib/features/shell/`: `info_frame.dart`, `help_page.dart`, `legal_page.dart`; texts in `lib/features/i18n/help_text.dart`.
+  - Shared frame: signed in, the header has the menu and the bottom bar shows (no tab lit); from login (guest), only the logo and language button. Routes registered in both the signed-in and the signed-out trees.
+  - Help: the design's three cards. The toll-free number (`kHelpTollFreeNumber`) and the videos are "coming soon": the design's number and videos are samples. FAQ text is the design's: confirm it at the design call (some answers describe new-UI steps not built yet: bookmarks, Needs fix, Download on Approved).
+  - Privacy / Terms: the same web pages as today (`PRIVACY_POLICY_URL`, `TERMS_AND_CONDITIONS_URL`), now a page in the new frame, with a spinner, and a "try again" state when the page fails to load. The design's sample policy text is not used.
+  - Opened from: login consent links, login "Trouble logging in? Visit the Help Section", side menu. Old pages (old drawer, old login) keep the old dialog until X1.
 - **Checkpoint**: both roles and each single role go splash → login → home; logout; language switch.
 
 ### Installations list
 
-- [ ] **P5 Installations list** (build 3 h · test 1 d)
+- [ ] **P5 Installations list** (build 3 h · test 1 d) Rules: R1, R2, R3, R4.
   - field_ui: multi-asset `FieldInstallationCard` (`tabs` default, `stacked` for 2–3 assets), asset pills, asset panel, Filled row; FilterPanel Asset category.
   - `lib/features/installations/`: one screen, 4 tabs, search, sort, filter sheet, centre bookmarks (new local store, keyed by `facilityId`), Bookmarked page, empty states, only the open tab loads its list.
   - Filter option lists built from the loaded records (no filter-options API).
@@ -166,7 +238,7 @@ and the multi-asset card add some back.
 
 ### Solar report
 
-- [ ] **I1 Report hub** (build 1.5 h · test 0.5 d)
+- [ ] **I1 Report hub** (build 1.5 h · test 0.5 d) Rules: R1 (locked rows, back saves), R5.
   - `FieldReportHubScreen` for a solar asset: title centre name, subtitle asset name · place. Steps: Batteries, Inverter / PCU, Solar Panels, each BOM form in `draft.bomFormNames` (Luminaires, Load wiring, RMS, Solar system…), System Parameters, Photos, Invoice and Send.
   - Step state from `SolarInstallationDraft` (`submittedSections`, asset counts, form answers, media). On open runs the old summary's setup (draft load, MDMS, asset sync).
   - "Continue where you left" on Home: centre + asset, step N of 7, %.
@@ -180,7 +252,7 @@ and the multi-asset card add some back.
 - [ ] **I4 Photos + completion report** (build 1.5 h · test 0.5 d)
   - E4H `photo_step_page` on `installationMedia` (MDMS photo groups, geotag, replace, viewer) and `document_step_page` for the Installation Completion Report upload; `file_viewer_page` for images, videos, PDFs.
   - Replaces: installation images, media viewer.
-- [ ] **I5 Invoice and Send + completion code** (build 2 h · test 0.5 d)
+- [ ] **I5 Invoice and Send + completion code** (build 2 h · test 0.5 d) Rules: R1 (no maybePop loop, double tap), R4.
   - Invoice number (no invoice file: the design's upload card is left out); "Finish the other steps first" check; completion code with `FieldCodeInput`: Send code → 4 boxes → Verify and send, Resend after the server's wait, wrong-code message, online only. Uses `OtpRepository` and the same `markOtpRequested` / `markOtpVerified` records, then the old submit job.
   - Replaces: summary footer, OTP widget, completion section.
 
@@ -193,20 +265,20 @@ and the multi-asset card add some back.
 
 ### Results, rejections, summary, download
 
-- [ ] **I6 Sending + results** (build 1.5 h · test 0.5 d)
+- [ ] **I6 Sending + results** (build 1.5 h · test 0.5 d) Rules: R1 (fresh exits), R4 (non-retryable failures).
   - E4H `send_progress_page` + field_ui `outcome.dart`: Sending (ring + 4-part timeline from `OperationProgress` stages), Sent (Back to reports / Next installation), Not sent (reason, Try again, Submit later), Waiting for network. Solar and machine.
   - Replaces: sync loading, data save success, submitted save success, machine report success, operation progress overlay.
 - [ ] **I8 Rejected + fixes** (build 1.5 h · test 0.5 d)
   - Red "Rejected on <date>" banner, reviewer notes per step, flagged steps "Needs fix" from `sectionLabel` / `assetType` (BATTERY / INVERTER / PANEL → unit steps, installation image codes → Photos, BOM sections → their form, machine sections → their step, anything else → last step), Re-Submit when every flagged step is saved again. E4H `rejection.dart` + `FixTracker`, keyed per asset.
   - Replaces: resubmission mode of the overall summary and the machine form.
-- [ ] **I9 View summary + Download** (build 2 h · test 0.5 d)
+- [ ] **I9 View summary + Download** (build 2 h · test 0.5 d) Rules: R3 (cached choices first), R4.
   - Read-only summary for Pending approval / Approved / waiting-to-sync assets (E4H `review_page` read-only part), solar and machine. Approved card Download saves and opens the asset's report PDF.
   - Download Reports from the Approved tab (date, project, district, asset), `DUMMY-BACKEND` until N3.
   - Replaces: read-only modes of the overall summary and machine form.
 
 ### AMC (not in the design beyond the Home counts)
 
-- [ ] **A1 AMC list + schedule** (build 1.5 h · test 0.5 d)
+- [ ] **A1 AMC list + schedule** (build 1.5 h · test 0.5 d) Rules: R2, R3.
   - E4H `amc_page`: tabs New AMC Report, Pending code, Pending approval, Rejected, Approved; search, sort, bookmarks (Livelihood AMC store), paging, offline notice. AMC exists only for SOLAR rows, so every AMC card is a solar system (no machine AMC). "Visit {visitNumber} of {totalVisits}"; place names from the visit (`state`, `district`, `block`), not split from codes.
   - View Schedule restyled (10 / 20 / 30 days, Excel export) on field_ui.
   - Replaces: AMC home, AMC report home, AMC inbox, AMC select facility, AMC view schedule.
@@ -214,13 +286,14 @@ and the multi-asset card add some back.
   - AMC hub: System status (new step: "Is the end user using the system?", "Is the system functional?" for solar only, same save and queued send as `AmcSystemStatusPage`), AMC form on the renderer with visibility conditions, Images, Send for approval → end user code.
   - Follow the AMC API contract (16 Nov 2026): form keys exactly as `visitReport.responses.<key>`; one document type per photo, `AMC_VERIFICATION_PHOTO` required; final submit disabled before `submissionWindowOpensAt` ("Submission opens on {date}"), form fillable early; `AMC_PROGRAM_POC_EMAIL_NOT_CONFIGURED` → "Could not notify"; report PDF from `additionalDetails.reportPdf`. Form schema `common-masters.AMCFormSchema` on tenant `livelihood` (not loaded in MDMS yet).
   - Replaces: AMC system status, AMC dynamic form, AMC media upload, AMC OTP.
-- [ ] **A3 AMC send + rework + drafts** (build 1 h · test 0.25 d)
+- [ ] **A3 AMC send + rework + drafts** (build 1 h · test 0.25 d) Rules: R1 (code page back), R4.
   - E4H `amc_send_page`, rejected visits with reasons, Send again for failed sends, read-only summary, drafts.
   - Replaces: AMC draft, the view-only AMC pages.
 
 ### Switch-over
 
 - [ ] **X1 Switch-over** (build 2 h · test 1 d)
+  - Localisation: upload `NEW_UI_LOCALISATION.md` (Postman collection) to every environment, check its reused old keys exist there, then remove the fallback: drop `kNewUiTextFallback` and the `FALLBACK-L10N` branch in `context.ui` (`lib/features/i18n/ui_text.dart`), and `AppLocalizations.lookupCached` if nothing else uses it. Update `test/features/ui_text_test.dart` to expect the raw key.
   - New UI for every role; old pages, routes, old widgets and the global DIGIT theme removed; `MaterialApp` on `buildFieldTheme()`; tests for the new routes; full pass on a phone.
 
 ### Phase 1 totals
@@ -268,4 +341,4 @@ E4H's phase 2 work where it lands first.
 
 Update this line at the end of each session.
 
-- 2026-12-17: Design compared with the current app and with E4H; plan written; backend asks doc ready (to share after the design call). App copied to `frontend/mobile-apk` (as in E4H); P0 setup done there on branch `new-ui` (not committed). Next: P1 brand, then P4 shell. P5 (centre card) waits for the design call.
+- 2026-12-17: Design compared with the current app and with E4H; plan written; backend asks doc ready (to share after the design call). App copied to `frontend/mobile-apk` (as in E4H); P0 setup and P1 brand done there; E4H bug list turned into rules R1–R5 (route observer and log cap already added) on branch `new-ui` (not committed). P4a (splash + login), P4b (Home + side menu), P4c (bottom bar) and L1 (Help, Privacy, Terms) done. Next: P5 (centre card), after the design call. P5 (centre card) waits for the design call.

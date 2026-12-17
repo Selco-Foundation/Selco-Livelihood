@@ -597,8 +597,8 @@ void handleSessionExpired(BuildContext context) {
   );
   context.read<AuthBloc>().add(const AuthEvent.logout());
   context.router.root.replaceAll(
-    const [
-      UnauthenticatedRouteWrapper(children: [WelcomeRoute()])
+    [
+      UnauthenticatedRouteWrapper(children: [FieldLoginRoute()])
     ],
   );
 }

@@ -3,6 +3,11 @@ class Routes {
 
   static const welcome = 'welcome';
   static const login = 'login';
+  static const fieldSplash = 'splash';
+  static const fieldLogin = 'sign-in';
+  static const fieldHome = 'start';
+  static const fieldHelp = 'help';
+  static const fieldLegal = 'policy';
   static const home = 'home';
   static const installationReport = 'installation-report';
   static const newReports = 'new-reports';

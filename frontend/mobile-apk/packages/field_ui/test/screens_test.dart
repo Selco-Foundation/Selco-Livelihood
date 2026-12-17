@@ -41,6 +41,34 @@ void main() {
     expect(done, isTrue);
   });
 
+  testWidgets('animated splash: logo shown, powered-by after it plays, no wipe', (tester) async {
+    var done = false;
+    const brand = FieldBrand(
+      appName: 'ACME',
+      logoOnDark: SizedBox(),
+      logoMarkOnDark: SizedBox(),
+      logoStacked: SizedBox(),
+      poweredBy: 'ACME',
+      splashAnimation: SizedBox(key: Key('anim')),
+    );
+    await tester.pumpWidget(FieldBrandScope(
+      brand: brand,
+      child: MaterialApp(
+        home: FieldSplashScreen(duration: const Duration(milliseconds: 3900), onFinished: () => done = true),
+      ),
+    ));
+    expect(find.byKey(const Key('anim')), findsOneWidget);
+    Opacity by() => tester.widget<Opacity>(
+        find.ancestor(of: find.textContaining('ACME', findRichText: true), matching: find.byType(Opacity)).first);
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(by().opacity, 0);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(by().opacity, 1);
+    expect(find.byType(CustomPaint).evaluate().where((e) => (e.widget as CustomPaint).painter != null), isEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(done, isTrue);
+  });
+
   testWidgets('login enables, validates and submits', (tester) async {
     tester.view.physicalSize = const Size(1125, 2436);
     tester.view.devicePixelRatio = 3;

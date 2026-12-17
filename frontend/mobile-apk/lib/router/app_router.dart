@@ -6,6 +6,12 @@ import 'package:image_picker/image_picker.dart';
 import '../model/activity_facility_workflow/activity_facility_workflow.dart';
 import '../model/amc/scheduled_visit.dart';
 import '../model/solar_installation_draft.dart';
+import '../data/secure_storage/secureStore.dart';
+import '../features/home/home_page.dart';
+import '../features/shell/help_page.dart';
+import '../features/shell/legal_page.dart';
+import '../features/shell/login_page.dart';
+import '../features/shell/splash_page.dart';
 import '../pages/amc/amc_draft.dart';
 import '../pages/amc/amc_dynamic_form.dart';
 import '../pages/amc/amc_home.dart';
@@ -56,11 +62,18 @@ class AppRouter extends _$AppRouter {
           path: '/',
           initial: true,
           children: [
+            // New UI: splash and login. The old Welcome and Login stay
+            // registered until the switch-over removes them.
             AutoRoute(
-              page: WelcomeRoute.page,
-              path: Routes.welcome,
+              page: FieldSplashRoute.page,
+              path: Routes.fieldSplash,
               initial: true,
             ),
+            AutoRoute(page: FieldLoginRoute.page, path: Routes.fieldLogin),
+            // From login (guest frame).
+            AutoRoute(page: FieldHelpRoute.page, path: Routes.fieldHelp),
+            AutoRoute(page: FieldLegalRoute.page, path: Routes.fieldLegal),
+            AutoRoute(page: WelcomeRoute.page, path: Routes.welcome),
             AutoRoute(page: LoginRoute.page, path: Routes.login),
           ],
         ),
@@ -68,11 +81,15 @@ class AppRouter extends _$AppRouter {
           page: AuthenticatedRouteWrapper.page,
           path: '/app',
           children: [
+            // New UI Home; the old Home stays until the switch-over.
             AutoRoute(
-              page: HomeRoute.page,
-              path: Routes.home,
+              page: FieldHomeRoute.page,
+              path: Routes.fieldHome,
               initial: true,
             ),
+            AutoRoute(page: FieldHelpRoute.page, path: Routes.fieldHelp),
+            AutoRoute(page: FieldLegalRoute.page, path: Routes.fieldLegal),
+            AutoRoute(page: HomeRoute.page, path: Routes.home),
             AutoRoute(
               page: InstallationReportHomeRoute.page,
               path: Routes.installationReport,

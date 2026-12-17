@@ -172,6 +172,14 @@ void main() {
     }
   });
 
+  test('long reply bodies are cut in the log, short ones are not', () {
+    expect(LoggingInterceptor.capForLog('short'), 'short');
+    final long = 'a' * (LoggingInterceptor.maxLoggedBodyChars + 25);
+    final cut = LoggingInterceptor.capForLog(long);
+    expect(cut, startsWith('a' * LoggingInterceptor.maxLoggedBodyChars));
+    expect(cut, endsWith('… [25 more characters not printed]'));
+  });
+
   test('successful response logging excludes validation and unrelated calls',
       () {
     final lines = <String>[];

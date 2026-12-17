@@ -45,10 +45,22 @@ class AuthenticatedScreenWrapper extends StatelessWidget {
           ),
           BlocProvider<AmcOtpBloc>(create: (_) => AmcOtpBloc()),
         ],
-        child: const Scaffold(
-          appBar: LivelihoodAppBar(showMenu: true),
-          drawer: CustomDrawer(),
-          body: AutoRouter(),
+        child: AutoRouter(
+          builder: (context, content) {
+            // New-UI pages (route names `Field…`) bring their own header and
+            // side menu; old pages keep the old app bar and drawer until the
+            // switch-over. `content` keeps its key, so the stack survives the
+            // swap.
+            if (isNewUiRoute(context.watchRouter.current.name)) return content;
+            return Scaffold(
+              appBar: const LivelihoodAppBar(showMenu: true),
+              drawer: const CustomDrawer(),
+              body: content,
+            );
+          },
         ),
       );
 }
+
+/// New-UI pages are registered with `Field…` route names.
+bool isNewUiRoute(String name) => name.startsWith('Field');

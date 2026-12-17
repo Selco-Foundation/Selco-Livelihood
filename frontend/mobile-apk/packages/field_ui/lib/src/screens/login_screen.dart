@@ -69,7 +69,13 @@ class FieldLoginScreen extends StatefulWidget {
     this.languages,
     this.currentLanguage,
     this.onLanguageChanged,
+    this.autofillOnDispose = AutofillContextAction.commit,
   });
+
+  /// Keys for widget tests (and the app's own tests).
+  static const userIdKey = ValueKey('user-id-field');
+  static const passwordKey = ValueKey('password-field');
+  static const submitKey = ValueKey('login-button');
 
   final FieldLoginStrings strings;
 
@@ -94,6 +100,11 @@ class FieldLoginScreen extends StatefulWidget {
   final List<FieldLanguage>? languages;
   final String? currentLanguage;
   final ValueChanged<String>? onLanguageChanged;
+
+  /// What happens to the phone's autofill entry when the screen closes. An
+  /// app with a "Remember me" choice passes `cancel` and calls
+  /// `TextInput.finishAutofillContext` itself after a successful login.
+  final AutofillContextAction autofillOnDispose;
 
   @override
   State<FieldLoginScreen> createState() => _FieldLoginScreenState();
@@ -153,8 +164,10 @@ class _FieldLoginScreenState extends State<FieldLoginScreen> {
       languages: widget.languages,
       currentLanguage: widget.currentLanguage,
       onLanguageChanged: widget.onLanguageChanged,
+      autofillOnDispose: widget.autofillOnDispose,
       children: [
         FieldInput(
+          key: FieldLoginScreen.userIdKey,
           label: s.userIdLabel,
           required: true,
           controller: _user,
@@ -166,6 +179,7 @@ class _FieldLoginScreenState extends State<FieldLoginScreen> {
         ),
         const SizedBox(height: FieldSpace.s4),
         FieldInput(
+          key: FieldLoginScreen.passwordKey,
           label: s.passwordLabel,
           required: true,
           controller: _pass,
@@ -190,6 +204,7 @@ class _FieldLoginScreenState extends State<FieldLoginScreen> {
         if (widget.consent != null) widget.consent!,
         const SizedBox(height: FieldSpace.s4),
         FieldButton(
+          key: FieldLoginScreen.submitKey,
           label: widget.loading ? s.loggingIn : s.login,
           size: FieldButtonSize.md,
           fullWidth: true,
@@ -236,6 +251,7 @@ class FieldAuthLayout extends StatelessWidget {
     this.languages,
     this.currentLanguage,
     this.onLanguageChanged,
+    this.autofillOnDispose = AutofillContextAction.commit,
   });
 
   final String title;
@@ -245,6 +261,7 @@ class FieldAuthLayout extends StatelessWidget {
   final List<FieldLanguage>? languages;
   final String? currentLanguage;
   final ValueChanged<String>? onLanguageChanged;
+  final AutofillContextAction autofillOnDispose;
 
   @override
   Widget build(BuildContext context) {
@@ -301,6 +318,7 @@ class FieldAuthLayout extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(FieldSpace.s6, 30, FieldSpace.s6, FieldSpace.s6),
                 child: AutofillGroup(
+                  onDisposeAction: autofillOnDispose,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

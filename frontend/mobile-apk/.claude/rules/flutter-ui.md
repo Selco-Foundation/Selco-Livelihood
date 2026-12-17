@@ -2,9 +2,17 @@
 paths:
   - "lib/pages/**/*.dart"
   - "lib/widgets/**/*.dart"
+  - "lib/features/**/*.dart"
 ---
 
 # UI rules (pages & widgets)
+
+## New-UI screens (`lib/features/`)
+- Build with `field_ui` (`package:field_ui/field_ui.dart`): `FieldColors`, `FieldText`, `FieldSpace`, its components and screen templates. No DIGIT widgets, no hex literals.
+- Texts: `UiText('KEY', 'English')` in `lib/features/i18n/<area>_text.dart`, shown with `context.ui(...)` (English fallback until X1; never `context.translate` directly). Run `python3 tool/new_ui_keys.py` after adding texts. Reuse the old page's key when the old page had the text (R5 in NEW_UI_PLAN.md); new texts get `NEW_UI_` keys. List new keys with English in the summary.
+- Follow R1–R5 in NEW_UI_PLAN.md. Errors still go through `widgets/errors/app_error_notifier.dart`.
+
+## Old screens (`lib/pages/`, until the switch-over)
 
 - Use `digit_ui_components` before Material: `DigitCard`, `DigitButton`, `DigitTextFormInput`, `DigitSearchFormInput`, `DigitDropdown`, `DigitDivider`, `DigitTabBar`, `DigitStepper`.
 - Colours/text only from the theme, never hex literals:

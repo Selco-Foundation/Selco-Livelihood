@@ -15,11 +15,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:field_ui/field_ui.dart' show FieldBottomNav, FieldPressable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livelihood/blocs/localization/app_localization.dart';
 import 'package:livelihood/data/nosql/localization.dart' show Localization;
 import 'package:livelihood/data/network_manager.dart';
 import 'package:livelihood/blocs/amc_otp/amc_otp.dart';
+import 'package:livelihood/features/shell/login_page.dart';
+import 'package:livelihood/features/home/home_counts.dart';
+import 'package:livelihood/features/home/home_page.dart';
+import 'package:livelihood/features/shell/bottom_nav.dart';
+import 'package:livelihood/features/i18n/home_text.dart';
 import 'package:livelihood/main.dart';
 import 'package:livelihood/model/amc/amc_schedule.dart';
 import 'package:livelihood/model/amc/amc_site_details.dart';
@@ -27,8 +33,10 @@ import 'package:livelihood/model/amc/scheduled_visit.dart';
 import 'package:livelihood/model/appconfig/mdmsResponse.dart' show Language;
 import 'package:livelihood/model/login/loginModel.dart';
 import 'package:livelihood/model/response/responsemodel.dart';
-import 'package:livelihood/pages/amc/amc_home.dart';
-import 'package:livelihood/pages/home_page.dart';
+import 'package:livelihood/pages/amc/amc_report_home.dart';
+import 'package:livelihood/pages/installation_report_home_page.dart';
+import 'package:livelihood/pages/amc/amc_select_facility.dart';
+import 'package:livelihood/pages/installation_report_list_pages.dart';
 import 'package:livelihood/pages/role_selection.dart';
 import 'fixtures/amc_report_form_schema.dart';
 import 'package:livelihood/repositories/amc/amc_remote_data_source.dart';
@@ -1737,12 +1745,8 @@ void main() {
       final router = AppRouter();
       await tester.pumpWidget(LivelihoodApp(router: router));
       await tester.pumpAndSettle();
-      await router.replaceAll(
-        const [
-          UnauthenticatedRouteWrapper(children: [LoginRoute()])
-        ],
-      );
-      await tester.pumpAndSettle();
+      // The app opens on the splash, which leads to the new login.
+      expect(find.byType(FieldLoginPage), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
       await tester.pump();
@@ -1760,64 +1764,206 @@ void main() {
         ),
         'password',
       );
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('login-button')));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('an AMC-only user lands on AMC home after the form loads',
+    testWidgets('an AMC-only user lands on the new Home with AMC rows only',
         (tester) async {
       await loginAs(tester, [amcFieldStaffRoleCode]);
 
-      expect(find.byType(AmcHomePage), findsOneWidget);
-      expect(find.byType(HomePage), findsNothing);
-      expect(find.byKey(const ValueKey('amc-home-report')), findsOneWidget);
-      expect(find.byKey(const ValueKey('amc-home-data-sync')), findsOneWidget);
-      expect(
-          find.byKey(const ValueKey('amc-home-view-schedule')), findsOneWidget);
-      expect(
-          find.byKey(const ValueKey('amc-mdms-loading-dialog')), findsNothing);
-      expect(AmcModuleReadiness.isReady, isTrue);
-      // The AMC form schema was cached for offline use.
-      expect(_secureStorageValues.keys, contains('amcFormConfigsRaw'));
+      expect(find.byType(FieldHomePage), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-due-amcs')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-due-installations')), findsNothing);
+      expect(find.byKey(const ValueKey('home-amc-assigned')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-inst-assigned')), findsNothing);
+      // One module: no Installation / AMC tabs.
+      expect(find.text(HomeText.tabInstallation.en), findsNothing);
+      // The AMC form loads on the first AMC tap, not before.
+      expect(AmcModuleReadiness.isReady, isFalse);
       expect(_secureStorageValues['individualId'], 'amc.user');
     });
 
-    testWidgets('AMC home blocks entry with Retry when the form cannot load',
+    testWidgets('the first AMC tap loads the form, then opens the list',
+        (tester) async {
+      await loginAs(tester, [amcFieldStaffRoleCode]);
+
+      await tester.tap(find.byKey(const ValueKey('home-amc-assigned')));
+      // The old list keeps a spinner running, so pump a fixed time.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(find.byType(AmcSelectFacilityPage), findsOneWidget);
+      expect(AmcModuleReadiness.isReady, isTrue);
+      // The AMC form schema was cached for offline use.
+      expect(_secureStorageValues.keys, contains('amcFormConfigsRaw'));
+    });
+
+    testWidgets('when the AMC form cannot load, Home stays with a message',
         (tester) async {
       await loginAs(tester, [amcFieldStaffRoleCode],
           amc: _FakeAmcRemoteDataSource(failSchema: true));
 
-      expect(find.byType(AmcHomePage), findsOneWidget);
-      expect(find.byKey(const ValueKey('amc-mdms-retry')), findsOneWidget);
-      expect(find.text(tr(i18.amcCommon.somethingWentWrong)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('home-amc-assigned')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FieldHomePage), findsOneWidget);
+      expect(find.byType(AmcSelectFacilityPage), findsNothing);
+      expect(find.text(HomeText.amcLoadFailed.en), findsOneWidget);
       expect(AmcModuleReadiness.isReady, isFalse);
     });
 
-    testWidgets('an Installation + AMC user picks a module first',
+    testWidgets('an Installation + AMC user sees both on Home, no role picker',
         (tester) async {
       await loginAs(tester,
           [installationReportPartAEditorRoleCode, amcFieldStaffRoleCode]);
 
-      expect(find.byType(RoleSelectionPage), findsOneWidget);
-      expect(
-          find.byKey(const ValueKey('role-selection-staff')), findsOneWidget);
-      expect(find.byKey(const ValueKey('role-selection-amc')), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('role-selection-amc')));
+      expect(find.byType(FieldHomePage), findsOneWidget);
+      expect(find.byType(RoleSelectionPage), findsNothing);
+      expect(find.byKey(const ValueKey('home-due-installations')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-due-amcs')), findsOneWidget);
+      // Installation rows first; the AMC tab switches them.
+      expect(find.byKey(const ValueKey('home-inst-assigned')), findsOneWidget);
+      await tester.tap(find.text(HomeText.tabAmc.en));
       await tester.pumpAndSettle();
-
-      expect(find.byType(AmcHomePage), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-amc-assigned')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-inst-assigned')), findsNothing);
     });
 
-    testWidgets('an Installation + AMC user can pick Installation',
+    testWidgets('Home shows the AMC numbers and reloads them on return',
+        (tester) async {
+      var calls = 0;
+      final previous = amcHomeCounts;
+      amcHomeCounts = () async {
+        calls++;
+        return AmcCounts(
+            assigned: 4,
+            delayed: 1,
+            pendingApproval: 2,
+            pendingCode: calls == 1 ? 3 : 0,
+            rejected: 5,
+            approved: 6);
+      };
+      addTearDown(() => amcHomeCounts = previous);
+      final previousPrepare = prepareAmcModule;
+      prepareAmcModule = () async {};
+      addTearDown(() => prepareAmcModule = previousPrepare);
+
+      await loginAs(tester, [amcFieldStaffRoleCode]);
+      String countIn(String key) => tester
+          .widgetList<Text>(find.descendant(
+              of: find.byKey(ValueKey(key)), matching: find.byType(Text)))
+          .map((t) => t.data)
+          .last!;
+      expect(countIn('home-amc-assigned'), '4');
+      expect(countIn('home-amc-code'), '3');
+      expect(calls, 1);
+
+      // Open a list and come back: Home asks again (R1).
+      await tester.tap(find.byKey(const ValueKey('home-amc-rejected')));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      // Phone Back.
+      await tester.binding.handlePopRoute();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(calls, 2);
+      expect(countIn('home-amc-code'), '0');
+    });
+
+    testWidgets('a double tap on an AMC row opens one list', (tester) async {
+      final previousPrepare = prepareAmcModule;
+      prepareAmcModule = () => Future.delayed(const Duration(milliseconds: 300));
+      addTearDown(() => prepareAmcModule = previousPrepare);
+
+      await loginAs(tester, [amcFieldStaffRoleCode]);
+      await tester.tap(find.byKey(const ValueKey('home-amc-assigned')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('home-amc-assigned')),
+          warnIfMissed: false);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(AmcSelectFacilityPage, skipOffstage: false),
+          findsOneWidget);
+    });
+
+    testWidgets('an Installation + AMC user opens an installation list',
         (tester) async {
       await loginAs(tester,
           [installationReportPartAEditorRoleCode, amcFieldStaffRoleCode]);
 
-      await tester.tap(find.byKey(const ValueKey('role-selection-staff')));
-      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('home-inst-assigned')));
+      // The old list keeps a spinner running, so pump a fixed time.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
 
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(NewReportFacilitiesPage), findsOneWidget);
+    });
+
+    List<AppNavTab?> navTabs(WidgetTester tester) => tester
+        .widget<FieldBottomNav<AppNavTab?>>(find.byKey(const ValueKey('bottom-nav')))
+        .items
+        .map((i) => i.value)
+        .toList();
+
+    Future<void> tapNav(WidgetTester tester, int index) async {
+      await tester.tap(find
+          .descendant(
+              of: find.byKey(const ValueKey('bottom-nav')),
+              matching: find.byType(FieldPressable))
+          .at(index));
+      // Old pages keep spinners running, so pump a fixed time.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    testWidgets('the bottom bar shows only the tabs the user has a role for',
+        (tester) async {
+      await loginAs(tester, [amcFieldStaffRoleCode]);
+      expect(navTabs(tester), [AppNavTab.home, AppNavTab.amc]);
+    });
+
+    testWidgets('bottom bar: Installations opens the installation hub, Back returns Home',
+        (tester) async {
+      await loginAs(tester,
+          [installationReportPartAEditorRoleCode, amcFieldStaffRoleCode]);
+      expect(navTabs(tester),
+          [AppNavTab.home, AppNavTab.installations, AppNavTab.amc]);
+
+      await tapNav(tester, 1);
+      expect(find.byType(InstallationReportHomePage), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(FieldHomePage), findsOneWidget);
+      expect(find.byType(InstallationReportHomePage), findsNothing);
+    });
+
+    testWidgets('bottom bar: AMC loads the form, then opens the AMC hub',
+        (tester) async {
+      var prepared = 0;
+      final previousPrepare = prepareAmcModule;
+      prepareAmcModule = () async => prepared++;
+      addTearDown(() => prepareAmcModule = previousPrepare);
+
+      await loginAs(tester, [amcFieldStaffRoleCode]);
+      // The old AMC hub's header overflows at phone width with raw keys
+      // (tests show keys, not English); other old-AMC-page tests go wide too.
+      tester.view.physicalSize = const Size(1080, 2400);
+      await tester.pump();
+      await tapNav(tester, 1);
+
+      expect(prepared, 1);
+      expect(find.byType(AmcReportHomePage), findsOneWidget);
     });
   });
 }

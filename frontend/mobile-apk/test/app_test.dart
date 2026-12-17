@@ -17,7 +17,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:livelihood/blocs/activity_facility_counts/activity_facility_counts.dart';
 import 'package:livelihood/blocs/app_init/app_init.dart';
 import 'package:livelihood/blocs/localization/app_localization.dart';
@@ -36,12 +35,19 @@ import 'package:livelihood/repositories/app_init_repo.dart';
 import 'package:livelihood/utils/workflow_status.dart';
 import 'package:livelihood/utils/i18_key_constants.dart' as i18;
 import 'package:livelihood/utils/operation_progress.dart';
+import 'package:field_ui/field_ui.dart' show FieldButton, FieldLoginScreen, FieldSideNav;
+import 'package:livelihood/features/home/home_page.dart';
+import 'package:livelihood/features/i18n/help_text.dart';
+import 'package:livelihood/features/i18n/shell_text.dart';
+import 'package:livelihood/features/shell/help_page.dart';
+import 'package:livelihood/features/shell/legal_page.dart';
+import 'package:livelihood/features/shell/login_page.dart';
+import 'package:livelihood/utils/error_i18n.dart';
 import 'package:livelihood/main.dart';
 import 'package:livelihood/model/solar_installation_draft.dart';
 import 'package:livelihood/pages/installation_report_home_page.dart';
 import 'package:livelihood/pages/installation_report_list_pages.dart';
 import 'package:livelihood/pages/home_page.dart';
-import 'package:livelihood/pages/login_page.dart';
 import 'package:livelihood/pages/machine_form.dart';
 import 'package:livelihood/pages/machine_report_success_page.dart';
 import 'package:livelihood/pages/submitted_save_success.dart';
@@ -555,12 +561,8 @@ void main() {
     final router = AppRouter();
     await tester.pumpWidget(LivelihoodApp(router: router));
     await tester.pumpAndSettle();
-    await router.replaceAll(
-      const [
-        UnauthenticatedRouteWrapper(children: [LoginRoute()])
-      ],
-    );
-    await tester.pumpAndSettle();
+    // The app opens on the splash, which leads to the new login.
+    expect(find.byType(FieldLoginPage), findsOneWidget);
   }
 
   Future<AppRouter> pumpAuthenticatedRoute(
@@ -601,33 +603,23 @@ void main() {
     expect(screenSources, isNot(contains('pushAndRemoveUntil(')));
   });
 
-  testWidgets(
-      'stored authenticated session shows Welcome, proceeding opens Home directly',
+  testWidgets('a stored session goes from the splash straight to Home',
       (tester) async {
     setMobileViewport(tester, const Size(390, 844));
     final response = _cannedLoginResponse(approved: true);
     _secureStorageValues['accessToken'] = response.access_token;
     _secureStorageValues['accessInfo'] = jsonEncode(response.toJson());
 
-    final router = AppRouter();
-    await tester.pumpWidget(LivelihoodApp(router: router));
+    await tester.pumpWidget(LivelihoodApp(router: AppRouter()));
     await tester.pumpAndSettle();
 
-    // Welcome is always the entry screen, even with a valid stored session —
-    // it must not auto-redirect to Home.
-    expect(find.byKey(const ValueKey('proceed-button')), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('proceed-button')));
-    await tester.pumpAndSettle();
-
-    // Tapping Proceed with an existing session skips Login entirely.
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-menu-button')), findsOneWidget);
-    expect(find.byType(LoginPage), findsNothing);
+    expect(find.byType(FieldHomePage), findsOneWidget);
+    expect(find.byType(FieldLoginPage), findsNothing);
   });
 
-  testWidgets('incomplete stored session remains on Welcome', (tester) async {
+  testWidgets('without a complete stored session the splash opens login',
+      (tester) async {
+    setMobileViewport(tester, const Size(390, 844));
     final response = _cannedLoginResponse(approved: true).copyWith(
       refresh_token: null,
     );
@@ -637,88 +629,49 @@ void main() {
     await tester.pumpWidget(const LivelihoodApp());
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('proceed-button')), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
+    expect(find.byType(FieldLoginPage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsNothing);
   });
 
-  testWidgets('welcome uses E4H DIGIT components and navigates to login', (
-    tester,
-  ) async {
-    setMobileViewport(tester, const Size(390, 844));
-    await tester.pumpWidget(const LivelihoodApp());
-    await tester.pumpAndSettle();
-
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.backgroundColor, const Color(0xFF0B4B66));
-    expect(find.byType(ScrollableContent), findsOneWidget);
-    expect(find.byType(DigitCard), findsNWidgets(2));
-
-    final welcomeHeading = tester.widget<Text>(
-      find.text(tr(i18.welcome.welcomeTitle)),
-    );
-    expect(welcomeHeading.style?.fontFamily, 'Roboto Condensed');
-    expect(welcomeHeading.style?.fontSize, 32);
-    expect(welcomeHeading.style?.fontWeight, FontWeight.w700);
-
-    for (var i = 1; i <= 5; i++) {
-      final imagePath = 'assets/images/welcome_$i.png';
-      final image = tester.widget<Image>(find.byKey(ValueKey(imagePath)));
-      expect(image.width, spacer12 * 2);
-      expect(image.height, spacer12 * 2);
-    }
-
-    final proceedButton = tester.widget<DigitButton>(
-      find.byKey(const ValueKey('proceed-button')),
-    );
-    expect(proceedButton.type, DigitButtonType.primary);
-    expect(proceedButton.size, DigitButtonSize.large);
-    expect(proceedButton.suffixIcon, Icons.arrow_forward_outlined);
-
-    await tester.tap(find.byKey(const ValueKey('proceed-button')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.text(tr(i18.login.login)), findsNWidgets(2));
-  });
-
-  testWidgets('login uses DIGIT controls and validates fields locally', (
+  testWidgets('login enables Log in only with both fields and consent', (
     tester,
   ) async {
     await pumpLogin(tester);
 
-    expect(find.byType(DigitCard), findsOneWidget);
-    expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.byType(PoweredByDigit), findsOneWidget);
-
     final loginButtonFinder = find.byKey(const ValueKey('login-button'));
-    var loginButton = tester.widget<DigitButton>(loginButtonFinder);
-    expect(loginButton.type, DigitButtonType.primary);
-    expect(loginButton.size, DigitButtonSize.large);
-    expect(loginButton.isDisabled, isTrue);
+    bool enabled() => tester.widget<FieldButton>(loginButtonFinder).onPressed != null;
+    expect(enabled(), isFalse);
 
-    final passwordField = find.byKey(const ValueKey('password-field'));
     final passwordInput = find.descendant(
-      of: passwordField,
+      of: find.byKey(const ValueKey('password-field')),
       matching: find.byType(EditableText),
     );
     expect(tester.widget<EditableText>(passwordInput).obscureText, isTrue);
-    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.tap(find.bySemanticsLabel(ShellText.showPassword.en));
     await tester.pump();
     expect(tester.widget<EditableText>(passwordInput).obscureText, isFalse);
 
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('user-id-field')),
+        matching: find.byType(EditableText),
+      ),
+      'demo.user',
+    );
+    await tester.enterText(passwordInput, 'password');
+    await tester.pump();
+    // Consent is still needed on this phone.
+    expect(enabled(), isFalse);
+
     await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
     await tester.pump();
-    loginButton = tester.widget<DigitButton>(loginButtonFinder);
-    expect(loginButton.isDisabled, isFalse);
+    expect(enabled(), isTrue);
 
-    await tester.tap(loginButtonFinder);
-    await tester.pump();
-    expect(find.text(tr(i18.common.requiredMessage)), findsNWidgets(2));
-
-    expect(find.byKey(const ValueKey('forgot-password-button')), findsNothing);
+    // No Forgot password (no API) and no Help link until the Help page.
+    expect(find.text('Forgot Password'), findsNothing);
   });
 
-  testWidgets('authenticated drawer retains profile and logs out', (
+  testWidgets('side menu shows the user and logs out after confirming', (
     tester,
   ) async {
     var logoutCalled = false;
@@ -729,57 +682,123 @@ void main() {
     addTearDown(() => loginAuthRepository = HttpAuthRepository());
 
     await pumpLogin(tester);
-
-    final loginButtonFinder = find.byKey(const ValueKey('login-button'));
     await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('user-id-field')),
+        matching: find.byType(EditableText),
+      ),
+      'demo.user',
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('password-field')),
+        matching: find.byType(EditableText),
+      ),
+      'password',
+    );
     await tester.pump();
-
-    final userIdInput = find.descendant(
-      of: find.byKey(const ValueKey('user-id-field')),
-      matching: find.byType(EditableText),
-    );
-    final passwordInput = find.descendant(
-      of: find.byKey(const ValueKey('password-field')),
-      matching: find.byType(EditableText),
-    );
-    await tester.enterText(userIdInput, 'demo.user');
-    await tester.enterText(passwordInput, 'password');
-    await tester.tap(loginButtonFinder);
+    await tester.tap(find.byKey(const ValueKey('login-button')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsOneWidget);
-    expect(find.byType(LoginPage), findsNothing);
+    expect(find.byType(FieldHomePage), findsOneWidget);
     expect(_secureStorageValues['loginConsentAccepted'], 'true');
+    // New pages bring their own header: no old app bar or drawer.
+    expect(find.byKey(const ValueKey('home-menu-button')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('home-menu-button')));
+    await tester.tap(find.bySemanticsLabel(ShellText.menu.en));
     await tester.pumpAndSettle();
-
-    expect(find.byType(CustomDrawer), findsOneWidget);
+    expect(find.byType(FieldSideNav), findsOneWidget);
     expect(find.text('Field Staff'), findsOneWidget);
-    expect(find.text('9900223344'), findsOneWidget);
-    expect(find.byType(QrImageView), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey(
-        'drawer-profile-qr-9e8934d3-a52e-4ac5-be8b-aab5011f851a',
-      )),
-      findsOneWidget,
-    );
-    expect(find.text(tr(i18.common.home)), findsOneWidget);
-    expect(find.text(tr(i18.login.privacyPolicy)), findsOneWidget);
-    expect(find.text(tr(i18.login.termsOfUse)), findsOneWidget);
-    expect(find.text(tr(i18.common.logout)), findsOneWidget);
+    expect(find.text(ShellText.help.en), findsOneWidget);
+    expect(find.text(ShellText.privacyPolicy.en), findsOneWidget);
+    expect(find.text(ShellText.termsOfUse.en), findsOneWidget);
 
-    await tester.tap(find.text(tr(i18.common.logout)));
+    await tester.tap(find.bySemanticsLabel(ShellText.logout.en));
+    await tester.pumpAndSettle();
+    // Cancel keeps the user signed in.
+    await tester.tap(find.byKey(const ValueKey('logout-cancel')));
+    await tester.pumpAndSettle();
+    expect(logoutCalled, isFalse);
+    expect(find.byType(FieldHomePage), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(ShellText.menu.en));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(ShellText.logout.en));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('logout-confirm')));
     await tester.pumpAndSettle();
 
     expect(logoutCalled, isTrue);
     expect(_secureStorageValues['loginConsentAccepted'], 'true');
-    expect(find.byType(HomePage), findsNothing);
-    expect(find.byKey(const ValueKey('proceed-button')), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsNothing);
+    expect(find.byType(FieldLoginPage), findsOneWidget);
+  });
+
+  testWidgets('side menu opens Help, Privacy and Terms with the bottom bar',
+      (tester) async {
+    legalWebViewTestBody =
+        (context) => const SizedBox(key: ValueKey('legal-web'));
+    addTearDown(() => legalWebViewTestBody = null);
+    loginAuthRepository = _StubAuthRepository(
+      (body) async => _cannedLoginResponse(approved: true),
+    );
+    addTearDown(() => loginAuthRepository = HttpAuthRepository());
+
+    await pumpLogin(tester);
+    await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('user-id-field')),
+        matching: find.byType(EditableText),
+      ),
+      'demo.user',
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('password-field')),
+        matching: find.byType(EditableText),
+      ),
+      'password',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('login-button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(FieldHomePage), findsOneWidget);
+
+    Future<void> fromMenu(String label) async {
+      await tester.tap(find.bySemanticsLabel(ShellText.menu.en).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(FieldHomePage), findsOneWidget);
+    }
+
+    await fromMenu(ShellText.help.en);
+    expect(find.byType(FieldHelpPage), findsOneWidget);
+    // Signed in: menu and bottom bar, no tab highlighted.
+    expect(find.byKey(const ValueKey('bottom-nav')), findsOneWidget);
+    await back();
+
+    await fromMenu(ShellText.privacyPolicy.en);
+    expect(find.byType(FieldLegalPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('legal-web')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bottom-nav')), findsOneWidget);
+    await back();
+
+    await fromMenu(ShellText.termsOfUse.en);
+    expect(find.byType(FieldLegalPage), findsOneWidget);
+    expect(find.text(ShellText.termsOfUse.en), findsOneWidget);
+    await back();
   });
 
   testWidgets(
-      'session expiry logs out, notifies, and returns to Welcome — '
+      'session expiry logs out, notifies, and returns to login — '
       'repeatably across the app lifetime', (tester) async {
     addTearDown(AuthTokenInterceptor.resetLogoutGuard);
 
@@ -806,6 +825,7 @@ void main() {
       );
       await tester.enterText(userIdInput, 'demo.user');
       await tester.enterText(passwordInput, 'password');
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('login-button')));
       await tester.pumpAndSettle();
     }
@@ -815,14 +835,14 @@ void main() {
     // `onSessionExpired` hook — replicate that exact sequence here rather
     // than faking a real 401 round trip just to reach it.
     await login();
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsOneWidget);
 
     await HttpAuthRepository().logout();
     await AuthTokenInterceptor.onSessionExpired!();
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsNothing);
-    expect(find.byKey(const ValueKey('proceed-button')), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsNothing);
+    expect(find.byType(FieldLoginPage), findsOneWidget);
     expect(find.text(tr(i18.common.sessionExpired)), findsOneWidget);
     expect(_secureStorageValues.containsKey('accessToken'), isFalse);
     expect(_secureStorageValues.containsKey('accessInfo'), isFalse);
@@ -839,17 +859,15 @@ void main() {
     // fresh login — protects the *real* exhausted-retries 401 path; that
     // guard itself needs a mocked HTTP round trip to exercise directly and
     // isn't covered by this test.)
-    await tester.tap(find.byKey(const ValueKey('proceed-button')));
-    await tester.pumpAndSettle();
     await login();
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsOneWidget);
 
     await HttpAuthRepository().logout();
     await AuthTokenInterceptor.onSessionExpired!();
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsNothing);
-    expect(find.byKey(const ValueKey('proceed-button')), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsNothing);
+    expect(find.byType(FieldLoginPage), findsOneWidget);
     expect(find.text(tr(i18.common.sessionExpired)), findsOneWidget);
   });
 
@@ -877,20 +895,74 @@ void main() {
     );
     await tester.enterText(userIdInput, 'demo.user');
     await tester.enterText(passwordInput, 'password');
+    await tester.pump();
     await tester.tap(loginButtonFinder);
     await tester.pumpAndSettle();
 
     expect(find.text(tr(i18.login.accessRoleRequired)), findsOneWidget);
-    expect(find.byType(LoginPage), findsOneWidget);
-    expect(find.byType(HomePage), findsNothing);
+    expect(find.byType(FieldLoginPage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsNothing);
     expect(_secureStorageValues, isNot(contains('loginConsentAccepted')));
   });
+
+  for (final scenario in [
+    (code: LoginErrorCode.invalidCredentials, inline: true),
+    (code: LoginErrorCode.noInternet, inline: false),
+    (code: LoginErrorCode.serverError, inline: false),
+  ]) {
+    testWidgets(
+        'login failure ${scenario.code.name} shows '
+        '${scenario.inline ? 'under the fields' : 'as a snackbar'}',
+        (tester) async {
+      loginAuthRepository = _StubAuthRepository(
+        (body) async => throw AppNetworkException(scenario.code),
+      );
+      addTearDown(() => loginAuthRepository = HttpAuthRepository());
+      await pumpLogin(tester);
+      await tester.tap(find.byKey(const ValueKey('consent-checkbox')));
+      for (final key in ['user-id-field', 'password-field']) {
+        await tester.enterText(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(EditableText),
+            ),
+            key == 'user-id-field' ? 'demo.user' : 'password');
+      }
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('login-button')));
+      await tester.pumpAndSettle();
+
+      final key = i18KeyForNetworkError(AppNetworkException(scenario.code));
+      final inSnackBar = find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text(tr(key)),
+      );
+      // "Wrong user ID or password" and "no connection" / "server error"
+      // must never read the same (R4).
+      expect(find.text(tr(key)), findsOneWidget);
+      expect(inSnackBar, scenario.inline ? findsNothing : findsOneWidget);
+      expect(find.byType(FieldLoginPage), findsOneWidget);
+      expect(_secureStorageValues, isNot(contains('loginConsentAccepted')));
+
+      // Editing a field clears the inline message.
+      if (scenario.inline) {
+        await tester.enterText(
+            find.descendant(
+              of: find.byKey(const ValueKey('password-field')),
+              matching: find.byType(EditableText),
+            ),
+            'password2');
+        await tester.pump();
+        expect(find.text(tr(key)), findsNothing);
+      }
+    });
+  }
 
   testWidgets('login fields always carry autofill hints', (tester) async {
     await pumpLogin(tester);
     Iterable<TextField> inputs() => tester.widgetList<TextField>(
           find.descendant(
-            of: find.byType(LoginPage),
+            of: find.byType(FieldLoginPage),
             matching: find.byType(TextField),
           ),
         );
@@ -900,7 +972,8 @@ void main() {
     }
 
     expectHints();
-    expect(find.text(tr(i18.login.rememberMe)), findsOneWidget);
+    // New-UI texts show their English until the keys are uploaded.
+    expect(find.text(ShellText.rememberMe.en), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('remember-me-checkbox')));
     await tester.pump();
     expectHints();
@@ -935,6 +1008,7 @@ void main() {
         await tester.pump();
       }
       tester.testTextInput.log.clear();
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('login-button')));
       await tester.pumpAndSettle();
       List<Object?> finishArgs() => tester.testTextInput.log
@@ -944,7 +1018,7 @@ void main() {
       if (!scenario.approved) {
         // Session stays open for a retry; nothing is committed.
         expect(finishArgs(), isNot(contains(true)));
-        expect(find.byType(LoginPage), findsOneWidget);
+        expect(find.byType(FieldLoginPage), findsOneWidget);
         return;
       }
       // The explicit commit/cancel comes first; the AutofillGroup's own
@@ -954,7 +1028,7 @@ void main() {
           hasLength(scenario.optIn ? 1 : 0));
       expect(_secureStorageValues['loginAutofillEnabled'],
           scenario.optIn ? 'true' : null);
-      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(FieldHomePage), findsOneWidget);
     });
   }
 
@@ -976,6 +1050,7 @@ void main() {
           key == 'user-id-field' ? 'demo.user' : 'password');
     }
     tester.testTextInput.log.clear();
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('login-button')));
     await tester.pumpAndSettle();
     expect(
@@ -983,7 +1058,7 @@ void main() {
             call.method == 'TextInput.finishAutofillContext' &&
             call.arguments == true),
         hasLength(1));
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsOneWidget);
   });
 
   testWidgets('saved remember me hides checkbox and enables autofill',
@@ -1031,11 +1106,12 @@ void main() {
             ),
             key == 'user-id-field' ? 'demo.user' : 'password');
       }
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('login-button')));
       await tester.pumpAndSettle();
       expect(_secureStorageValues['loginAutofillEnabled'],
           approved && !scenario.writeFails ? 'true' : null);
-      if (approved) expect(find.byType(HomePage), findsOneWidget);
+      if (approved) expect(find.byType(FieldHomePage), findsOneWidget);
     });
   }
 
@@ -1045,10 +1121,7 @@ void main() {
     await pumpLogin(tester);
 
     expect(find.byKey(const ValueKey('consent-checkbox')), findsNothing);
-    final loginButton = tester.widget<DigitButton>(
-      find.byKey(const ValueKey('login-button')),
-    );
-    expect(loginButton.isDisabled, isFalse);
+    expect(tester.widget<FieldLoginScreen>(find.byType(FieldLoginScreen)).canSubmit, isTrue);
   });
 
   testWidgets('consent read failure falls back to requiring consent', (
@@ -1059,10 +1132,7 @@ void main() {
     await pumpLogin(tester);
 
     expect(find.byKey(const ValueKey('consent-checkbox')), findsOneWidget);
-    final loginButton = tester.widget<DigitButton>(
-      find.byKey(const ValueKey('login-button')),
-    );
-    expect(loginButton.isDisabled, isTrue);
+    expect(tester.widget<FieldLoginScreen>(find.byType(FieldLoginScreen)).canSubmit, isFalse);
   });
 
   testWidgets('consent write failure does not block successful login', (
@@ -1091,16 +1161,19 @@ void main() {
       ),
       'password',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('login-button')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsOneWidget);
     expect(_secureStorageValues, isNot(contains('loginConsentAccepted')));
   });
 
-  testWidgets('policy link opens an in-app WebView dialog', (tester) async {
-    debugPolicyWebViewBodyBuilder = (context) => const SizedBox();
-    addTearDown(() => debugPolicyWebViewBodyBuilder = null);
+  testWidgets('policy link opens the Privacy page in the guest frame',
+      (tester) async {
+    legalWebViewTestBody =
+        (context) => const SizedBox(key: ValueKey('legal-web'));
+    addTearDown(() => legalWebViewTestBody = null);
 
     await pumpLogin(tester);
 
@@ -1115,9 +1188,41 @@ void main() {
     (privacySpan.recognizer! as TapGestureRecognizer).onTap!();
     await tester.pumpAndSettle();
 
-    expect(find.byType(PolicyWebViewDialog), findsOneWidget);
+    expect(find.byType(FieldLegalPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('legal-web')), findsOneWidget);
     expect(find.text(tr(i18.login.privacyPolicy)), findsOneWidget);
-    expect(find.byType(DigitButton), findsNWidgets(1));
+    // Not signed in: no menu and no bottom bar.
+    expect(find.bySemanticsLabel(ShellText.menu.en), findsNothing);
+    expect(find.byKey(const ValueKey('bottom-nav')), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FieldLoginPage), findsOneWidget);
+  });
+
+  testWidgets('login help link opens the Help Section', (tester) async {
+    await pumpLogin(tester);
+
+    // Below the form; scroll it into view as a user would.
+    await tester.ensureVisible(find.text(ShellText.helpLink.en));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(ShellText.helpLink.en));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FieldHelpPage), findsOneWidget);
+    expect(find.text(HelpText.tollFreeSoon.en), findsOneWidget);
+    expect(find.text(HelpText.videosSoon.en), findsOneWidget);
+    expect(find.byKey(const ValueKey('bottom-nav')), findsNothing);
+    // FAQ answers open on tap.
+    final (question, answer) = HelpText.faq.first;
+    expect(find.text(answer.en), findsNothing);
+    await tester.tap(find.text(question.en));
+    await tester.pumpAndSettle();
+    expect(find.text(answer.en), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FieldLoginPage), findsOneWidget);
   });
 
   testWidgets('home follows the requested section order and DIGIT styling', (
@@ -1364,7 +1469,7 @@ void main() {
     }
   });
 
-  testWidgets('drawer is shared by nested routes and Home resets navigation', (
+  testWidgets('old drawer Home on old pages returns to the new Home', (
     tester,
   ) async {
     setMobileViewport(tester, const Size(390, 844));
@@ -1381,7 +1486,7 @@ void main() {
     await tester.tap(find.text(tr(i18.common.home)));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byType(FieldHomePage), findsOneWidget);
     expect(find.byType(InstallationReportHomePage), findsNothing);
   });
 
@@ -4710,7 +4815,7 @@ void main() {
   ) async {
     for (final size in <Size>[const Size(360, 800), const Size(390, 844)]) {
       await pumpLogin(tester, size: size);
-      expect(find.byKey(const ValueKey('login-scroll-view')), findsOneWidget);
+      expect(find.byType(FieldLoginScreen), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'overflow at $size');
 
       await tester.pumpWidget(

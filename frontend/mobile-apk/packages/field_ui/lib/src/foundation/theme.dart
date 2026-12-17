@@ -16,6 +16,8 @@ class FieldBrand {
     this.splashLogo,
     this.loginLogo,
     this.loginHero,
+    this.splashAnimation,
+    this.splashAnimationLength = const Duration(milliseconds: 3000),
   });
 
   final String appName;
@@ -41,6 +43,12 @@ class FieldBrand {
 
   /// Photo at the top of the login screen (with its own bottom wave).
   final Widget? loginHero;
+
+  /// Animated logo that plays once on the splash (110×165 box). When set,
+  /// the splash shows it as it is, with no grow-in and no wipe, and fades
+  /// "Powered by …" in once it has played for [splashAnimationLength].
+  final Widget? splashAnimation;
+  final Duration splashAnimationLength;
 }
 
 class FieldBrandScope extends InheritedWidget {
@@ -59,8 +67,7 @@ class FieldBrandScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<FieldBrandScope>()?.brand;
 
   @override
-  bool updateShouldNotify(FieldBrandScope oldWidget) =>
-      oldWidget.brand != brand;
+  bool updateShouldNotify(FieldBrandScope oldWidget) => oldWidget.brand != brand;
 }
 
 /// Material theme matching the design tokens, so stock widgets that slip

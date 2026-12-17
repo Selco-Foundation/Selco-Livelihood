@@ -205,6 +205,45 @@ abstract class _$AppRouter extends RootStackRouter {
         ),
       );
     },
+    FieldHelpRoute.name: (routeData) {
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: const FieldHelpPage(),
+      );
+    },
+    FieldHomeRoute.name: (routeData) {
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: const FieldHomePage(),
+      );
+    },
+    FieldLegalRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldLegalRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldLegalPage(
+          key: args.key,
+          kind: args.kind,
+        ),
+      );
+    },
+    FieldLoginRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldLoginRouteArgs>(
+          orElse: () => const FieldLoginRouteArgs());
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldLoginPage(
+          key: args.key,
+          secureStore: args.secureStore,
+        ),
+      );
+    },
+    FieldSplashRoute.name: (routeData) {
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: const FieldSplashPage(),
+      );
+    },
     HomeRoute.name: (routeData) {
       return AutoRoutePage<dynamic>(
         routeData: routeData,
@@ -1064,6 +1103,124 @@ class DynamicBomFormRouteArgs {
   String toString() {
     return 'DynamicBomFormRouteArgs{key: $key, draft: $draft, schemaName: $schemaName, pageName: $pageName, readOnly: $readOnly}';
   }
+}
+
+/// generated route for
+/// [FieldHelpPage]
+class FieldHelpRoute extends PageRouteInfo<void> {
+  const FieldHelpRoute({List<PageRouteInfo>? children})
+      : super(
+          FieldHelpRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldHelpRoute';
+
+  static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FieldHomePage]
+class FieldHomeRoute extends PageRouteInfo<void> {
+  const FieldHomeRoute({List<PageRouteInfo>? children})
+      : super(
+          FieldHomeRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldHomeRoute';
+
+  static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FieldLegalPage]
+class FieldLegalRoute extends PageRouteInfo<FieldLegalRouteArgs> {
+  FieldLegalRoute({
+    Key? key,
+    required LegalKind kind,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldLegalRoute.name,
+          args: FieldLegalRouteArgs(
+            key: key,
+            kind: kind,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldLegalRoute';
+
+  static const PageInfo<FieldLegalRouteArgs> page =
+      PageInfo<FieldLegalRouteArgs>(name);
+}
+
+class FieldLegalRouteArgs {
+  const FieldLegalRouteArgs({
+    this.key,
+    required this.kind,
+  });
+
+  final Key? key;
+
+  final LegalKind kind;
+
+  @override
+  String toString() {
+    return 'FieldLegalRouteArgs{key: $key, kind: $kind}';
+  }
+}
+
+/// generated route for
+/// [FieldLoginPage]
+class FieldLoginRoute extends PageRouteInfo<FieldLoginRouteArgs> {
+  FieldLoginRoute({
+    Key? key,
+    SecureStore? secureStore,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldLoginRoute.name,
+          args: FieldLoginRouteArgs(
+            key: key,
+            secureStore: secureStore,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldLoginRoute';
+
+  static const PageInfo<FieldLoginRouteArgs> page =
+      PageInfo<FieldLoginRouteArgs>(name);
+}
+
+class FieldLoginRouteArgs {
+  const FieldLoginRouteArgs({
+    this.key,
+    this.secureStore,
+  });
+
+  final Key? key;
+
+  final SecureStore? secureStore;
+
+  @override
+  String toString() {
+    return 'FieldLoginRouteArgs{key: $key, secureStore: $secureStore}';
+  }
+}
+
+/// generated route for
+/// [FieldSplashPage]
+class FieldSplashRoute extends PageRouteInfo<void> {
+  const FieldSplashRoute({List<PageRouteInfo>? children})
+      : super(
+          FieldSplashRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSplashRoute';
+
+  static const PageInfo<void> page = PageInfo<void>(name);
 }
 
 /// generated route for

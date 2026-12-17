@@ -1,6 +1,7 @@
 # Livelihood Mobile (Flutter), new UI
 
 This is the new-UI copy of `mobile/` (see NEW_UI_PLAN.md). `mobile/` stays untouched; make changes here.
+Before building or reviewing a new-UI screen, follow "Rules from E4H's bugs" (R1–R5) in NEW_UI_PLAN.md.
 
 Flutter app for SELCO Livelihood field staff/vendors: installation reports, asset/BOM flow, AMC visits.
 Package name `livelihood`. Built on eGov DIGIT packages (`digit_ui_components`, `digit_forms_engine`).

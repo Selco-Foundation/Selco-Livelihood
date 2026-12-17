@@ -2,65 +2,34 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../blocs/user_type/user_type.dart';
+import '../features/shell/user_modules.dart';
 import '../model/response/responsemodel.dart';
 import '../router/app_router.dart';
 import 'role_login_resolver.dart';
 
-/// Post-login routing:
-/// several modules → role selection, AMC only → AMC home, otherwise the
-/// installation Home. Shared by Login and Welcome (auto-login).
+/// Post-login routing (splash, login): always the new Home, which shows
+/// Installation and AMC side by side. It replaces role selection and the
+/// separate AMC home.
 void navigateAfterLogin(BuildContext context, UserRequest userRequest) {
-  final resolution = RoleLoginResolver.resolveRoles(userRequest.roles);
-
-  if (resolution.requiresSelection) {
-    context.router.root.replaceAll(
-      const [
-        AuthenticatedRouteWrapper(children: [RoleSelectionRoute()])
-      ],
-    );
-    return;
-  }
-
-  final directUserType = resolution.directUserType ?? USER_TYPES.FIELD_STAFF;
-  // Nullable lookup: widget tests pump pages without this bloc.
-  context.read<UserTypeBloc?>()?.add(
-        UserTypeEvent.typeSelected(directUserType.name.toLowerCase()),
-      );
-
-  if (directUserType == USER_TYPES.AMC) {
-    context.router.root.replaceAll(
-      const [
-        AuthenticatedRouteWrapper(children: [AmcHomeRoute()])
-      ],
-    );
-    return;
-  }
-
+  selectUserTypeFor(context, UserModules.fromRoles(userRequest.roles));
   context.router.root.replaceAll(
     const [
-      AuthenticatedRouteWrapper(children: [HomeRoute()])
+      AuthenticatedRouteWrapper(children: [FieldHomeRoute()])
     ],
   );
 }
 
-/// Drawer "Home": re-resolves the user's module from their roles. Runs
-/// inside the authenticated router.
+/// Old drawer "Home" (old pages, until the switch-over): back to the new
+/// Home. Runs inside the authenticated router.
 void navigateToModuleHome(BuildContext context, List<Roles> roles) {
-  final resolution = RoleLoginResolver.resolveRoles(roles);
+  selectUserTypeFor(context, UserModules.fromRoles(roles));
+  context.router.replaceAll([const FieldHomeRoute()]);
+}
 
-  if (resolution.requiresSelection) {
-    context.router.replaceAll([const RoleSelectionRoute()]);
-    return;
-  }
-
-  final userType = resolution.directUserType ?? USER_TYPES.FIELD_STAFF;
-  context.read<UserTypeBloc?>()?.add(
-        UserTypeEvent.typeSelected(userType.name.toLowerCase()),
-      );
-
-  if (userType == USER_TYPES.AMC) {
-    context.router.replaceAll([const AmcHomeRoute()]);
-  } else {
-    context.router.replaceAll([const HomeRoute()]);
-  }
+/// Old screens read the user type (installation field staff or AMC); set it
+/// to the module the user starts in. Home updates it when its tab changes.
+void selectUserTypeFor(BuildContext context, UserModules modules, {bool amc = false}) {
+  final type = (amc || !modules.installation) ? USER_TYPES.AMC : USER_TYPES.FIELD_STAFF;
+  // Nullable lookup: widget tests pump pages without this bloc.
+  context.read<UserTypeBloc?>()?.add(UserTypeEvent.typeSelected(type.name.toLowerCase()));
 }

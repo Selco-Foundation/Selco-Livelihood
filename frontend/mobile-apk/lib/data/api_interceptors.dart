@@ -335,11 +335,23 @@ class LoggingInterceptor extends Interceptor {
         'Headers: ${_redactHeaders(err.requestOptions.headers)}',
         'Request body: ${_pretty(_redactBody(err.requestOptions.data))}',
         'Status: ${err.response?.statusCode}',
-        'Response body: ${_pretty(_redactBody(err.response?.data))}',
+        'Response body: ${capForLog(_pretty(_redactBody(err.response?.data)))}',
         'Message: ${err.message}',
       ]);
     }
     handler.next(err);
+  }
+
+  /// debugPrint writes only about 12 KB a second, so one large reply body
+  /// (list replies carry the full workflow history) holds every later log
+  /// line back for minutes and makes calls look like they never returned.
+  /// Reply bodies are cut; request bodies still print in full.
+  static const maxLoggedBodyChars = 8000;
+
+  static String capForLog(String text) {
+    if (text.length <= maxLoggedBodyChars) return text;
+    final rest = text.length - maxLoggedBodyChars;
+    return '${text.substring(0, maxLoggedBodyChars)}… [$rest more characters not printed]';
   }
 
   void _log(String label, List<String> lines) {

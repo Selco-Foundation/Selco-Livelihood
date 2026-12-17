@@ -24,6 +24,7 @@ dependencies:
     sdk: flutter
   flutter_background_service: ^5.0.5
   flutter_bloc: 8.1.6
+  flutter_svg: ^2.0.10
   flutter_dotenv: ^5.1.0
   flutter_local_notifications: ^19.5.0
   flutter_localizations:
@@ -72,6 +73,7 @@ flutter:
     - .env
     - assets/animated_json/
     - assets/images/
+    - assets/images/brand/
 
   fonts:
     - family: Roboto

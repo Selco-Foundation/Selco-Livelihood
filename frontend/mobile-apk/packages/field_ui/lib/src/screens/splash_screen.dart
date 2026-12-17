@@ -5,8 +5,13 @@ import '../foundation/colors.dart';
 import '../foundation/theme.dart';
 import '../foundation/typography.dart';
 
-/// White splash: the logo grows in, "Powered by …" fades in, then a blue
-/// circle wipes the screen and [onFinished] fires.
+/// White splash: the logo grows in, "Powered by …" fades in, then a
+/// circle in the header colour wipes the screen and [onFinished] fires.
+///
+/// When the brand has a [FieldBrand.splashAnimation], that plays instead
+/// (no grow-in, no wipe) and "Powered by …" fades in after it has played.
+/// Give a [duration] a little longer than the animation so the line is
+/// seen before the next screen.
 class FieldSplashScreen extends StatefulWidget {
   const FieldSplashScreen({
     super.key,
@@ -37,6 +42,15 @@ class _FieldSplashScreenState extends State<FieldSplashScreen> with SingleTicker
   late final _byOut = CurvedAnimation(parent: _c, curve: const Interval(0.78, 0.85));
   late final _wipe = CurvedAnimation(parent: _c, curve: const Interval(0.78, 0.98, curve: Cubic(.45, 0, .55, 1)));
 
+  // Animated-logo mode: "Powered by" fades in over 400 ms once the
+  // animation has played, and stays.
+  Interval _byInAfter(Duration played) {
+    final total = widget.duration.inMilliseconds;
+    final start = (played.inMilliseconds / total).clamp(0.0, 1.0);
+    final end = ((played.inMilliseconds + 400) / total).clamp(start, 1.0);
+    return Interval(start, end, curve: const Cubic(.2, .7, .2, 1));
+  }
+
   @override
   void dispose() {
     _c.dispose();
@@ -46,7 +60,9 @@ class _FieldSplashScreenState extends State<FieldSplashScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     final brand = FieldBrandScope.maybeOf(context);
+    final animation = brand?.splashAnimation;
     final size = MediaQuery.sizeOf(context);
+    final byIn = animation != null ? _byInAfter(brand!.splashAnimationLength) : null;
     final maxR = size.longestSide * 1.2;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: const Color(0x00000000)),
@@ -55,34 +71,43 @@ class _FieldSplashScreenState extends State<FieldSplashScreen> with SingleTicker
         body: AnimatedBuilder(
           animation: _c,
           builder: (context, _) => Stack(fit: StackFit.expand, children: [
-            Center(
-              child: Opacity(
-                opacity: _logo.value,
-                child: Transform.scale(
-                  scale: 0.85 + 0.15 * _logo.value,
-                  child: SizedBox(
-                    width: 220,
-                    child: Semantics(
-                      label: brand?.appName,
-                      image: true,
-                      child: ExcludeSemantics(child: brand?.splashLogo ?? brand?.logoStacked ?? const SizedBox()),
+            if (animation != null)
+              Center(
+                child: SizedBox(
+                  width: 110,
+                  height: 165,
+                  child: Semantics(label: brand!.appName, image: true, child: ExcludeSemantics(child: animation)),
+                ),
+              )
+            else
+              Center(
+                child: Opacity(
+                  opacity: _logo.value,
+                  child: Transform.scale(
+                    scale: 0.85 + 0.15 * _logo.value,
+                    child: SizedBox(
+                      width: 220,
+                      child: Semantics(
+                        label: brand?.appName,
+                        image: true,
+                        child: ExcludeSemantics(child: brand?.splashLogo ?? brand?.logoStacked ?? const SizedBox()),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             if (brand?.poweredBy != null)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 48 + MediaQuery.paddingOf(context).bottom,
                 child: Opacity(
-                  opacity: (_byIn.value - _byOut.value).clamp(0.0, 1.0),
+                  opacity: byIn?.transform(_c.value) ?? (_byIn.value - _byOut.value).clamp(0.0, 1.0),
                   child: Text.rich(
                     TextSpan(text: '${widget.poweredByLabel} ', children: [
                       TextSpan(
                         text: brand!.poweredBy,
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: FieldColors.primary600),
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: FieldColors.primary500),
                       ),
                     ]),
                     textAlign: TextAlign.center,
@@ -90,8 +115,9 @@ class _FieldSplashScreenState extends State<FieldSplashScreen> with SingleTicker
                   ),
                 ),
               ),
-            if (_wipe.value > 0)
-              CustomPaint(painter: _WipePainter(radius: maxR * _wipe.value, origin: Offset(size.width + 40, size.height / 2))),
+            if (animation == null && _wipe.value > 0)
+              CustomPaint(
+                  painter: _WipePainter(radius: maxR * _wipe.value, origin: Offset(size.width + 40, size.height / 2))),
           ]),
         ),
       ),
@@ -106,8 +132,7 @@ class _WipePainter extends CustomPainter {
   final Offset origin;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      canvas.drawCircle(origin, radius, Paint()..color = FieldColors.secondary500);
+  void paint(Canvas canvas, Size size) => canvas.drawCircle(origin, radius, Paint()..color = FieldColors.secondary500);
 
   @override
   bool shouldRepaint(_WipePainter old) => old.radius != radius;
