@@ -53,5 +53,5 @@ app.*.map.json
 .env.*
 
 # AI Tools
-.claude/
+.claude/settings.local.json
 .kilo/
