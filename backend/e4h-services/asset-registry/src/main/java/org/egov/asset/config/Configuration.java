@@ -134,6 +134,9 @@ public class Configuration {
     @Value("${egov.localization.tenant.id:livelihood}")
     private String localizationTenantId;
 
+    @Value("${egov.localization.search.endpoint:/_search}")
+    private String localizationSearchPath;
+
     @Value("${egov.organisation.host}")
     private String organisationHost;
 

@@ -10,6 +10,10 @@ import lombok.NoArgsConstructor;
  * Elasticsearch document for one top-level asset (parent_id IS NULL), published to
  * {@code asset.index.topic} and written by egov-indexer with {@code assetId} as the document id.
  * Units (Solar PANEL / BATTERY / INVERTER) are not indexed.
+ *
+ * <p>{@code facilityId}, {@code state}, {@code district}, {@code block}, {@code boundary.*},
+ * {@code mappedVendorName} and {@code mappedVendorUserName} use the same names and values as the
+ * facility index (health-facility-index-v0001), so one Kibana filter applies to both indexes.
  */
 @Data
 @Builder
@@ -79,11 +83,37 @@ public class AssetIndex {
     @JsonProperty("lastModifiedTime")
     private Long lastModifiedTime;
 
+    /** The end user's facility id, as Data.facilityId in the facility index. */
+    @JsonProperty("facilityId")
+    private String facilityId;
+
+    /** Localized display labels, as Data.state / district / block in the facility index. */
+    @JsonProperty("state")
+    private String state;
+
+    @JsonProperty("district")
+    private String district;
+
+    @JsonProperty("block")
+    private String block;
+
+    @JsonProperty("boundary")
+    private Boundary boundary;
+
+    /** "latitude,longitude" from the end user's address; indexed as Data.geo-point like the facility index. */
+    @JsonProperty("geoPoint")
+    private String geoPoint;
+
+    /** Vendor user's display name, as Data.mappedVendorName in the facility index. */
+    @JsonProperty("mappedVendorName")
+    private String mappedVendorName;
+
+    /** Vendor user's login name, as Data.mappedVendorUserName in the facility index. */
+    @JsonProperty("mappedVendorUserName")
+    private String mappedVendorUserName;
+
     @JsonProperty("endUser")
     private EndUser endUser;
-
-    @JsonProperty("location")
-    private Location location;
 
     @JsonProperty("vendor")
     private Vendor vendor;
@@ -133,11 +163,15 @@ public class AssetIndex {
         private Boolean isActive;
     }
 
+    /** Boundary codes, as Data.boundary.* in the facility index. */
     @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class Location {
+    public static class Boundary {
+
+        @JsonProperty("countryCode")
+        private String countryCode;
 
         @JsonProperty("stateCode")
         private String stateCode;
@@ -147,10 +181,6 @@ public class AssetIndex {
 
         @JsonProperty("blockCode")
         private String blockCode;
-
-        /** "latitude,longitude" from the end user's address, for an ES geo_point. */
-        @JsonProperty("geoPoint")
-        private String geoPoint;
     }
 
     /** The vendor mapped to the asset itself (asset.vendor_id), not the facility's mappedVendorName. */

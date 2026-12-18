@@ -57,6 +57,8 @@ class AssetIndexServiceTest {
     private Producer producer;
     @Mock
     private Configuration configuration;
+    @Mock
+    private AssetLocalizationService assetLocalizationService;
 
     @InjectMocks
     private AssetIndexService service;
@@ -86,7 +88,8 @@ class AssetIndexServiceTest {
         facility.put("facility_category", "LIVELIHOOD");
         facility.put("facility_status", "ACTIVE");
         facility.put("isActive", true);
-        facility.put("boundary", Map.of("state", "IN_KA", "district", "IN_KA_UDP", "block", "IN_KA_UDP_KUN"));
+        facility.put("boundary", Map.of("state", "INDIA_KARNATAKA", "district", "INDIA_KARNATAKA_KOPPAL",
+                "block", "INDIA_KARNATAKA_KOPPAL_YELBURGA"));
         facility.put("address", Map.of("latitude", 13.34, "longitude", 74.74));
         return facility;
     }
@@ -121,7 +124,7 @@ class AssetIndexServiceTest {
     }
 
     @Test
-    @DisplayName("should map asset, end user, location and the asset's own vendor into the document")
+    @DisplayName("should map asset, end user, boundary and the asset's own vendor into the document")
     void toIndexMapsEverything() {
         Asset asset = asset("A-1", "F-1", "v-user");
         asset.setName("Flour Mill 3HP");
@@ -130,7 +133,10 @@ class AssetIndexServiceTest {
         asset.setWarrantyEndDate(new Date(2000L));
         asset.setAuditDetails(AuditDetails.builder().createdBy("ingest").createdTime(10L).lastModifiedTime(20L).build());
 
-        AssetIndex doc = AssetIndexService.toIndex(asset, facility(), vendor(), 99L);
+        Map<String, String> labels = Map.of("INDIA_KARNATAKA", "Karnataka", "INDIA_KARNATAKA_KOPPAL", "Koppal",
+                "INDIA_KARNATAKA_KOPPAL_YELBURGA", "Yelburga");
+
+        AssetIndex doc = AssetIndexService.toIndex(asset, facility(), vendor(), labels, 99L);
 
         assertEquals("A-1", doc.getAssetId());
         assertEquals("Flour Mill 3HP", doc.getName());
@@ -146,9 +152,18 @@ class AssetIndexServiceTest {
         assertEquals("9876543210", doc.getEndUser().getPocPhone(), "phone is stored in full");
         assertEquals(Boolean.TRUE, doc.getEndUser().getIsActive());
 
-        assertEquals("IN_KA", doc.getLocation().getStateCode());
-        assertEquals("IN_KA_UDP_KUN", doc.getLocation().getBlockCode());
-        assertEquals("13.34,74.74", doc.getLocation().getGeoPoint());
+        // Same fields and values as the facility index, so Kibana filters apply to both
+        assertEquals("F-1", doc.getFacilityId());
+        assertEquals("Karnataka", doc.getState());
+        assertEquals("Koppal", doc.getDistrict());
+        assertEquals("Yelburga", doc.getBlock());
+        assertEquals("INDIA", doc.getBoundary().getCountryCode());
+        assertEquals("INDIA_KARNATAKA", doc.getBoundary().getStateCode());
+        assertEquals("INDIA_KARNATAKA_KOPPAL", doc.getBoundary().getDistrictCode());
+        assertEquals("INDIA_KARNATAKA_KOPPAL_YELBURGA", doc.getBoundary().getBlockCode());
+        assertEquals("13.34,74.74", doc.getGeoPoint());
+        assertEquals("Suresh", doc.getMappedVendorName(), "vendor user's display name, as on the facility index");
+        assertEquals("vendor01", doc.getMappedVendorUserName());
 
         assertEquals("v-user", doc.getVendor().getVendorId());
         assertTrue(doc.getVendor().getIsMapped());
@@ -159,13 +174,36 @@ class AssetIndexServiceTest {
     @Test
     @DisplayName("should keep the facility id and mark the vendor unmapped when nothing resolves")
     void toIndexWithoutFacilityOrVendor() {
-        AssetIndex doc = AssetIndexService.toIndex(asset("A-1", "F-404", null), null, null, 1L);
+        AssetIndex doc = AssetIndexService.toIndex(asset("A-1", "F-404", null), null, null, Map.of(), 1L);
 
         assertEquals("F-404", doc.getEndUser().getFacilityId());
         assertNull(doc.getEndUser().getName());
-        assertNull(doc.getLocation().getGeoPoint());
+        assertNull(doc.getState());
+        assertNull(doc.getBoundary());
+        assertNull(doc.getGeoPoint());
         assertFalse(doc.getVendor().getIsMapped());
         assertNull(doc.getVendor().getOrganisationName());
+        assertNull(doc.getMappedVendorName());
+    }
+
+    @Test
+    @DisplayName("should fall back to the code's last segment when a boundary label is missing")
+    void toIndexLabelFallback() {
+        AssetIndex doc = AssetIndexService.toIndex(asset("A-1", "F-1", null), facility(), null, Map.of(), 1L);
+
+        assertEquals("KARNATAKA", doc.getState());
+        assertEquals("YELBURGA", doc.getBlock());
+    }
+
+    @Test
+    @DisplayName("should use the organisation name as mappedVendorName when the vendorId is an organisation")
+    void toIndexOrganisationVendor() {
+        AssetVendor organisation = AssetVendor.builder().organisationId("ORG-1").organisationName("Sun Solar Pvt Ltd").build();
+
+        AssetIndex doc = AssetIndexService.toIndex(asset("A-1", "F-1", "ORG-1"), null, organisation, Map.of(), 1L);
+
+        assertEquals("Sun Solar Pvt Ltd", doc.getMappedVendorName());
+        assertNull(doc.getMappedVendorUserName());
     }
 
     @Test
@@ -173,14 +211,19 @@ class AssetIndexServiceTest {
     void indexAsyncPushesTopLevelAssets() {
         when(facilityUtil.searchFacilitiesWithBoundary(any(), eq(TENANT), anyCollection())).thenReturn(Map.of("F-1", facility()));
         when(vendorUtil.resolveVendorsById(any(), eq(TENANT), any())).thenReturn(Map.of("v-user", vendor()));
+        when(assetLocalizationService.resolveBoundaryLabels(any(), anyCollection()))
+                .thenReturn(Map.of("INDIA_KARNATAKA", "Karnataka"));
 
         service.indexAsync(List.of(asset("A-1", "F-1", "v-user")), requestInfo);
 
         verify(facilityUtil).searchFacilitiesWithBoundary(requestInfo, TENANT, Set.of("F-1"));
         verify(vendorUtil).resolveVendorsById(requestInfo, TENANT, Set.of("v-user"));
+        verify(assetLocalizationService).resolveBoundaryLabels(requestInfo,
+                Set.of("INDIA_KARNATAKA", "INDIA_KARNATAKA_KOPPAL", "INDIA_KARNATAKA_KOPPAL_YELBURGA"));
         List<AssetIndex> docs = pushedDocuments(1);
         assertEquals(1, docs.size());
         assertEquals("Sun Solar Pvt Ltd", docs.get(0).getVendor().getOrganisationName());
+        assertEquals("Karnataka", docs.get(0).getState());
     }
 
     @Test

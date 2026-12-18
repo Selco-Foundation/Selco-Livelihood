@@ -41,15 +41,18 @@ public class AssetIndexService {
     private final VendorUtil vendorUtil;
     private final Producer producer;
     private final Configuration configuration;
+    private final AssetLocalizationService assetLocalizationService;
 
     public AssetIndexService(JdbcTemplate jdbcTemplate, AssetRowMapper assetRowMapper, FacilityUtil facilityUtil,
-                             VendorUtil vendorUtil, Producer producer, Configuration configuration) {
+                             VendorUtil vendorUtil, Producer producer, Configuration configuration,
+                             AssetLocalizationService assetLocalizationService) {
         this.jdbcTemplate = jdbcTemplate;
         this.assetRowMapper = assetRowMapper;
         this.facilityUtil = facilityUtil;
         this.vendorUtil = vendorUtil;
         this.producer = producer;
         this.configuration = configuration;
+        this.assetLocalizationService = assetLocalizationService;
     }
 
     /**
@@ -135,13 +138,20 @@ public class AssetIndexService {
 
             Map<String, Map<String, Object>> facilities = facilityUtil.searchFacilitiesWithBoundary(requestInfo, tenantId, facilityIds);
             Map<String, AssetVendor> vendors = vendorUtil.resolveVendorsById(requestInfo, tenantId, vendorIds);
+            Set<String> boundaryCodes = new LinkedHashSet<>();
+            facilities.values().forEach(facility -> {
+                AssetIndex.Boundary codes = boundaryCodes(facility);
+                Collections.addAll(boundaryCodes, codes.getStateCode(), codes.getDistrictCode(), codes.getBlockCode());
+            });
+            boundaryCodes.remove(null);
+            Map<String, String> labels = assetLocalizationService.resolveBoundaryLabels(requestInfo, boundaryCodes);
 
             long now = System.currentTimeMillis();
             List<AssetIndex> documents = tenantAssets.stream()
                     .map(asset -> toIndex(asset,
                             isBlank(asset.getFacilityID()) ? null : facilities.get(asset.getFacilityID().trim()),
                             isBlank(asset.getVendorId()) ? null : vendors.get(asset.getVendorId().trim()),
-                            now))
+                            labels, now))
                     .collect(Collectors.toList());
 
             producer.push(configuration.getAssetIndexTopic(), Map.of(MESSAGE_KEY, documents));
@@ -149,7 +159,11 @@ public class AssetIndexService {
         }
     }
 
-    static AssetIndex toIndex(Asset asset, Map<String, Object> facility, AssetVendor vendor, long syncedTime) {
+    /**
+     * @param labels boundary code -> display label, from {@link AssetLocalizationService#resolveBoundaryLabels}
+     */
+    static AssetIndex toIndex(Asset asset, Map<String, Object> facility, AssetVendor vendor,
+                              Map<String, String> labels, long syncedTime) {
         AssetIndex.AssetIndexBuilder builder = AssetIndex.builder()
                 .assetId(asset.getAssetId())
                 .tenantId(asset.getTenantId())
@@ -168,6 +182,7 @@ public class AssetIndexService {
                 .warrantyDuration(asset.getWarrantyDuration())
                 .warrantyEndDate(asset.getWarrantyEndDate() != null ? asset.getWarrantyEndDate().getTime() : null)
                 .boundaryCode(asset.getBoundaryCode())
+                .facilityId(asset.getFacilityID())
                 .syncedTime(syncedTime);
 
         if (asset.getAuditDetails() != null) {
@@ -177,7 +192,6 @@ public class AssetIndexService {
         }
 
         AssetIndex.EndUser.EndUserBuilder endUser = AssetIndex.EndUser.builder().facilityId(asset.getFacilityID());
-        AssetIndex.Location.LocationBuilder location = AssetIndex.Location.builder();
         if (facility != null) {
             endUser.name(string(facility, "facility_name", "facilityName"))
                     .endUserType(string(facility, "endUserType", "end_user_type"))
@@ -190,22 +204,23 @@ public class AssetIndexService {
                     .facilityStatus(string(facility, "facility_status", "facilityStatus"))
                     .isActive(bool(facility.get("isActive")));
 
-            Map<?, ?> boundary = facility.get("boundary") instanceof Map<?, ?> m ? m : null;
-            if (boundary != null) {
-                location.stateCode(string(boundary, "state"))
-                        .districtCode(string(boundary, "district"))
-                        .blockCode(string(boundary, "block"));
-            }
+            AssetIndex.Boundary boundary = boundaryCodes(facility);
+            Map<String, String> boundaryLabels = labels == null ? Map.of() : labels;
+            builder.boundary(boundary)
+                    .state(label(boundary.getStateCode(), boundaryLabels))
+                    .district(label(boundary.getDistrictCode(), boundaryLabels))
+                    .block(label(boundary.getBlockCode(), boundaryLabels));
+
             Map<?, ?> address = facility.get("address") instanceof Map<?, ?> m ? m : null;
             if (address != null) {
                 String latitude = string(address, "latitude");
                 String longitude = string(address, "longitude");
                 if (latitude != null && longitude != null) {
-                    location.geoPoint(latitude + "," + longitude);
+                    builder.geoPoint(latitude + "," + longitude);
                 }
             }
         }
-        builder.endUser(endUser.build()).location(location.build());
+        builder.endUser(endUser.build());
 
         AssetIndex.Vendor.VendorBuilder vendorDoc = AssetIndex.Vendor.builder()
                 .vendorId(asset.getVendorId())
@@ -218,6 +233,10 @@ public class AssetIndexService {
                     .organisationId(vendor.getOrganisationId())
                     .organisationName(vendor.getOrganisationName())
                     .orgNumber(vendor.getOrgNumber());
+            // Same meaning as the facility index: the vendor user's display and login names. A vendorId
+            // that is an organisation id has no user, so its organisation name stands in.
+            builder.mappedVendorName(firstNonBlank(vendor.getName(), vendor.getOrganisationName()))
+                    .mappedVendorUserName(vendor.getUserName());
         }
         builder.vendor(vendorDoc.build());
 
@@ -251,6 +270,40 @@ public class AssetIndexService {
         query.append(" AND ").append(column).append(" IN (")
                 .append(String.join(",", Collections.nCopies(values.size(), "?"))).append(")");
         params.addAll(values);
+    }
+
+    /**
+     * Facility boundary codes from _bulk-search-with-boundary (boundary.state / district / block). The country
+     * is the state code's parent segment (INDIA_KARNATAKA -> INDIA), as boundary codes nest parent_child.
+     */
+    static AssetIndex.Boundary boundaryCodes(Map<String, Object> facility) {
+        Map<?, ?> boundary = facility != null && facility.get("boundary") instanceof Map<?, ?> m ? m : Map.of();
+        String stateCode = string(boundary, "state");
+        String countryCode = stateCode != null && stateCode.lastIndexOf('_') > 0
+                ? stateCode.substring(0, stateCode.lastIndexOf('_')) : null;
+        return AssetIndex.Boundary.builder()
+                .countryCode(countryCode)
+                .stateCode(stateCode)
+                .districtCode(string(boundary, "district"))
+                .blockCode(string(boundary, "block"))
+                .build();
+    }
+
+    private static String label(String code, Map<String, String> labels) {
+        if (code == null) {
+            return null;
+        }
+        String label = labels.get(code);
+        return label != null ? label : code.substring(code.lastIndexOf('_') + 1);
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (!isBlank(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static String string(Map<?, ?> map, String... keys) {
