@@ -10,9 +10,11 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.common.contract.request.Role;
+import org.egov.asset.service.AssetIndexService;
 import org.egov.asset.service.AssetService;
 import org.egov.asset.service.QrResolveService;
 import org.egov.asset.util.LivelihoodPocScopeService;
+import org.egov.asset.util.ResponseInfoFactory;
 import org.egov.asset.util.VendorUtil;
 import org.egov.asset.web.models.*;
 import org.egov.asset.web.validator.AssetValidator;
@@ -57,10 +59,15 @@ public class V1ApiController {
 
     private final VendorUtil vendorUtil;
 
+    private final AssetIndexService assetIndexService;
+
+    private final ResponseInfoFactory responseInfoFactory;
+
     @Autowired
     public V1ApiController(ObjectMapper objectMapper, HttpServletRequest request, AssetValidator validator,
                            AssetService assetService, LivelihoodPocScopeService livelihoodPocScopeService,
-                           QrResolveService qrResolveService, VendorUtil vendorUtil) {
+                           QrResolveService qrResolveService, VendorUtil vendorUtil,
+                           AssetIndexService assetIndexService, ResponseInfoFactory responseInfoFactory) {
         this.objectMapper = objectMapper;
         this.request = request;
         this.validator = validator;
@@ -68,6 +75,8 @@ public class V1ApiController {
         this.livelihoodPocScopeService = livelihoodPocScopeService;
         this.qrResolveService = qrResolveService;
         this.vendorUtil = vendorUtil;
+        this.assetIndexService = assetIndexService;
+        this.responseInfoFactory = responseInfoFactory;
     }
 
     @RequestMapping(value = "/v1/asset/bulk/_create", method = RequestMethod.POST)
@@ -270,6 +279,19 @@ public class V1ApiController {
             log.error("Error updating asset vendors | error={}", e.getMessage(), e);
             throw e;
         }
+    }
+
+    /**
+     * Rebuilds asset index documents (top-level assets only). Used for the initial backfill and by
+     * health-facility-registry / vendor-registry after an end user or vendor organisation changes.
+     */
+    @RequestMapping(value = "/v1/asset/_reindex-index", method = RequestMethod.POST)
+    public ResponseEntity<AssetReindexResponse> reindexAssets(@Valid @RequestBody AssetReindexRequest body) {
+        log.info("Received asset reindex request | tenantId={} assetIds={} facilityIds={} organisationIds={}",
+                body.getTenantId(), body.getAssetIds(), body.getFacilityIds(), body.getOrganisationIds());
+        AssetReindexResponse response = assetIndexService.reindex(body);
+        response.setResponseInfo(responseInfoFactory.createResponseInfoFromRequestInfo(body.getRequestInfo(), true));
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     @RequestMapping(value = "/v1/asset/amc/_update", method = RequestMethod.POST)

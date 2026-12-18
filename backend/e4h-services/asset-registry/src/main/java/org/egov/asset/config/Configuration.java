@@ -61,6 +61,9 @@ public class Configuration {
     @Value("${egov.facility.search.path}")
     private String facilitySearchPath;
 
+    @Value("${egov.facility.bulk.search.with.boundary.path:/facility-service/v2/facility/_bulk-search-with-boundary}")
+    private String facilityBulkSearchWithBoundaryPath;
+
     @Value("${egov.vendor.host}")
     private String vendorHost;
 
@@ -139,4 +142,11 @@ public class Configuration {
 
     @Value("${egov.organisation.user.search.path:/vendor/organisation/v1/user/_search}")
     private String organisationUserSearchPath;
+
+    //Asset index (Elasticsearch via egov-indexer)
+    @Value("${asset.index.enabled:true}")
+    private boolean assetIndexEnabled;
+
+    @Value("${asset.index.topic:save-asset-indexer}")
+    private String assetIndexTopic;
 }
