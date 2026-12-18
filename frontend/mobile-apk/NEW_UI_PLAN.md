@@ -126,7 +126,7 @@ invoice file (invoice number only, as today).
 
 ## Rules from E4H's bugs
 
-`../../../new-ui-bug-fixes.md` lists the 16 bugs E4H hit while building its new UI. These rules
+`../../../new-ui-bug-fixes.md` lists the bugs E4H hit while building its new UI (1–16) and from its testers' round of 17–18 Dec 2026 (17–36). These rules
 apply them, and the same kinds of mistakes, to this app. "Bn" refers to that file. Each part
 below names the rules it must follow; check them when the part is reviewed.
 
@@ -166,6 +166,35 @@ below names the rules it must follow; check them when the part is reviewed.
 - Before building a screen, list the old page's texts and how it shows them (key or direct text), and reuse those keys and the old order of steps (B12). Don't copy design wording over an old key.
 - English fallback until X1 (decided 2026-12-17): every new-UI text is a `UiText` shown with `context.ui`, which shows the server text, or the design English while the key is not on the server yet (`kNewUiTextFallback` in `lib/features/i18n/ui_text.dart`). Never call `context.translate` directly in new-UI screens, or the text gets no fallback and never reaches the key file. X1 removes the fallback, so missing keys then show as keys (E4H bug 13).
 - All keys in one file: `python3 tool/new_ui_keys.py` writes `NEW_UI_LOCALISATION.md` (new `NEW_UI_` keys to upload, and the old keys the new UI reuses, to check) and the Postman upload collection. Run it after adding texts; everything is uploaded at once at the end.
+
+
+**Tester round (17–36), checked 2026-12-18**
+- Done here: B17 password eye shows "eye-off" while visible (field_ui `FieldIcons.eyeOff`); B19 Log in stays enabled and a tap shows "Enter your user ID" / "Enter your password", button `sm`, consent box has a screen-reader label (field_ui `FieldCheckbox.semanticLabel`); B20 notification permission asked after login (`navigateAfterLogin`), not at start; B18 the login audit call was already not awaited, and login now re-checks it is still signed in before going Home; B33 (L16) AMC "New" chip green.
+- Not an issue here: B21 the launcher icon is already the SETU mark.
+- Kept as old: B19 (L4) the wrong-password text stays the old page's key (R5).
+- The rest are for parts not built yet: R6–R9 below.
+
+**R6 Report steps and saving** (I1–I5, I7, A2)
+- "Saved on this phone as you type" needs a draft store written while typing (debounced), applied on open, cleared on Save; the hub shows a step with a draft as In progress (B22).
+- Progress counts only fields the user can edit; form progress uses required fields only when most visible fields are required, else the share filled; a step not saved yet shows the draft count, then the MDMS minimum (B23).
+- A value that comes back from the server in another format (warranty `5` vs MDMS `P5Y`) is matched on its meaning, on load and when applying a draft (B24).
+- Read-only summaries build at once and fetch files a few at a time in the background (B25). Photo rows read "Photo 1"; counts singular / plural; no step title repeated as a card heading (B26).
+
+**R7 MDMS forms** (I3, I7, A2)
+- Until MDMS says it, infer from key and label, in one tested place: phone (10 digits, starts 6–9), quantity (digits only, "(Set)" shown as unit), dates (no future date unless next / due / expiry / valid / schedule / planned) (B27).
+- Join consecutive questions with the same section name into one card; tidy titles (spaces around hyphens, doubled spaces); split "Heading: 1. Item" titles (B28). Report bad MDMS data, don't hide it.
+- Never disable a submit button to show "required": validate on tap. Every toggle icon needs both states; every checkbox or switch whose text is a separate widget gets a `semanticLabel` (B17, B19).
+
+**R8 Rejections and documents** (I5, I8, I9, A3)
+- Map reviewer comments to steps by exact types; completion-report comments go to the last step, not to Photos (B29). Check a real `comments` array from Livelihood's reviewer.
+- Before adding a new gate (e.g. "fix every flagged step"), read the old page's rule for special sites (B30).
+- Match document types exactly, never with `contains` (the server's generated `INSTALLATION_REPORT_BOM` must not show as an upload) (B31).
+- Other documents: no file-count limit; the 5 MB per-file check stays (B36).
+
+**R9 Lists, cards and texts** (P5, I9, A1b)
+- Solar card text is system type and capacity ("Solar PV · 3.5 kWp", custom capacity when `CUSTOM`), falling back to the design name (B32). Show readable names, never raw codes; Home row labels in sentence case (B33).
+- Never await analytics or audit calls on the way to the next screen (B18).
+- Sort and filters on the phone cover only the loaded pages until the backend sorts and filters (B35): say so in the PR, and keep it behind `DUMMY-BACKEND`.
 
 ## Phase 1 – new UI
 
@@ -278,10 +307,17 @@ and the multi-asset card add some back.
 
 ### AMC (not in the design beyond the Home counts)
 
-- [ ] **A1 AMC list + schedule** (build 1.5 h · test 0.5 d) Rules: R2, R3.
-  - E4H `amc_page`: tabs New AMC Report, Pending code, Pending approval, Rejected, Approved; search, sort, bookmarks (Livelihood AMC store), paging, offline notice. AMC exists only for SOLAR rows, so every AMC card is a solar system (no machine AMC). "Visit {visitNumber} of {totalVisits}"; place names from the visit (`state`, `district`, `block`), not split from codes.
-  - View Schedule restyled (10 / 20 / 30 days, Excel export) on field_ui.
-  - Replaces: AMC home, AMC report home, AMC inbox, AMC select facility, AMC view schedule.
+- [x] **A1a AMC list** — done 2026-12-18 (A1 split in two: list now, View Schedule restyle as A1b). `lib/features/amc/`: `amc_page.dart`, `amc_data.dart`, `amc_item.dart`, `amc_actions.dart`, `amc_bookmarks.dart`; texts in `lib/features/i18n/amc_text.dart`. Tests: `test/features/amc_list_test.dart` (tab pinning, card status, loader), AMC list group in `test/amc_test.dart`.
+  - Tabs New AMC Report, Pending code, Pending approval, Rejected, Approved, on the same statuses and repository call as the old lists and Home's rows (pinned with Home's lists). Only the open tab loads its list; the others are counted (one record each). Every reply is checked against the newest request first.
+  - Search (end user name or phone, as the server searches), sort sheet with the old options: Newest, Oldest, Bookmarked, and Delayed on New AMC Report only, plus "Default order" in place of the old Clear button. Bookmarks use the old phone store (adding needs network, as before).
+  - Cards: name, place, chip (New / Delayed / In progress on New AMC Report; the tab's status elsewhere), AMC number, the old date label per tab, state. Actions open the **old** screens, setting the same blocs the old lists set: Start / Continue → System status (Submit for Approval → code page, off while a failed send waits, as before); Pending code → code page; Pending approval, Rejected, Approved → System status with the old origins.
+  - Changes from the old lists: the list reloads on return from a report (two old lists did not); an offline notice when the phone's copy is shown; a Delayed chip; Start / Continue are translatable (old: untranslated English).
+  - Home's AMC rows, Due AMCs, Delayed (opens New AMC Report on Delayed), View all and the bottom bar's AMC tab open this list on their tab. The old AMC home, report home, select facility, draft and inbox pages are no longer opened from the new UI (X1 removes them).
+  - View Schedule had its only entry on the old AMC home, which Home replaced in P4b: the list now has a calendar button opening the old View Schedule page until A1b.
+- [x] **A1b View Schedule** — done 2026-12-18. `lib/features/amc/amc_schedule_page.dart`, opened from the AMC list's calendar button. Tests: "new screen" group in `test/amc_test.dart` (the old page's four tests, plus Download → Saved → Open).
+  - Same data and rules as the old page: 10 / 20 / 30 days (30 first), not-started visits due from today, the phone's copy with a notice when offline, a fresh server read on every open and period change (stale replies dropped), the same Excel file and name. Old `AMC_SCHEDULE_*` keys.
+  - Changes: cards on field_ui (end user, "Due <date>" chip, phone, state, district, block, date); the period choice is a tab row; "Saved to …" is a box with Open / Close instead of a snackbar; Download shows only when there is something to download (old: a disabled button); pull to refresh.
+  - Replaces: AMC view schedule (old page stays registered until X1).
 - [ ] **A2 AMC visit report** (build 2.5 h · test 0.75 d)
   - AMC hub: System status (new step: "Is the end user using the system?", "Is the system functional?" for solar only, same save and queued send as `AmcSystemStatusPage`), AMC form on the renderer with visibility conditions, Images, Send for approval → end user code.
   - Follow the AMC API contract (16 Nov 2026): form keys exactly as `visitReport.responses.<key>`; one document type per photo, `AMC_VERIFICATION_PHOTO` required; final submit disabled before `submissionWindowOpensAt` ("Submission opens on {date}"), form fillable early; `AMC_PROGRAM_POC_EMAIL_NOT_CONFIGURED` → "Could not notify"; report PDF from `additionalDetails.reportPdf`. Form schema `common-masters.AMCFormSchema` on tenant `livelihood` (not loaded in MDMS yet).
@@ -341,4 +377,4 @@ E4H's phase 2 work where it lands first.
 
 Update this line at the end of each session.
 
-- 2026-12-17: Design compared with the current app and with E4H; plan written; backend asks doc ready (to share after the design call). App copied to `frontend/mobile-apk` (as in E4H); P0 setup and P1 brand done there; E4H bug list turned into rules R1–R5 (route observer and log cap already added) on branch `new-ui` (not committed). P4a (splash + login), P4b (Home + side menu), P4c (bottom bar) and L1 (Help, Privacy, Terms) done. Next: P5 (centre card), after the design call. P5 (centre card) waits for the design call.
+- 2026-12-17: Design compared with the current app and with E4H; plan written; backend asks doc ready (to share after the design call). App copied to `frontend/mobile-apk` (as in E4H); P0 setup and P1 brand done there; E4H bug list turned into rules R1–R5 (route observer and log cap already added) on branch `new-ui` (not committed). P4a (splash + login), P4b (Home + side menu), P4c (bottom bar), L1 (Help, Privacy, Terms) and A1a (AMC list) and A1b (View Schedule) done; E4H tester round (bugs 17–36) checked: login fixes applied, the rest are rules R6–R9. Next: P5 (centre card, after the design call) or A2 (AMC visit report). P5 (centre card) waits for the design call.

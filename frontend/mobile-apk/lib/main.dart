@@ -45,7 +45,7 @@ void main() async {
   }
 
   await setupBackgroundService();
-  await ensureAndroidNotificationPermission();
+  // Notification permission: asked after login (navigateAfterLogin).
 
   runApp(LivelihoodApp(isar: isar));
 }

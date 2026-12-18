@@ -8,6 +8,8 @@ class Routes {
   static const fieldHome = 'start';
   static const fieldHelp = 'help';
   static const fieldLegal = 'policy';
+  static const fieldAmc = 'amc-visits';
+  static const fieldAmcSchedule = 'amc-schedule';
   static const home = 'home';
   static const installationReport = 'installation-report';
   static const newReports = 'new-reports';

@@ -11,8 +11,9 @@ abstract final class ShellText {
   static const userIdPlaceholder = UiText('NEW_UI_LOGIN_USER_ID_PLACEHOLDER', 'Enter user ID');
   static const passwordLabel = UiText('LOGIN_PASSWORD', 'Password');
   static const passwordPlaceholder = UiText('NEW_UI_LOGIN_PASSWORD_PLACEHOLDER', 'Enter password');
-  // The old page showed one "required" message under either field.
-  static const required = UiText('COMMON_REQUIRED_MESSAGE', 'Required');
+  // The design's messages (the old page had one "Required" for both).
+  static const userIdRequired = UiText('NEW_UI_LOGIN_USER_ID_REQUIRED', 'Enter your user ID');
+  static const passwordRequired = UiText('NEW_UI_LOGIN_PASSWORD_REQUIRED', 'Enter your password');
   static const showPassword = UiText('NEW_UI_LOGIN_SHOW_PASSWORD', 'Show password');
   static const hidePassword = UiText('NEW_UI_LOGIN_HIDE_PASSWORD', 'Hide password');
   static const rememberMe = UiText('LOGIN_REMEMBER_ME', 'Remember me');

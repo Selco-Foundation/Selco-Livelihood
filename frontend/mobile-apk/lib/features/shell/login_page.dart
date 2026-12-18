@@ -103,6 +103,12 @@ class _FieldLoginPageState extends State<FieldLoginPage> {
         _navigating = true;
         await _afterLogin();
         if (!mounted) return;
+        // Signed out again while the saves ran: allow the next tap.
+        final still = context.read<AuthBloc>().state.maybeWhen(authenticated: (_, __, ___) => true, orElse: () => false);
+        if (!still) {
+          _navigating = false;
+          return;
+        }
         navigateAfterLogin(context, user);
       },
     );
@@ -141,10 +147,10 @@ class _FieldLoginPageState extends State<FieldLoginPage> {
             subtitle: context.ui(ShellText.loginSubtitle),
             userIdLabel: context.ui(ShellText.userIdLabel),
             userIdPlaceholder: context.ui(ShellText.userIdPlaceholder),
-            userIdRequired: context.ui(ShellText.required),
+            userIdRequired: context.ui(ShellText.userIdRequired),
             passwordLabel: context.ui(ShellText.passwordLabel),
             passwordPlaceholder: context.ui(ShellText.passwordPlaceholder),
-            passwordRequired: context.ui(ShellText.required),
+            passwordRequired: context.ui(ShellText.passwordRequired),
             showPassword: context.ui(ShellText.showPassword),
             hidePassword: context.ui(ShellText.hidePassword),
             login: context.ui(ShellText.login),
@@ -241,6 +247,14 @@ class _ConsentState extends State<_Consent> {
             value: widget.value,
             onChanged: widget.onChanged,
             dense: true,
+            // The text beside it is a separate widget; screen readers need
+            // it on the box itself.
+            semanticLabel: [
+              context.ui(ShellText.consentPrefix),
+              context.ui(ShellText.privacyPolicy),
+              context.ui(ShellText.consentConnector),
+              context.ui(ShellText.termsOfUse),
+            ].join(' '),
           ),
         ),
         const SizedBox(width: FieldSpace.s2),

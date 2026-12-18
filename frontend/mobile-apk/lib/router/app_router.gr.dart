@@ -205,6 +205,36 @@ abstract class _$AppRouter extends RootStackRouter {
         ),
       );
     },
+    FieldAmcRoute.name: (routeData) {
+      final queryParams = routeData.queryParams;
+      final args = routeData.argsAs<FieldAmcRouteArgs>(
+          orElse: () => FieldAmcRouteArgs(
+                initialTab: queryParams.optString('tab'),
+                delayed: queryParams.getBool(
+                  'delayed',
+                  false,
+                ),
+              ));
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcPage(
+          key: args.key,
+          initialTab: args.initialTab,
+          delayed: args.delayed,
+        ),
+      );
+    },
+    FieldAmcScheduleRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcScheduleRouteArgs>(
+          orElse: () => const FieldAmcScheduleRouteArgs());
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcSchedulePage(
+          key: args.key,
+          repository: args.repository,
+        ),
+      );
+    },
     FieldHelpRoute.name: (routeData) {
       return AutoRoutePage<dynamic>(
         routeData: routeData,
@@ -1102,6 +1132,91 @@ class DynamicBomFormRouteArgs {
   @override
   String toString() {
     return 'DynamicBomFormRouteArgs{key: $key, draft: $draft, schemaName: $schemaName, pageName: $pageName, readOnly: $readOnly}';
+  }
+}
+
+/// generated route for
+/// [FieldAmcPage]
+class FieldAmcRoute extends PageRouteInfo<FieldAmcRouteArgs> {
+  FieldAmcRoute({
+    Key? key,
+    String? initialTab,
+    bool delayed = false,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcRoute.name,
+          args: FieldAmcRouteArgs(
+            key: key,
+            initialTab: initialTab,
+            delayed: delayed,
+          ),
+          rawQueryParams: {
+            'tab': initialTab,
+            'delayed': delayed,
+          },
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcRoute';
+
+  static const PageInfo<FieldAmcRouteArgs> page =
+      PageInfo<FieldAmcRouteArgs>(name);
+}
+
+class FieldAmcRouteArgs {
+  const FieldAmcRouteArgs({
+    this.key,
+    this.initialTab,
+    this.delayed = false,
+  });
+
+  final Key? key;
+
+  final String? initialTab;
+
+  final bool delayed;
+
+  @override
+  String toString() {
+    return 'FieldAmcRouteArgs{key: $key, initialTab: $initialTab, delayed: $delayed}';
+  }
+}
+
+/// generated route for
+/// [FieldAmcSchedulePage]
+class FieldAmcScheduleRoute extends PageRouteInfo<FieldAmcScheduleRouteArgs> {
+  FieldAmcScheduleRoute({
+    Key? key,
+    ScheduledVisitRepository? repository,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcScheduleRoute.name,
+          args: FieldAmcScheduleRouteArgs(
+            key: key,
+            repository: repository,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcScheduleRoute';
+
+  static const PageInfo<FieldAmcScheduleRouteArgs> page =
+      PageInfo<FieldAmcScheduleRouteArgs>(name);
+}
+
+class FieldAmcScheduleRouteArgs {
+  const FieldAmcScheduleRouteArgs({
+    this.key,
+    this.repository,
+  });
+
+  final Key? key;
+
+  final ScheduledVisitRepository? repository;
+
+  @override
+  String toString() {
+    return 'FieldAmcScheduleRouteArgs{key: $key, repository: $repository}';
   }
 }
 

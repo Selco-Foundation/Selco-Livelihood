@@ -27,9 +27,10 @@ class UserModules {
   }
 
   static UserModules of(BuildContext context) => fromRoles(
-        context.read<AuthBloc>().state.maybeWhen(
-              authenticated: (_, __, user) => user.roles,
-              orElse: () => const [],
-            ),
+        context.read<AuthBloc?>()?.state.maybeWhen(
+                  authenticated: (_, __, user) => user.roles,
+                  orElse: () => const <Roles>[],
+                ) ??
+            const [],
       );
 }

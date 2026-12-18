@@ -5,12 +5,22 @@ All `NEW_UI_` texts added by the new UI, to upload to localisation in one go at 
 from `lib/features/i18n/*.dart`: do not edit by hand, run the script after adding texts.
 Old keys the new UI reuses are not listed; they already exist.
 
-Total: 47 keys.
+Total: 62 keys.
 
 | Key | English | Used in |
 |---|---|---|
+| `NEW_UI_AMC_CLEAR_SEARCH` | Clear search | amc_text.dart |
+| `NEW_UI_AMC_CONTINUE` | Continue AMC Report | amc_text.dart |
+| `NEW_UI_AMC_COUNT` | {n} visits | amc_text.dart |
+| `NEW_UI_AMC_COUNT_ONE` | 1 visit | amc_text.dart |
+| `NEW_UI_AMC_OFFLINE` | No network. Showing what is saved on this phone. | amc_text.dart |
+| `NEW_UI_AMC_SEARCH` | Search by end user name or phone | amc_text.dart |
+| `NEW_UI_AMC_START` | Start AMC Report | amc_text.dart |
 | `NEW_UI_CANCEL` | Cancel | shell_text.dart |
 | `NEW_UI_CHANGE_LANGUAGE` | Change language | shell_text.dart |
+| `NEW_UI_CLOSE` | Close | amc_text.dart |
+| `NEW_UI_COLLAPSE` | Collapse | amc_text.dart |
+| `NEW_UI_EXPAND` | Expand | amc_text.dart |
 | `NEW_UI_HELP_CRM_BODY` | Call our support team for help with your solar installation or AMC reports. | help_text.dart |
 | `NEW_UI_HELP_CRM_TITLE` | CRM Toll-free Number | help_text.dart |
 | `NEW_UI_HELP_FAQ_1_A` | Yes. Bookmark the installation while you have network. You can then fill every step offline,  | help_text.dart |
@@ -45,10 +55,12 @@ Total: 47 keys.
 | `NEW_UI_LOGIN_HELP_PREFIX` | Trouble logging in? | shell_text.dart |
 | `NEW_UI_LOGIN_HIDE_PASSWORD` | Hide password | shell_text.dart |
 | `NEW_UI_LOGIN_PASSWORD_PLACEHOLDER` | Enter password | shell_text.dart |
+| `NEW_UI_LOGIN_PASSWORD_REQUIRED` | Enter your password | shell_text.dart |
 | `NEW_UI_LOGIN_SHOW_PASSWORD` | Show password | shell_text.dart |
 | `NEW_UI_LOGIN_SUBTITLE` | Please enter your details to login. | shell_text.dart |
 | `NEW_UI_LOGIN_TITLE` | Welcome | shell_text.dart |
 | `NEW_UI_LOGIN_USER_ID_PLACEHOLDER` | Enter user ID | shell_text.dart |
+| `NEW_UI_LOGIN_USER_ID_REQUIRED` | Enter your user ID | shell_text.dart |
 | `NEW_UI_LOGOUT_BODY` | Reports you haven't sent stay saved on this phone. You'll need your user ID and password to log in again. | shell_text.dart |
 | `NEW_UI_LOGOUT_TITLE` | Log out? | shell_text.dart |
 | `NEW_UI_MENU` | Menu | shell_text.dart |
@@ -56,27 +68,75 @@ Total: 47 keys.
 | `NEW_UI_NAV_AMC` | AMC | shell_text.dart |
 | `NEW_UI_NAV_INSTALLATIONS` | Installations | shell_text.dart |
 | `NEW_UI_POLICY_LOAD_FAILED` | Could not open this page. Check your network and try again. | help_text.dart |
+| `NEW_UI_SORT_DEFAULT` | Default order | amc_text.dart |
+| `NEW_UI_STATUS_IN_PROGRESS` | In progress | amc_text.dart |
+| `NEW_UI_STATUS_NEW` | New | amc_text.dart |
 
 ## Old keys the new UI reuses
 
 Not uploaded: they should already be on the server. Check each exists in every environment
 before QA; a missing one shows its English now and its raw key after the switch-over (X1).
 
-Total: 26 keys.
+Total: 73 keys.
 
 | Key | English (fallback) | Used in |
 |---|---|---|
+| `AMC_BOOKMARKS_ADD` | Bookmark | amc_text.dart |
+| `AMC_BOOKMARKS_EMPTY` | No bookmarked visits | amc_text.dart |
+| `AMC_BOOKMARKS_FILTER` | Bookmarked | amc_text.dart |
+| `AMC_BOOKMARKS_ONLINE_REQUIRED` | Connect to the internet to bookmark | amc_text.dart |
+| `AMC_BOOKMARKS_REMOVE` | Remove bookmark | amc_text.dart |
+| `AMC_BOOKMARKS_SAVE_FAILED` | Could not save the bookmark | amc_text.dart |
+| `AMC_DRAFT_NO_DRAFTS_TO_DISPLAY` | No reports to display | amc_text.dart |
 | `AMC_DRAFT_PENDING_APPROVAL` | Pending approval | home_text.dart |
 | `AMC_DRAFT_PENDING_OTP_APPROVAL` | Pending code | home_text.dart |
 | `AMC_HOME_FORM_SCHEMA_LOAD_FAILED` | Could not load the AMC form. Try again. | home_text.dart |
+| `AMC_HOME_VIEW_SCHEDULE` | View Schedule | amc_text.dart |
+| `AMC_INBOX_NO_VISITS_TO_DISPLAY` | No visits to display | amc_text.dart |
+| `AMC_NUMBER` | AMC Number | amc_text.dart |
+| `AMC_REPORT_HOME_NEW_AMC_REPORT` | New AMC Report | amc_text.dart |
+| `AMC_SCHEDULE_COUNT` | {count} visits in the next {days} days | amc_text.dart |
+| `AMC_SCHEDULE_DOWNLOAD` | Download Excel | amc_text.dart |
+| `AMC_SCHEDULE_DOWNLOADED` | Saved to {path} | amc_text.dart |
+| `AMC_SCHEDULE_DOWNLOAD_FAILED` | Could not save the file | amc_text.dart |
+| `AMC_SCHEDULE_DUE` | Due {date} | amc_text.dart |
+| `AMC_SCHEDULE_EMPTY` | No AMC visits due in the next {days} days | amc_text.dart |
+| `AMC_SCHEDULE_END_USER_NAME` | End user name | amc_text.dart |
+| `AMC_SCHEDULE_LOAD_FAILED` | Could not load the schedule | amc_text.dart |
+| `AMC_SCHEDULE_MACHINES` | Machines | amc_text.dart |
+| `AMC_SCHEDULE_MACHINE_NOT_INSTALLED` | Not installed yet | amc_text.dart |
+| `AMC_SCHEDULE_NO_APP_TO_OPEN` | No app can open the file. It is saved at {path} | amc_text.dart |
+| `AMC_SCHEDULE_OFFLINE` | No network. Showing the schedule saved on this phone. | amc_text.dart |
+| `AMC_SCHEDULE_OPEN` | Open | amc_text.dart |
+| `AMC_SCHEDULE_PERIOD_DAYS` | {days} days | amc_text.dart |
+| `AMC_SCHEDULE_PERIOD_PROMPT` | Show visits due in the next | amc_text.dart |
+| `AMC_SCHEDULE_PHONE` | Phone number | amc_text.dart |
+| `AMC_SCHEDULE_SCHEDULED_DATE` | Scheduled AMC Date | amc_text.dart |
+| `AMC_SCHEDULE_TITLE` | AMC Schedule | amc_text.dart |
+| `AMC_SELECT_FACILITY_AMC_DATE` | AMC Date | amc_text.dart |
 | `AMC_SELECT_FACILITY_DELAYED_FILTER` | Delayed | home_text.dart |
+| `AMC_SELECT_FACILITY_FAILED_TO_LOAD_VISITS` | Could not load visits | amc_text.dart |
+| `AMC_SELECT_FACILITY_NO_DELAYED_VISITS_FOUND` | No delayed visits found | amc_text.dart |
+| `AMC_SELECT_FACILITY_NO_VISITS_FOUND` | No visits found | amc_text.dart |
+| `AMC_SELECT_FACILITY_SUBMIT_FOR_APPROVAL` | Submit for Approval | amc_text.dart |
 | `COMMON_HOME` | Home | shell_text.dart |
 | `COMMON_LOADING` | Loading | help_text.dart, home_text.dart, shell_text.dart |
 | `COMMON_LOGOUT` | Log out | shell_text.dart |
+| `COMMON_NO_MATCHING_FACILITIES_FOUND` | No matching end users found | amc_text.dart |
 | `COMMON_POWERED_BY` | Powered by | shell_text.dart |
-| `COMMON_REQUIRED_MESSAGE` | Required | shell_text.dart |
-| `COMMON_RETRY` | Retry | help_text.dart |
+| `COMMON_RETRY` | Retry | amc_text.dart, help_text.dart |
+| `CORE_COMMON_APPROVED_DATE` | Approved Date | amc_text.dart |
 | `CORE_COMMON_BACK` | Back | shell_text.dart |
+| `CORE_COMMON_BLOCK` | Block | amc_text.dart |
+| `CORE_COMMON_DISTRICT` | District | amc_text.dart |
+| `CORE_COMMON_LOADING` | Loading | amc_text.dart |
+| `CORE_COMMON_NEWEST_FIRST` | Newest first | amc_text.dart |
+| `CORE_COMMON_OLDEST_FIRST` | Oldest first | amc_text.dart |
+| `CORE_COMMON_REJECTED_DATE` | Rejected Date | amc_text.dart |
+| `CORE_COMMON_SORT` | Sort | amc_text.dart |
+| `CORE_COMMON_SORT_BY` | Sort by | amc_text.dart |
+| `CORE_COMMON_STATE` | State | amc_text.dart |
+| `CORE_COMMON_SUBMISSION_DATE` | Submission Date | amc_text.dart |
 | `HOME_APPROVED` | Approved | home_text.dart |
 | `HOME_ASSIGNED` | Assigned | home_text.dart |
 | `HOME_PENDING_APPROVAL` | Pending approval | home_text.dart |
@@ -92,3 +152,5 @@ Total: 26 keys.
 | `LOGIN_TERMS_OF_USE` | Terms of Use | shell_text.dart |
 | `LOGIN_TITLE` | Log in | shell_text.dart |
 | `LOGIN_USER_ID` | User ID | shell_text.dart |
+| `SHARED_CARDS_SUBMIT_FOR_APPROVAL` | Submit for Approval | amc_text.dart |
+| `SHARED_CARDS_VIEW_REPORT` | View Report | amc_text.dart |

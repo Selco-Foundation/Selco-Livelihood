@@ -23,6 +23,10 @@ import 'package:livelihood/data/network_manager.dart';
 import 'package:livelihood/blocs/amc_otp/amc_otp.dart';
 import 'package:livelihood/features/shell/login_page.dart';
 import 'package:livelihood/features/home/home_counts.dart';
+import 'package:livelihood/features/amc/amc_page.dart';
+import 'package:livelihood/features/amc/amc_schedule_page.dart';
+import 'package:livelihood/features/i18n/amc_text.dart';
+import 'package:livelihood/features/amc/amc_data.dart';
 import 'package:livelihood/features/home/home_page.dart';
 import 'package:livelihood/features/shell/bottom_nav.dart';
 import 'package:livelihood/features/i18n/home_text.dart';
@@ -33,9 +37,8 @@ import 'package:livelihood/model/amc/scheduled_visit.dart';
 import 'package:livelihood/model/appconfig/mdmsResponse.dart' show Language;
 import 'package:livelihood/model/login/loginModel.dart';
 import 'package:livelihood/model/response/responsemodel.dart';
-import 'package:livelihood/pages/amc/amc_report_home.dart';
+import 'package:livelihood/pages/amc/amc_system_status.dart';
 import 'package:livelihood/pages/installation_report_home_page.dart';
-import 'package:livelihood/pages/amc/amc_select_facility.dart';
 import 'package:livelihood/pages/installation_report_list_pages.dart';
 import 'package:livelihood/pages/role_selection.dart';
 import 'fixtures/amc_report_form_schema.dart';
@@ -326,6 +329,18 @@ class _FakeScheduleRepository extends ScheduledVisitRepository {
     requestedDays.add(days);
     return respond(days);
   }
+}
+
+class _FieldScheduleTestRouter extends RootStackRouter {
+  @override
+  Map<String, PageFactory> get pagesMap => {
+        FieldAmcScheduleRoute.name:
+            AppRouter().pagesMap[FieldAmcScheduleRoute.name]!,
+      };
+
+  @override
+  List<AutoRoute> get routes =>
+      [AutoRoute(page: FieldAmcScheduleRoute.page, path: '/')];
 }
 
 class _ScheduleTestRouter extends RootStackRouter {
@@ -1723,6 +1738,131 @@ void main() {
         expect(card('a'), findsOneWidget);
       });
     });
+
+    // The new page (A1b): same behaviour as the old screen above.
+    group('new screen', () {
+      Future<void> pumpSchedule(
+          WidgetTester tester, _FakeScheduleRepository repository) async {
+        tester.view.physicalSize = const Size(1080, 6000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final router = _FieldScheduleTestRouter();
+        await tester.pumpWidget(MaterialApp.router(
+          routerConfig: router.config(
+            deepLinkBuilder: (_) =>
+                DeepLink([FieldAmcScheduleRoute(repository: repository)]),
+          ),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      final today = DateTime.now();
+      ScheduledVisit due(String id, int days) => ScheduledVisit(
+            id: id,
+            status: 'SCHEDULED',
+            scheduledDate:
+                DateTime(today.year, today.month, today.day + days, 12),
+            facilityName: 'Site $id',
+          );
+      final all = [due('a', 1), due('b', 15), due('c', 25)];
+      AmcScheduleResult resultFor(int days) =>
+          AmcScheduleResult(visits: amcScheduleVisits(all, days));
+      Finder card(String id) => find.byKey(ValueKey('amc-schedule-$id'));
+      Finder download() => find.byKey(const ValueKey('amc-schedule-download'));
+
+      testWidgets('opens on 30 days; another period fetches again',
+          (tester) async {
+        final repository =
+            _FakeScheduleRepository((days) async => resultFor(days));
+        await pumpSchedule(tester, repository);
+
+        expect(repository.requestedDays, [30]);
+        for (final id in ['a', 'b', 'c']) {
+          expect(card(id), findsOneWidget);
+        }
+        expect(download(), findsOneWidget);
+
+        await tester.tap(find.text('10 days'));
+        await tester.pumpAndSettle();
+        expect(repository.requestedDays, [30, 10]);
+        expect(card('a'), findsOneWidget);
+        expect(card('b'), findsNothing);
+        expect(find.text('40 days'), findsNothing);
+      });
+
+      testWidgets('says so when nothing is due; nothing to download',
+          (tester) async {
+        await pumpSchedule(
+            tester,
+            _FakeScheduleRepository(
+                (_) async => const AmcScheduleResult(visits: [])));
+        expect(
+            find.byKey(const ValueKey('amc-schedule-empty')), findsOneWidget);
+        expect(download(), findsNothing);
+      });
+
+      testWidgets('a failed load shows Retry, which loads again',
+          (tester) async {
+        var fail = true;
+        final repository = _FakeScheduleRepository((days) async {
+          if (fail) throw Exception('offline');
+          return resultFor(days);
+        });
+        await pumpSchedule(tester, repository);
+        expect(
+            find.byKey(const ValueKey('amc-schedule-failed')), findsOneWidget);
+        expect(download(), findsNothing);
+
+        fail = false;
+        await tester.tap(find.text(AmcText.retry.en));
+        await tester.pumpAndSettle();
+        expect(card('a'), findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('amc-schedule-failed')), findsNothing);
+      });
+
+      testWidgets('offline, the saved copy is shown with a notice',
+          (tester) async {
+        await pumpSchedule(
+            tester,
+            _FakeScheduleRepository((days) async => AmcScheduleResult(
+                visits: amcScheduleVisits(all, days), fromCache: true)));
+        expect(
+            find.byKey(const ValueKey('amc-schedule-offline')), findsOneWidget);
+        expect(card('a'), findsOneWidget);
+      });
+
+      testWidgets('Download saves the Excel file and offers Open',
+          (tester) async {
+        String? savedName;
+        String? openedPath;
+        final previousSave = amcScheduleSave;
+        final previousOpen = amcScheduleOpen;
+        amcScheduleSave = (bytes, name) async {
+          savedName = name;
+          return '/files/$name';
+        };
+        amcScheduleOpen = (path) async {
+          openedPath = path;
+          return true;
+        };
+        addTearDown(() {
+          amcScheduleSave = previousSave;
+          amcScheduleOpen = previousOpen;
+        });
+        await pumpSchedule(
+            tester, _FakeScheduleRepository((days) async => resultFor(days)));
+
+        await tester.tap(download());
+        await tester.pumpAndSettle();
+        expect(savedName, amcScheduleFileName(30));
+        expect(find.byKey(const ValueKey('amc-schedule-saved')), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('amc-schedule-open')));
+        await tester.pumpAndSettle();
+        expect(openedPath, '/files/$savedName');
+      });
+    });
   });
 
   group('Login routing', () {
@@ -1795,7 +1935,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
 
-      expect(find.byType(AmcSelectFacilityPage), findsOneWidget);
+      expect(find.byType(FieldAmcPage), findsOneWidget);
       expect(AmcModuleReadiness.isReady, isTrue);
       // The AMC form schema was cached for offline use.
       expect(_secureStorageValues.keys, contains('amcFormConfigsRaw'));
@@ -1810,7 +1950,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FieldHomePage), findsOneWidget);
-      expect(find.byType(AmcSelectFacilityPage), findsNothing);
+      expect(find.byType(FieldAmcPage), findsNothing);
       expect(find.text(HomeText.amcLoadFailed.en), findsOneWidget);
       expect(AmcModuleReadiness.isReady, isFalse);
     });
@@ -1888,8 +2028,7 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
-      expect(find.byType(AmcSelectFacilityPage, skipOffstage: false),
-          findsOneWidget);
+      expect(find.byType(FieldAmcPage, skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('an Installation + AMC user opens an installation list',
@@ -1948,7 +2087,7 @@ void main() {
       expect(find.byType(InstallationReportHomePage), findsNothing);
     });
 
-    testWidgets('bottom bar: AMC loads the form, then opens the AMC hub',
+    testWidgets('bottom bar: AMC loads the form, then opens the AMC list',
         (tester) async {
       var prepared = 0;
       final previousPrepare = prepareAmcModule;
@@ -1956,14 +2095,127 @@ void main() {
       addTearDown(() => prepareAmcModule = previousPrepare);
 
       await loginAs(tester, [amcFieldStaffRoleCode]);
-      // The old AMC hub's header overflows at phone width with raw keys
-      // (tests show keys, not English); other old-AMC-page tests go wide too.
-      tester.view.physicalSize = const Size(1080, 2400);
-      await tester.pump();
       await tapNav(tester, 1);
 
       expect(prepared, 1);
-      expect(find.byType(AmcReportHomePage), findsOneWidget);
+      expect(find.byType(FieldAmcPage), findsOneWidget);
+      // On the list, the bar marks AMC and keeps the same page.
+      final bar = tester.widget<FieldBottomNav<AppNavTab?>>(
+          find.byKey(const ValueKey('bottom-nav')));
+      expect(bar.value, AppNavTab.amc);
+    });
+
+    group('AMC list', () {
+      // The page's loader with an in-memory server: the real repository's
+      // phone database does not finish inside the widget test clock. The
+      // repository's own rules (30-day window, delayed) are its tests'.
+      final now = DateTime.now();
+      final visits = [
+        ScheduledVisit(id: 'v-new', status: 'SCHEDULED', facilityName: 'Hunsur Dairy',
+            scheduledDate: now.add(const Duration(days: 5)), district: 'Mysuru', block: 'Hunsur'),
+        ScheduledVisit(id: 'v-late', status: 'SCHEDULED', facilityName: 'Bilikere Mill',
+            scheduledDate: now.subtract(const Duration(days: 3))),
+        ScheduledVisit(id: 'v-rej', status: 'REJECTED', facilityName: 'Rejected Site',
+            scheduledDate: now.subtract(const Duration(days: 20))),
+      ];
+      final fetched = <List<String>>[];
+
+      setUp(() {
+        fetched.clear();
+        final previous = amcTabDataFactory;
+        amcTabDataFactory = (tab, bookmarked) => AmcTabData(
+              tab: tab,
+              bookmarked: bookmarked,
+              local: AmcLocalChecks(formSaved: (_) async => false, sendFailed: (_) async => false),
+              fetch: ({required statuses, facilityName, sortDirection, delayedOnly = false, limit = 10, offset = 0}) async {
+                if (limit > 1) fetched.add(statuses);
+                final hits = [
+                  for (final v in visits)
+                    if (statuses.contains(v.status) && (!delayedOnly || v.isAmcDelayed())) v,
+                ];
+                return PaginatedScheduledVisits(items: hits.skip(offset).take(limit).toList(), totalCount: hits.length);
+              },
+            );
+        addTearDown(() => amcTabDataFactory = previous);
+      });
+
+      Future<void> openFromHome(WidgetTester tester, String row) async {
+        final previousPrepare = prepareAmcModule;
+        prepareAmcModule = () async {};
+        addTearDown(() => prepareAmcModule = previousPrepare);
+        await loginAs(tester, [amcFieldStaffRoleCode]);
+        await tester.tap(find.byKey(ValueKey(row)));
+        for (var i = 0; i < 15; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.byType(FieldAmcPage), findsOneWidget);
+      }
+
+      testWidgets('Due AMCs opens New AMC Report; a late visit is marked Delayed',
+          (tester) async {
+        await openFromHome(tester, 'home-due-amcs');
+
+        expect(find.byKey(const ValueKey('amc-card-assigned-v-new')), findsOneWidget);
+        expect(find.byKey(const ValueKey('amc-card-assigned-v-late')), findsOneWidget);
+        expect(
+            find.descendant(
+                of: find.byKey(const ValueKey('amc-card-assigned-v-late')),
+                matching: find.text(HomeText.amcDelayed.en)),
+            findsOneWidget);
+      });
+
+      testWidgets('the Delayed row shows delayed visits only', (tester) async {
+        await openFromHome(tester, 'home-amc-delayed');
+
+        expect(find.byKey(const ValueKey('amc-card-assigned-v-late')), findsOneWidget);
+        expect(find.byKey(const ValueKey('amc-card-assigned-v-new')), findsNothing);
+      });
+
+      testWidgets('the Rejected row opens its tab; the others only count',
+          (tester) async {
+        await openFromHome(tester, 'home-amc-rejected');
+
+        expect(find.byKey(const ValueKey('amc-card-rejected-v-rej')), findsOneWidget);
+        // Only the open tab asked for its list; the others were counted (R3).
+        expect(fetched, [
+          ['REJECTED']
+        ]);
+      });
+
+      testWidgets('Start opens the old AMC report with the visit; Back returns to the list',
+          (tester) async {
+        await openFromHome(tester, 'home-due-amcs');
+
+        // Actions show on the opened card.
+        await tester.tap(find.descendant(
+            of: find.byKey(const ValueKey('amc-card-assigned-v-new')),
+            matching: find.bySemanticsLabel(AmcText.expand.en)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('amc-open-assigned-v-new')));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        final page = tester.widget<AmcSystemStatusPage>(find.byType(AmcSystemStatusPage));
+        expect(page.scheduledVisit.id, 'v-new');
+        expect(page.origin, FormOrigin.overallSummary);
+
+        await tester.binding.handlePopRoute();
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.byType(FieldAmcPage), findsOneWidget);
+        expect(find.byKey(const ValueKey('amc-card-assigned-v-new')), findsOneWidget);
+      });
+
+      testWidgets('View Schedule opens from the AMC list', (tester) async {
+        await openFromHome(tester, 'home-due-amcs');
+
+        await tester.tap(find.byKey(const ValueKey('amc-view-schedule')));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.byType(FieldAmcSchedulePage), findsOneWidget);
+      });
     });
   });
 }

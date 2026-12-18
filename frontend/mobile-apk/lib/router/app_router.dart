@@ -7,6 +7,8 @@ import '../model/activity_facility_workflow/activity_facility_workflow.dart';
 import '../model/amc/scheduled_visit.dart';
 import '../model/solar_installation_draft.dart';
 import '../data/secure_storage/secureStore.dart';
+import '../features/amc/amc_page.dart';
+import '../features/amc/amc_schedule_page.dart';
 import '../features/home/home_page.dart';
 import '../features/shell/help_page.dart';
 import '../features/shell/legal_page.dart';
@@ -89,6 +91,8 @@ class AppRouter extends _$AppRouter {
             ),
             AutoRoute(page: FieldHelpRoute.page, path: Routes.fieldHelp),
             AutoRoute(page: FieldLegalRoute.page, path: Routes.fieldLegal),
+            AutoRoute(page: FieldAmcRoute.page, path: Routes.fieldAmc),
+            AutoRoute(page: FieldAmcScheduleRoute.page, path: Routes.fieldAmcSchedule),
             AutoRoute(page: HomeRoute.page, path: Routes.home),
             AutoRoute(
               page: InstallationReportHomeRoute.page,

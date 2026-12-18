@@ -189,7 +189,7 @@ class _FieldLoginScreenState extends State<FieldLoginScreen> {
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.password],
           onSubmitted: (_) => _submit(),
-          endIcon: FieldIcons.eye,
+          endIcon: _show ? FieldIcons.eyeOff : FieldIcons.eye,
           endIconLabel: _show ? s.hidePassword : s.showPassword,
           onEndIcon: () => setState(() => _show = !_show),
           error: pErr ? s.passwordRequired : widget.serverError,
@@ -206,10 +206,10 @@ class _FieldLoginScreenState extends State<FieldLoginScreen> {
         FieldButton(
           key: FieldLoginScreen.submitKey,
           label: widget.loading ? s.loggingIn : s.login,
-          size: FieldButtonSize.md,
           fullWidth: true,
           processing: widget.loading,
-          onPressed: _filled && widget.canSubmit ? _submit : null,
+          // Enabled with empty fields so a tap shows which one is missing.
+          onPressed: widget.canSubmit ? _submit : null,
         ),
         if (s.helpPrefix != null && s.helpLink != null && widget.onHelp != null) ...[
           const SizedBox(height: 49),

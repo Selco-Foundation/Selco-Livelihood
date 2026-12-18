@@ -41,12 +41,12 @@ Widget appBottomNav(BuildContext context, AppNavTab? selected) {
           return;
         case AppNavTab.home:
           unawaited(context.router.navigate(const FieldHomeRoute()));
-        // The old module hubs (same as Home's "View all") until the new
-        // Installations list (P5) and AMC list (A1) exist.
+        // Installations: the old hub (same as Home's "View all") until the
+        // new list exists (P5).
         case AppNavTab.installations:
           unawaited(openInstallations(context, const InstallationReportHomeRoute()));
         case AppNavTab.amc:
-          unawaited(openAmc(context, const AmcReportHomeRoute()));
+          unawaited(openAmc(context, FieldAmcRoute()));
       }
     },
   );
@@ -72,7 +72,9 @@ Future<void> openAmc(BuildContext context, PageRouteInfo route) async {
     if (!AmcModuleReadiness.isReady && !await _prepareAmc(context)) return;
     // Not awaited: push completes only when the page closes, and the guard
     // must not outlive the opening.
-    if (context.mounted) unawaited(context.router.push(route));
+    // navigate: the AMC list already open (bottom bar) is reused, on the
+    // asked tab, instead of stacking a second one.
+    if (context.mounted) unawaited(context.router.navigate(route));
   } finally {
     _openingAmc = false;
   }

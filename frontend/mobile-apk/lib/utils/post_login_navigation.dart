@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -5,6 +7,7 @@ import '../blocs/user_type/user_type.dart';
 import '../features/shell/user_modules.dart';
 import '../model/response/responsemodel.dart';
 import '../router/app_router.dart';
+import 'background_service.dart';
 import 'role_login_resolver.dart';
 
 /// Post-login routing (splash, login): always the new Home, which shows
@@ -17,6 +20,9 @@ void navigateAfterLogin(BuildContext context, UserRequest userRequest) {
       AuthenticatedRouteWrapper(children: [FieldHomeRoute()])
     ],
   );
+  // Asked once signed in, not over the splash or login (E4H bug 20);
+  // not awaited, so Home opens at once.
+  unawaited(ensureAndroidNotificationPermission());
 }
 
 /// Old drawer "Home" (old pages, until the switch-over): back to the new

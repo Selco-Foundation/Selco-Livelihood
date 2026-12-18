@@ -16,13 +16,14 @@ import '../shell/app_languages.dart';
 import '../shell/bottom_nav.dart';
 import '../shell/side_menu.dart';
 import '../shell/user_modules.dart';
+import '../amc/amc_item.dart';
 import 'home_counts.dart';
 
 enum HomeTab { installation, amc }
 
 /// New Home (replaces the old Home, the installation report hub, role
-/// selection and the AMC home). Rows open the old list pages until the new
-/// lists are built (P5, A1).
+/// selection and the AMC home). AMC rows open the new AMC list on their tab;
+/// installation rows open the old list pages until the new list (P5).
 @RoutePage(name: 'FieldHomeRoute')
 class FieldHomePage extends StatefulWidget {
   const FieldHomePage({super.key});
@@ -125,17 +126,17 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
         );
     return [
       row('home-amc-assigned', HomeText.amcAssigned, FieldIcons.stAssigned, a?.assigned, FieldStatusTone.primary,
-          AmcSelectFacilityRoute()),
+          FieldAmcRoute()),
       row('home-amc-delayed', HomeText.amcDelayed, FieldIcons.stPending, a?.delayed, FieldStatusTone.error,
-          AmcSelectFacilityRoute()),
+          FieldAmcRoute(delayed: true)),
       row('home-amc-pending', HomeText.amcPendingApproval, FieldIcons.stPending, a?.pendingApproval,
-          FieldStatusTone.warning, const AmcDraftRoute()),
+          FieldStatusTone.warning, FieldAmcRoute(initialTab: AmcTab.pending.name)),
       row('home-amc-code', HomeText.amcPendingCode, FieldIcons.stCode, a?.pendingCode, FieldStatusTone.primary,
-          const AmcDraftRoute()),
+          FieldAmcRoute(initialTab: AmcTab.pendingCode.name)),
       row('home-amc-rejected', HomeText.amcRejected, FieldIcons.stRejected, a?.rejected, FieldStatusTone.error,
-          const AmcInboxRoute()),
+          FieldAmcRoute(initialTab: AmcTab.rejected.name)),
       row('home-amc-approved', HomeText.amcApproved, FieldIcons.stApproved, a?.approved, FieldStatusTone.success,
-          const AmcInboxRoute()),
+          FieldAmcRoute(initialTab: AmcTab.approved.name)),
     ];
   }
 
@@ -174,7 +175,7 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
             icon: FieldIcons.cogs,
             count: _amc?.due,
             full: !m.both,
-            onTap: () => _openAmc(AmcSelectFacilityRoute()),
+            onTap: () => _openAmc(FieldAmcRoute()),
           ),
       ],
       tabs: m.both
@@ -193,9 +194,9 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
           : null,
       attentionTitle: context.ui(HomeText.needsAttention),
       viewAllLabel: context.ui(HomeText.viewAll),
-      // The old hubs until the new lists exist.
+      // Installations: the old hub until the new list exists (P5).
       onViewAll: _tab == HomeTab.amc
-          ? () => _openAmc(const AmcReportHomeRoute())
+          ? () => _openAmc(FieldAmcRoute())
           : () => _openInstallations(const InstallationReportHomeRoute()),
       statusCards: _tab == HomeTab.amc ? _amcRows() : _installationRows(counts),
       onRefresh: _refresh,
