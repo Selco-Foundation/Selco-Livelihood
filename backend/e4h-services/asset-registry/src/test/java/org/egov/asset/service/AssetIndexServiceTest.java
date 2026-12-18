@@ -162,7 +162,7 @@ class AssetIndexServiceTest {
         assertEquals("INDIA_KARNATAKA_KOPPAL", doc.getBoundary().getDistrictCode());
         assertEquals("INDIA_KARNATAKA_KOPPAL_YELBURGA", doc.getBoundary().getBlockCode());
         assertEquals("13.34,74.74", doc.getGeoPoint());
-        assertEquals("Suresh", doc.getMappedVendorName(), "vendor user's display name, as on the facility index");
+        assertEquals("Sun Solar Pvt Ltd", doc.getMappedVendorName(), "organisation name, as on the facility index");
         assertEquals("vendor01", doc.getMappedVendorUserName());
 
         assertEquals("v-user", doc.getVendor().getVendorId());
@@ -196,7 +196,7 @@ class AssetIndexServiceTest {
     }
 
     @Test
-    @DisplayName("should use the organisation name as mappedVendorName when the vendorId is an organisation")
+    @DisplayName("should set mappedVendorName without a user login when the vendorId is an organisation")
     void toIndexOrganisationVendor() {
         AssetVendor organisation = AssetVendor.builder().organisationId("ORG-1").organisationName("Sun Solar Pvt Ltd").build();
 

@@ -233,9 +233,9 @@ public class AssetIndexService {
                     .organisationId(vendor.getOrganisationId())
                     .organisationName(vendor.getOrganisationName())
                     .orgNumber(vendor.getOrgNumber());
-            // Same meaning as the facility index: the vendor user's display and login names. A vendorId
-            // that is an organisation id has no user, so its organisation name stands in.
-            builder.mappedVendorName(firstNonBlank(vendor.getName(), vendor.getOrganisationName()))
+            // Same meaning as the facility index (set by ingestion): the vendor organisation's name and
+            // the vendor user's login name.
+            builder.mappedVendorName(vendor.getOrganisationName())
                     .mappedVendorUserName(vendor.getUserName());
         }
         builder.vendor(vendorDoc.build());
@@ -295,15 +295,6 @@ public class AssetIndexService {
         }
         String label = labels.get(code);
         return label != null ? label : code.substring(code.lastIndexOf('_') + 1);
-    }
-
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (!isBlank(value)) {
-                return value;
-            }
-        }
-        return null;
     }
 
     private static String string(Map<?, ?> map, String... keys) {

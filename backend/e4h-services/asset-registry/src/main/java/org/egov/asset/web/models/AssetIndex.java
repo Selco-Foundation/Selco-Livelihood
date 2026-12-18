@@ -104,7 +104,7 @@ public class AssetIndex {
     @JsonProperty("geoPoint")
     private String geoPoint;
 
-    /** Vendor user's display name, as Data.mappedVendorName in the facility index. */
+    /** Vendor organisation's name, as Data.mappedVendorName in the facility index. */
     @JsonProperty("mappedVendorName")
     private String mappedVendorName;
 
