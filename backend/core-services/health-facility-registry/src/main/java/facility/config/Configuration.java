@@ -147,6 +147,19 @@ public class Configuration {
     @Value("${egov.im.services.incident.boundary-by-facility.path:/im-services/v2/request/_update-boundary-by-facility}")
     private String imIncidentBoundaryByFacilityUpdatePath;
 
+    /**
+     * Base URL for asset-registry. When blank, asset index documents are not rebuilt after a facility (end user) change.
+     */
+    @Value("${egov.asset.host:}")
+    private String assetRegistryHost;
+
+    @Value("${egov.asset.reindex.path:/asset-registry/v1/asset/_reindex-index}")
+    private String assetReindexPath;
+
+    /** Wait for egov-persister to write the facility update before asset-registry reads it back. */
+    @Value("${egov.asset.reindex.delay.ms:5000}")
+    private long assetReindexDelayMs;
+
     @Value("${egov.boundary.hierarchy.type:SELCO}")
     private String boundaryHierarchyType;
 

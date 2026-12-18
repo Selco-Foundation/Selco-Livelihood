@@ -244,4 +244,14 @@ public class Configuration {
 
     @Value("${global.tenant.id}")
     private String globalTenantId;
+
+    //Asset index: rebuild documents of assets mapped to an organisation after it changes. Blank host skips it.
+    @Value("${egov.asset.host:}")
+    private String assetHost;
+
+    @Value("${egov.asset.reindex.path:/asset-registry/v1/asset/_reindex-index}")
+    private String assetReindexPath;
+
+    @Value("${egov.asset.reindex.delay.ms:5000}")
+    private long assetReindexDelayMs;
 }
