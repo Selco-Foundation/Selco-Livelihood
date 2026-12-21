@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -68,6 +69,54 @@ public class VendorUtil {
         } catch (Exception e) {
             log.error("Failed to resolve vendors from vendor-registry for vendorIds={}", vendorIds, e);
         }
+    }
+
+    /**
+     * Same resolution as {@link #attachVendors} but returns the vendors by vendorId instead of
+     * setting them on assets. Throws if vendor-registry fails, so the caller decides what to do.
+     */
+    public Map<String, AssetVendor> resolveVendorsById(RequestInfo requestInfo, String tenantId, Set<String> vendorIds) {
+        if (CollectionUtils.isEmpty(vendorIds)) {
+            return new HashMap<>();
+        }
+        return resolveVendors(requestInfo, tenantId, vendorIds);
+    }
+
+    /**
+     * Every asset.vendor_id value that points at these organisations: the organisation ids
+     * themselves plus the UUIDs of their users, deleted users included since assets may still
+     * reference them.
+     */
+    public Set<String> findVendorIdsForOrganisations(RequestInfo requestInfo, String tenantId, Collection<String> organisationIds) {
+        Set<String> vendorIds = new LinkedHashSet<>();
+        if (CollectionUtils.isEmpty(organisationIds)) {
+            return vendorIds;
+        }
+        organisationIds.stream().filter(StringUtils::isNotBlank).map(String::trim).forEach(vendorIds::add);
+
+        StringBuilder url = new StringBuilder(configuration.getVendorHost())
+                .append(configuration.getVendorOrgUserSearchPath())
+                .append("?tenantId=").append(tenantId)
+                .append("&limit=").append(BATCH_LIMIT)
+                .append("&offset=0");
+        Map<String, Object> criteria = new HashMap<>();
+        criteria.put("tenantId", tenantId);
+        criteria.put("organizationIds", new ArrayList<>(organisationIds));
+        Map<String, Object> body = new HashMap<>();
+        body.put("RequestInfo", requestInfo);
+        body.put("OrgUser", criteria);
+
+        for (Object item : asList(asMap(serviceRequestRepository.fetchResult(url, body, Map.class)).get("OrgUsers"))) {
+            Map<String, Object> orgUser = asMap(item);
+            String userId = asString(orgUser.get("userId"));
+            if (StringUtils.isBlank(userId)) {
+                userId = asString(asMap(orgUser.get("user")).get("uuid"));
+            }
+            if (StringUtils.isNotBlank(userId)) {
+                vendorIds.add(userId);
+            }
+        }
+        return vendorIds;
     }
 
     private Map<String, AssetVendor> resolveVendors(RequestInfo requestInfo, String tenantId, Set<String> vendorIds) {

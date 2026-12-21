@@ -7,12 +7,14 @@ import org.egov.kafka.OrganizationProducer;
 import org.egov.repository.OrganisationRepository;
 import org.egov.config.Configuration;
 import org.egov.tracer.model.CustomException;
+import org.egov.util.AssetIndexClient;
 import org.egov.validator.OrganisationServiceValidator;
 import org.egov.web.models.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.egov.util.OrganisationConstant.ORGANISATION_ENCRYPT_KEY;
 
@@ -38,8 +40,10 @@ public class OrganisationService {
 
     private final ObjectMapper mapper;
 
+    private final AssetIndexClient assetIndexClient;
+
     @Autowired
-    public OrganisationService(OrganisationServiceValidator organisationServiceValidator, OrganisationRepository organisationRepository, OrganisationEnrichmentService organisationEnrichmentService, OrganizationProducer organizationProducer, Configuration configuration, IndividualService individualService, NotificationService notificationService, ObjectMapper mapper) {
+    public OrganisationService(OrganisationServiceValidator organisationServiceValidator, OrganisationRepository organisationRepository, OrganisationEnrichmentService organisationEnrichmentService, OrganizationProducer organizationProducer, Configuration configuration, IndividualService individualService, NotificationService notificationService, ObjectMapper mapper, AssetIndexClient assetIndexClient) {
         this.organisationServiceValidator = organisationServiceValidator;
         this.organisationRepository = organisationRepository;
         this.organisationEnrichmentService = organisationEnrichmentService;
@@ -48,6 +52,7 @@ public class OrganisationService {
         this.individualService = individualService;
         this.notificationService = notificationService;
         this.mapper = mapper;
+        this.assetIndexClient = assetIndexClient;
     }
 
 
@@ -127,6 +132,14 @@ public class OrganisationService {
 //        encryptionService.encryptDetails(clone,ORGANISATION_ENCRYPT_KEY);
         organizationProducer.push(configuration.getOrgKafkaUpdateTopic(), clone);
         log.info("Organisation update message pushed to Kafka topic: {}", configuration.getOrgKafkaUpdateTopic());
+
+        // Asset index documents carry the vendor organisation's details
+        orgRequest.getOrganisations().stream()
+                .filter(org -> org.getId() != null && org.getTenantId() != null)
+                .collect(Collectors.groupingBy(Organisation::getTenantId,
+                        Collectors.mapping(Organisation::getId, Collectors.toList())))
+                .forEach((orgTenantId, organisationIds) ->
+                        assetIndexClient.reindexOrganisationAssets(orgTenantId, organisationIds, orgRequest.getRequestInfo()));
 
         log.info("Organisation update process completed successfully for organisation ID: {}", orgId);
         return orgRequest;

@@ -47,6 +47,7 @@ public class AssetService {
     private final AssetLocalizationService assetLocalizationService;
     private final OrganisationUtil organisationUtil;
     private final HRMSUtil hrmsUtil;
+    private final AssetIndexService assetIndexService;
 
     @Autowired
     public AssetService(
@@ -59,7 +60,8 @@ public class AssetService {
             LivelihoodAssetBoundaryEnricher livelihoodAssetBoundaryEnricher,
             AssetLocalizationService assetLocalizationService,
             OrganisationUtil organisationUtil,
-            HRMSUtil hrmsUtil
+            HRMSUtil hrmsUtil,
+            AssetIndexService assetIndexService
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.assetRowMapper = assetRowMapper;
@@ -71,6 +73,7 @@ public class AssetService {
         this.assetLocalizationService = assetLocalizationService;
         this.organisationUtil = organisationUtil;
         this.hrmsUtil = hrmsUtil;
+        this.assetIndexService = assetIndexService;
     }
 
     /**
@@ -114,6 +117,8 @@ public class AssetService {
         root.setChildren(null);
         assetRepository.pushCreateAsset(root);
         children.forEach(assetRepository::pushCreateAsset);
+        // Only a top-level root is indexed; a single unit added to a parent is skipped.
+        assetIndexService.indexAsync(List.of(root), requestInfo);
         root.setChildren(children.isEmpty() ? null : children);
 
         return AssetCreateResponse.builder()
@@ -492,6 +497,7 @@ public class AssetService {
         }
 
         assetRepository.pushUpdateAsset(updated);
+        assetIndexService.indexAsync(List.of(updated), request.getRequestInfo());
         assetLocalizationService.upsertAssetBoundaryLocalizations(updated, request.getRequestInfo());
         return updated;
     }
@@ -634,6 +640,9 @@ public class AssetService {
                 assetRepository.pushUpdateAsset(asset);
                 updatedAssetIds.add(asset.getAssetId());
             }
+
+            // group.get(0) is the parent; its units are not indexed.
+            assetIndexService.indexAsync(List.of(group.get(0)), requestInfo);
 
             log.info("Remapped asset group {} to vendor user {} (org {}), {} asset(s) updated",
                     update.getAssetId(), update.getVendorId(), update.getOrganisationId(),
