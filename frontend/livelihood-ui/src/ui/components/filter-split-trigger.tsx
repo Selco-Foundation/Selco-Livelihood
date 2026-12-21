@@ -1,26 +1,42 @@
 import * as React from "react"
-import { ChevronDown, Filter } from "lucide-react"
+import { ChevronDown, Filter, Loader2 } from "lucide-react"
 
 import { cn } from "@/ui/lib/utils"
 
-interface FilterSplitTriggerProps extends React.ComponentProps<"button"> {
-  /** Visible text; leave out for the icon-only mobile trigger (then pass aria-label). */
+interface SplitTriggerProps extends React.ComponentProps<"button"> {
+  /** Icon before the label; replaced by a spinner while `loading`. */
+  icon?: React.ReactNode
+  /** Visible text; leave out for an icon-only trigger (then pass aria-label). */
   label?: React.ReactNode
-  /** Whether the filter panel is open; turns the chevron. */
+  /** Whether the menu / panel is open; turns the chevron. */
   open?: boolean
+  /** Figma "Loading" state: spinner before the label, button disabled. */
+  loading?: boolean
 }
 
 /**
- * The Filters button, drawn as the style guide's "Button / Secondary Split" (Small): 32px high,
- * 6px radius, 1px Brand/Primary border, label | divider | chevron. As in Figma, hover and press
- * fill only the chevron segment (Primary_400 / Primary_700). It is one button that opens the
- * filter panel, so it works as a PopoverTrigger / SheetTrigger child.
+ * One button drawn as the style guide's "Button / Secondary Split" (Small): 32px high, 6px radius,
+ * 1px Brand/Primary border, icon + label | divider | chevron. As in Figma, hover and press fill only
+ * the chevron segment (Primary_400 / Primary_700); disabled is Neutral_300; loading shows a spinner.
+ * It opens one menu or panel, so it works as a PopoverTrigger / DropdownMenuTrigger / SheetTrigger
+ * child.
  */
-function FilterSplitTrigger({ label, open = false, className, type = "button", ...props }: FilterSplitTriggerProps) {
+function SplitTrigger({
+  icon,
+  label,
+  open = false,
+  loading = false,
+  disabled,
+  className,
+  type = "button",
+  ...props
+}: SplitTriggerProps) {
   return (
     <button
       type={type}
-      data-slot="filter-split-trigger"
+      data-slot="split-trigger"
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
         "group inline-flex h-8 shrink-0 cursor-pointer items-stretch overflow-hidden rounded-md border border-brand-primary bg-neutral-25 text-sm font-semibold text-brand-primary outline-none",
         "focus-visible:ring-[3px] focus-visible:ring-brand-primary/20",
@@ -29,8 +45,8 @@ function FilterSplitTrigger({ label, open = false, className, type = "button", .
       )}
       {...props}
     >
-      <span className="inline-flex items-center gap-2 px-3">
-        <Filter aria-hidden="true" className="size-4" />
+      <span className="inline-flex items-center gap-2 px-3 [&_svg]:size-4">
+        {loading ? <Loader2 aria-hidden="true" className="animate-spin" /> : icon}
         {label}
       </span>
       <span
@@ -43,4 +59,9 @@ function FilterSplitTrigger({ label, open = false, className, type = "button", .
   )
 }
 
-export { FilterSplitTrigger }
+/** The Filters button on list pages: a SplitTrigger with the filter icon. */
+function FilterSplitTrigger(props: Omit<SplitTriggerProps, "icon">) {
+  return <SplitTrigger icon={<Filter aria-hidden="true" />} {...props} />
+}
+
+export { FilterSplitTrigger, SplitTrigger }
