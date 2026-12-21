@@ -21,6 +21,10 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:opacity-50",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 disabled:opacity-50",
+        // Figma "Button / Tertiary" for icon and text actions without an underline (Edit, View, Save):
+        // brand-primary, Primary_25 hover fill, Primary_800 pressed, disabled neutral-300
+        tertiary:
+          "text-brand-primary hover:bg-accent hover:text-primary-700 active:text-primary-800 disabled:text-neutral-300",
         // Figma "Button / Tertiary": brand-primary text, underline on hover/pressed, disabled neutral-300
         link: "text-brand-primary underline-offset-4 hover:underline hover:text-brand-primary active:underline active:text-primary-800 disabled:text-neutral-300",
       },

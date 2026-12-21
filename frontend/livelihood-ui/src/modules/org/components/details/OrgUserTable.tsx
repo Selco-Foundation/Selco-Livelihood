@@ -91,7 +91,7 @@ export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEd
                             <TooltipTrigger asChild>
                               <Button
                                 type="button"
-                                variant="ghost"
+                                variant="tertiary"
                                 size="icon-sm"
                                 aria-label={translateOr(t, "CORE_COMMON_EDIT", "Edit")}
                                 onClick={() => onEdit(user)}

@@ -63,7 +63,7 @@ export function JurisdictionSection({ jurisdictions }: JurisdictionSectionProps)
                 </div>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant={removed ? "tertiary" : "ghost"}
                   size="icon-sm"
                   aria-label={
                     removed

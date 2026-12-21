@@ -131,7 +131,7 @@ export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Rea
         <div className="flex gap-1">
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon-sm"
             aria-label={translateOr(t, "ASSET_VIEW", "View")}
             onClick={() => onView(asset)}
@@ -140,7 +140,7 @@ export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Rea
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="tertiary"
             size="icon-sm"
             aria-label={translateOr(t, "CORE_COMMON_SAVE", "Save")}
             disabled={!isDirty || updateAssetVendor.isPending}
