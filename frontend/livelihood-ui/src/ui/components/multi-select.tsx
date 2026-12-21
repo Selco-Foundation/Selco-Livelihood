@@ -6,6 +6,7 @@ import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { RequiredMark } from "./required-mark";
 
 export interface MultiSelectOption {
   code: string;
@@ -143,7 +144,7 @@ export function MultiSelect<TOption extends MultiSelectOption>({
             which is how the required state reaches it now that aria-required has been dropped. */}
         {required ? (
           <>
-            <span className="text-destructive" aria-hidden="true"> *</span>
+            <RequiredMark aria-hidden="true" />
             <span className="sr-only">{translateOr(t, "ES_COMMON_REQUIRED_SUFFIX", " (required)")}</span>
           </>
         ) : null}

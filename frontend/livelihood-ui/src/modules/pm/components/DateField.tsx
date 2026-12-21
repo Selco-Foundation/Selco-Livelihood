@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Button, Calendar, cn, Popover, PopoverContent, PopoverTrigger } from "@/ui";
+import { Calendar, cn, Popover, PopoverContent, PopoverTrigger, RequiredMark } from "@/ui";
 import { format } from "date-fns";
 import { CalendarIcon, Info } from "lucide-react";
 import { useState } from "react";
@@ -58,27 +58,25 @@ export function DateField({
     <div className="min-w-0 space-y-1.5">
       <label className={cn("text-sm font-medium text-foreground", hideLabel && "sr-only")}>
         {label}
-        {required ? <span className="text-destructive"> *</span> : null}
+        {required ? <RequiredMark /> : null}
       </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="outline"
             disabled={disabled}
             aria-label={hideLabel ? label : undefined}
+            aria-invalid={error ? true : undefined}
             className={cn(
-              "w-full justify-start gap-2 text-left font-normal",
+              "livelihood-field flex h-9 w-full cursor-pointer items-center justify-start gap-2 px-3 text-left [&_svg]:shrink-0",
               !selectedDate && "text-muted-foreground",
-              error && "border-destructive",
             )}
           >
             <CalendarIcon className="size-4" />
             {selectedDate
               ? format(selectedDate, "dd MMM yyyy")
               : (placeholder ?? translateOr(t, "ES_PM_SELECT_DATE", "Select date"))}
-          </Button>
+          </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar

@@ -7,7 +7,7 @@ import {
   useAuthStore,
   useTranslate,
 } from "@/shared";
-import { Button, SearchableSelect, toast } from "@/ui";
+import { Button, SearchableSelect, toast, RequiredMark } from "@/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Files, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -129,7 +129,7 @@ function ActionDocumentsField({
     <div className="space-y-2">
       <label className="text-sm font-medium text-ink-950">
         {label}
-        {documentsRequired ? <span className="text-destructive"> *</span> : null}
+        {documentsRequired ? <RequiredMark /> : null}
       </label>
 
       <button
@@ -549,11 +549,11 @@ export function ComplaintActionDialog({
             <label className="text-sm font-medium text-ink-950">
               {translateOr(t, "WF_COMMON_COMMENTS", "Comments")}
               {actionConfig.comment === "required" ? (
-                <span className="text-destructive"> *</span>
+                <RequiredMark />
               ) : null}
             </label>
             <textarea
-              className="min-h-[100px] w-full rounded border border-ink-300 bg-card px-3 py-2 text-sm placeholder:text-ink-300"
+              className="livelihood-field min-h-[100px] w-full px-3 py-2"
               placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
               maxLength={MAX_COMMENT_LENGTH}
               value={comments}

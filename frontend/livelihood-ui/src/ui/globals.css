@@ -211,8 +211,29 @@
     @apply rounded-lg border border-border bg-card shadow-default;
   }
 
+  /* Style guide "Input Field" states (Style Guidelines > Inputs). Box: radius 4px, 1px Neutral_300
+     border, white fill, 14/21 text. Selected: Brand/Primary border. Error: 2px System Failure border
+     (1px border + 1px inset ring, so the field does not move). Disabled: stays white, text and
+     placeholder go grey. Placeholder uses Neutral_500 (#70707B) for contrast, not the guide's
+     Neutral_300 (decided 2026-12-21). Height and padding are set by each component. */
+  .livelihood-field,
   .livelihood-filter-select {
-    @apply h-10 w-full cursor-pointer appearance-none rounded-md border border-input bg-card px-3 pr-9 text-sm text-foreground;
+    @apply rounded-[4px] border border-input bg-card text-sm text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground;
+    @apply focus:border-brand-primary focus-within:border-brand-primary;
+    @apply aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)];
+    @apply disabled:cursor-not-allowed disabled:border-input disabled:bg-card disabled:text-ink-400 disabled:placeholder:text-ink-300;
+  }
+
+  /* Fields that are buttons (select and date triggers) cannot be told apart from clicks by :focus,
+     so they also get a ring when focused from the keyboard. Text fields show the green border. */
+  button.livelihood-field:focus-visible,
+  button.livelihood-filter-select:focus-visible,
+  .livelihood-field[role="combobox"]:focus-visible {
+    @apply ring-[3px] ring-brand-primary/20;
+  }
+
+  .livelihood-filter-select {
+    @apply h-9 w-full cursor-pointer appearance-none px-3 pr-9;
   }
 
   .livelihood-radio {

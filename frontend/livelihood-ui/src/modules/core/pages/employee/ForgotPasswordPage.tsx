@@ -17,8 +17,7 @@ import {
   FormLabel,
   FormMessage,
   Input,
-  toast,
-} from "@/ui";
+  toast, RequiredMark } from "@/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -92,8 +91,8 @@ export function ForgotPasswordPage() {
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm font-medium text-ink-950">
-                  {translateOr(t, "CORE_FORGOT_PASSWORD_MOBILE_LABEL", "Mobile Number")}{" "}
-                  <span className="text-destructive">*</span>
+                  {translateOr(t, "CORE_FORGOT_PASSWORD_MOBILE_LABEL", "Mobile Number")}
+                  <RequiredMark />
                 </FormLabel>
                 <FormControl>
                   <div className="relative">
@@ -110,7 +109,7 @@ export function ForgotPasswordPage() {
                         "CORE_FORGOT_PASSWORD_MOBILE_PLACEHOLDER",
                         "Enter your mobile number",
                       )}
-                      className="h-9 rounded border-ink-300 px-3 py-2 pl-10 text-sm text-ink-950 placeholder:text-ink-400"
+                      className="py-2 pl-10"
                       {...field}
                     />
                   </div>

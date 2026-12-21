@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { cn, Input, Popover, PopoverContent, PopoverTrigger } from "@/ui";
+import { cn, Input, Popover, PopoverContent, PopoverTrigger, RequiredMark } from "@/ui";
 import { ChevronDown, Info, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -55,7 +55,7 @@ export function FormSelectField({
     <div className="min-w-0 space-y-1.5">
       <label className="text-sm font-medium text-foreground">
         {label}
-        {required ? <span className="text-destructive"> *</span> : null}
+        {required ? <RequiredMark /> : null}
       </label>
       <Popover
         open={open}

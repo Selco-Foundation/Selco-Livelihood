@@ -125,7 +125,7 @@ export function RejectionReasonDialog({
             </label>
             <textarea
               id="rejection-reason-comment"
-              className="min-h-[80px] w-full rounded border border-ink-300 bg-card px-3 py-2 text-sm placeholder:text-ink-300"
+              className="livelihood-field min-h-[80px] w-full px-3 py-2"
               placeholder={translateOr(t, "ES_IR_REJECTION_COMMENT_PLACEHOLDER", "Add details for this reason")}
               value={comment}
               onChange={(event) => {

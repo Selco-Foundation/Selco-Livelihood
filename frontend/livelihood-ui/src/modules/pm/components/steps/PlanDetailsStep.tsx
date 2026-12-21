@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { MultiSelect, SearchableSelect, SelectedGroup } from "@/ui";
+import { MultiSelect, SearchableSelect, SelectedGroup, RequiredMark } from "@/ui";
 import { ClipboardList, Info } from "lucide-react";
 import { useGeographyLocks, useSectorLocks } from "../../hooks/use-geography-locks";
 import { useGeographySelection } from "../../hooks/use-geography-selection";
@@ -189,7 +189,7 @@ export function PlanDetailsStep({
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               {translateOr(t, "ES_PM_FIELD_PLAN_DATES", "Field Plan Dates")}
-              <span className="text-destructive"> *</span>
+              <RequiredMark />
             </label>
             <div className="grid grid-cols-2 gap-4">
               <DateField

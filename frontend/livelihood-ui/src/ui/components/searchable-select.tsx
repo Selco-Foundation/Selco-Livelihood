@@ -5,6 +5,7 @@ import { Input } from "@/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/ui/tooltip";
 import { ChevronDown, Info, Search } from "lucide-react";
+import { RequiredMark } from "./required-mark";
 
 export interface SearchableSelectOption {
   code: string;
@@ -118,7 +119,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
           {/* Decorative; the word beside it is what assistive technology reads. */}
           {required ? (
             <>
-              <span className="text-destructive" aria-hidden="true"> *</span>
+              <RequiredMark aria-hidden="true" />
               <span className="sr-only"> (required)</span>
             </>
           ) : null}

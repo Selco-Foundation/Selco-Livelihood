@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Badge, Checkbox, cn, Popover, PopoverContent, PopoverTrigger } from "@/ui";
+import { Badge, Checkbox, cn, Popover, PopoverContent, PopoverTrigger, RequiredMark } from "@/ui";
 import { ChevronDown, Info, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { roleGroupId, type OrgRoleGroup } from "../../types/organisation";
@@ -33,7 +33,7 @@ export function RoleMultiSelect({ label, groups, selected, isLoading, error, onC
     <div className="min-w-0 space-y-1.5">
       <label className="text-sm font-medium text-foreground">
         {label}
-        <span className="text-destructive"> *</span>
+        <RequiredMark />
       </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
