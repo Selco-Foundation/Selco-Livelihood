@@ -465,7 +465,7 @@ public class HRMSService {
             String locale = resolveLocaleForFacility(facility);
             Map<String, String> localizedMessages = fetchLocalizedMessages(tenantId, locale, requestInfo);
 
-            String name = firstNonBlank((String) user.get("name"), "");
+            String name = smsDisplayName((String) user.get("name"));
             String url = firstNonBlank(
                     localizedMessages.get(LIVELIHOOD_URL_MESSAGE_CODE), configs.getLivelihoodUrlLink());
 
@@ -482,6 +482,45 @@ public class HRMSService {
             log.error("Error sending credentials SMS for user {}: {}",
                     sanitizeForLog((String) user.get("userName")), e.getMessage(), e);
         }
+    }
+
+    // DLT allows at most 30 characters in one template variable; a longer name makes the SMS fail.
+    static final int SMS_NAME_MAX_LENGTH = 30;
+    // The password uses the first 4 letters of the name (see generateDefaultPassword).
+    private static final int PASSWORD_NAME_LETTERS = 4;
+
+    /**
+     * The name shown in the login info SMS: the first word of the name, plus the next words until it
+     * holds at least 4 letters, so the user can still read off the 4 password letters
+     * (e.g. "B Lakshman Nayak" -> "B Lakshman", "Mr. Vijay Raju" -> "Mr. Vijay").
+     * Invisible characters are removed and the result is cut to {@link #SMS_NAME_MAX_LENGTH}.
+     */
+    static String smsDisplayName(String fullName) {
+        if (fullName == null) {
+            return "";
+        }
+        String cleaned = fullName.replaceAll("[\\u200B-\\u200D\\u2060\\uFEFF]", "")
+                .replace('\u00A0', ' ')
+                .trim();
+        if (cleaned.isEmpty()) {
+            return "";
+        }
+        StringBuilder shown = new StringBuilder();
+        int letters = 0;
+        for (String word : cleaned.split("\\s+")) {
+            if (shown.length() > 0) {
+                if (letters >= PASSWORD_NAME_LETTERS) {
+                    break;
+                }
+                shown.append(' ');
+            }
+            shown.append(word);
+            letters += word.replaceAll("[^A-Za-z]", "").length();
+        }
+        String result = shown.toString();
+        return result.length() > SMS_NAME_MAX_LENGTH
+                ? result.substring(0, SMS_NAME_MAX_LENGTH).trim()
+                : result;
     }
 
     private void pushSms(String smsTopic, String mobileNumber, String tenantId, String message) {
