@@ -138,7 +138,7 @@ function ActionDocumentsField({
         onClick={() => inputRef.current?.click()}
         className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded border-2 border-dashed border-ink-300 bg-card py-6 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className="flex size-10 items-center justify-center rounded-full border border-[#D2EBD8] bg-accent text-primary">
+        <span className="livelihood-icon-circle">
           <Files className="size-5" />
         </span>
         <span className="text-sm text-ink-950">

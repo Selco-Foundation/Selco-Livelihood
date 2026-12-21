@@ -77,6 +77,7 @@
   --color-neutral-400: var(--ink-400);
   --color-neutral-500: var(--neutral-500);
   --color-neutral-700: var(--neutral-700);
+  --color-primary-50: var(--primary-50);
   --color-primary-100: var(--primary-100);
   --color-primary-200: var(--primary-200);
 }
@@ -142,6 +143,7 @@
   --neutral-200: #e4e4e7;
   --neutral-500: #70707b;
   --neutral-700: #3f3f46;
+  --primary-50: #d2ebd8;
   --primary-100: #beddc5;
   --primary-200: #95c0a0;
 }
@@ -207,6 +209,12 @@
 }
 
 @layer components {
+  /* Style guide icon circle (Livelihood Handoff > Raise Ticket section icons): 40px circle,
+     Primary_25 fill, 1px Primary_50 border, Secondary_500 icon at 20px with a 1.5px stroke. */
+  .livelihood-icon-circle {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-50 bg-accent text-primary [&>svg]:size-5 [&>svg]:stroke-[1.5];
+  }
+
   .livelihood-card {
     @apply rounded-lg border border-border bg-card shadow-default;
   }

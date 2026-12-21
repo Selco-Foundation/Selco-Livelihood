@@ -21,7 +21,7 @@ export function ExistingTicketNotice({ ticket }: ExistingTicketNoticeProps) {
       role="alert"
       className="flex flex-col gap-3 rounded-lg border border-warning-foreground/30 bg-warning/60 px-4 py-3 sm:flex-row sm:items-center"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-warning text-warning-foreground">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning text-warning-foreground">
         <TriangleAlert className="size-4" />
       </span>
       <p className="min-w-0 flex-1 text-sm text-foreground/80 wrap-anywhere">

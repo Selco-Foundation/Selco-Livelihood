@@ -12,8 +12,8 @@ export function StepSectionCard({ icon: Icon, title, description, children }: Re
   return (
     <section className="livelihood-card p-6">
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-          <Icon className="size-5" />
+        <div className="livelihood-icon-circle">
+          <Icon />
         </div>
         <div>
           <h2 className="text-lg font-semibold text-foreground">{title}</h2>
