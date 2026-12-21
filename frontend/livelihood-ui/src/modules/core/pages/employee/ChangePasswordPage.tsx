@@ -144,7 +144,7 @@ export function ChangePasswordPage() {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex w-full flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+            <FormLabel className="text-sm font-medium text-ink-950">
               {translateOr(t, "CORE_CHANGE_PASSWORD_OTP_LABEL", "OTP")}{" "}
               <span className="text-destructive">*</span>
             </FormLabel>
@@ -153,7 +153,7 @@ export function ChangePasswordPage() {
               type="button"
               onClick={() => void handleResendOtp()}
               disabled={resendCooldown > 0 || isResendingOtp}
-              className="self-start cursor-pointer text-sm leading-[21px] font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline"
+              className="self-start cursor-pointer text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline"
             >
               {resendCooldown > 0
                 ? `${translateOr(t, "CORE_CHANGE_PASSWORD_RESEND_IN", "Resend OTP in")} ${resendCooldown} ${translateOr(t, "CORE_COMMON_SECONDS", "Seconds")}`
@@ -166,7 +166,7 @@ export function ChangePasswordPage() {
             name="userName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+                <FormLabel className="text-sm font-medium text-ink-950">
                   {translateOr(t, "CORE_CHANGE_PASSWORD_USERNAME_LABEL", "Username")}{" "}
                   <span className="text-destructive">*</span>
                 </FormLabel>
@@ -178,7 +178,7 @@ export function ChangePasswordPage() {
                       "CORE_CHANGE_PASSWORD_USERNAME_PLACEHOLDER",
                       "Enter your username",
                     )}
-                    className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950 placeholder:text-ink-400"
+                    className="h-9 rounded border-ink-300 px-3 py-2 text-sm text-ink-950 placeholder:text-ink-400"
                     {...field}
                   />
                 </FormControl>

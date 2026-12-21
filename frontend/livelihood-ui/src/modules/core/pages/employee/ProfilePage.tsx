@@ -160,13 +160,13 @@ export function ProfilePage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+                    <FormLabel className="text-sm font-medium text-ink-950">
                       {translateOr(t, "CORE_PROFILE_NAME_LABEL", "Name")}{" "}
                       <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
-                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950"
+                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm text-ink-950"
                         {...field}
                       />
                     </FormControl>
@@ -176,7 +176,7 @@ export function ProfilePage() {
               />
 
               <div className="flex flex-col gap-2">
-                <label className="text-sm leading-[21px] font-medium text-ink-950">
+                <label className="text-sm font-medium text-ink-950">
                   {translateOr(t, "CORE_PROFILE_MOBILE_LABEL", "Mobile No.")}
                 </label>
                 <div className="relative">
@@ -186,7 +186,7 @@ export function ProfilePage() {
                   <Input
                     value={profile?.mobileNumber ?? ""}
                     disabled
-                    className="h-9 rounded border-ink-300 bg-muted px-3 py-2 pl-10 text-sm leading-[21px] text-ink-950"
+                    className="h-9 rounded border-ink-300 bg-muted px-3 py-2 pl-10 text-sm text-ink-950"
                   />
                 </div>
               </div>
@@ -196,13 +196,13 @@ export function ProfilePage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+                    <FormLabel className="text-sm font-medium text-ink-950">
                       {translateOr(t, "CORE_PROFILE_EMAIL_LABEL", "Email")}
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950"
+                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm text-ink-950"
                         {...field}
                       />
                     </FormControl>

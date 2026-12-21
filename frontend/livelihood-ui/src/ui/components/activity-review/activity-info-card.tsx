@@ -33,7 +33,7 @@ export function ActivityInfoCard({ activity, resolveBoundaryName }: ActivityInfo
     <div className="livelihood-card grid gap-6 px-6 py-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-7">
       {items.map((item) => (
         <div key={item.label}>
-          <p className="text-sm leading-[21px] text-ink-600">{item.label}</p>
+          <p className="text-sm text-ink-600">{item.label}</p>
           <p className="text-base leading-6 font-semibold text-ink-950">{item.value}</p>
         </div>
       ))}

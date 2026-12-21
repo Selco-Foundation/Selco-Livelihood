@@ -33,7 +33,7 @@ export function PasswordFormField<TFieldValues extends FieldValues>({
       render={({ field }) => (
         <FormItem>
           <div className={headerExtra ? "flex items-baseline justify-between" : undefined}>
-            <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+            <FormLabel className="text-sm font-medium text-ink-950">
               {label} <span className="text-destructive">*</span>
             </FormLabel>
             {headerExtra}
@@ -45,7 +45,7 @@ export function PasswordFormField<TFieldValues extends FieldValues>({
                 autoComplete={autoComplete}
                 placeholder={placeholder}
                 disabled={disabled}
-                className="h-9 rounded border-ink-300 px-3 py-2 pr-10 text-sm leading-[21px] text-ink-950 placeholder:text-ink-400"
+                className="h-9 rounded border-ink-300 px-3 py-2 pr-10 text-sm text-ink-950 placeholder:text-ink-400"
                 {...field}
               />
               <button

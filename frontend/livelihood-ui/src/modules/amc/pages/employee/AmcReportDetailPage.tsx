@@ -39,7 +39,7 @@ const CARD_TITLE = "text-lg font-bold text-ink-950";
 function InfoItem({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
-      <p className="text-sm leading-[21px] text-ink-600">{label}</p>
+      <p className="text-sm text-ink-600">{label}</p>
       <div className="text-base leading-6 font-semibold text-ink-950">{children}</div>
     </div>
   );

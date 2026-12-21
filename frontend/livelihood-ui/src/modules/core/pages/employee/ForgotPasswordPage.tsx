@@ -91,7 +91,7 @@ export function ForgotPasswordPage() {
             name="mobileNumber"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+                <FormLabel className="text-sm font-medium text-ink-950">
                   {translateOr(t, "CORE_FORGOT_PASSWORD_MOBILE_LABEL", "Mobile Number")}{" "}
                   <span className="text-destructive">*</span>
                 </FormLabel>
@@ -110,7 +110,7 @@ export function ForgotPasswordPage() {
                         "CORE_FORGOT_PASSWORD_MOBILE_PLACEHOLDER",
                         "Enter your mobile number",
                       )}
-                      className="h-9 rounded border-ink-300 px-3 py-2 pl-10 text-sm leading-[21px] text-ink-950 placeholder:text-ink-400"
+                      className="h-9 rounded border-ink-300 px-3 py-2 pl-10 text-sm text-ink-950 placeholder:text-ink-400"
                       {...field}
                     />
                   </div>
@@ -128,7 +128,7 @@ export function ForgotPasswordPage() {
 
           <Link
             to={employeeLoginPath()}
-            className="text-center text-sm leading-[21px] font-medium text-primary hover:underline"
+            className="text-center text-sm font-medium text-primary hover:underline"
           >
             {translateOr(t, "CORE_FORGOT_PASSWORD_BACK_TO_LOGIN", "Back to login")}
           </Link>

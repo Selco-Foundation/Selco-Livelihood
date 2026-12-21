@@ -42,7 +42,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             <h1 className="text-[28px] font-semibold leading-[40px] text-ink-950 lg:text-[32px] lg:leading-[48px]">
               {title}
             </h1>
-            <p className="text-sm leading-[21px] text-ink-600">{subtitle}</p>
+            <p className="text-sm text-ink-600">{subtitle}</p>
           </div>
 
           {children}
