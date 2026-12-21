@@ -1,6 +1,6 @@
 import { translateOr, useTranslate } from "@/shared";
-import { cn, Input, Popover, PopoverContent, PopoverTrigger, RequiredMark } from "@/ui";
-import { ChevronDown, Info, Search } from "lucide-react";
+import { cn, Popover, PopoverContent, PopoverTrigger, RequiredMark, SearchInput } from "@/ui";
+import { ChevronDown, Info } from "lucide-react";
 import { useMemo, useState } from "react";
 
 export interface SelectOption {
@@ -88,16 +88,13 @@ export function FormSelectField({
           onOpenAutoFocus={(event) => searchable || event.preventDefault()}
         >
           {searchable ? (
-            <div className="relative mb-2">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                autoFocus
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
-                className="h-8 pl-8 text-sm"
-              />
-            </div>
+            <SearchInput
+              containerClassName="mb-2"
+              autoFocus
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
+            />
           ) : null}
           <div className="flex max-h-[min(14rem,calc(var(--radix-popover-content-available-height)-3rem))] flex-col gap-0.5 overflow-y-auto">
             {visibleOptions.length === 0 ? (

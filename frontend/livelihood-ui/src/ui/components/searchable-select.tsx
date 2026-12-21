@@ -1,11 +1,11 @@
 import { useId, useMemo, useState } from "react";
 import { translateOr, useTranslate } from "@/shared";
 import { cn } from "@/ui/lib/utils";
-import { Input } from "@/ui/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/components/ui/tooltip";
-import { ChevronDown, Info, Search } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { RequiredMark } from "./required-mark";
+import { SearchInput } from "./search-input";
 
 export interface SearchableSelectOption {
   code: string;
@@ -160,16 +160,13 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
           className="w-(--radix-popover-trigger-width) p-2"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <div className="relative mb-2">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              value={query}
-              onChange={(event) => updateQuery(event.target.value)}
-              placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
-              className="h-8 pl-8 text-sm"
-            />
-          </div>
+          <SearchInput
+            containerClassName="mb-2"
+            autoFocus
+            value={query}
+            onChange={(event) => updateQuery(event.target.value)}
+            placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
+          />
           <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto pr-2">
             <OptionList
               options={filteredOptions}

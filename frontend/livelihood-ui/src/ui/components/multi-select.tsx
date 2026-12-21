@@ -1,12 +1,13 @@
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, Info, Lock, Search, X } from "lucide-react";
+import { ChevronDown, Info, Lock, X } from "lucide-react";
 import { translateOr, useTranslate } from "@/shared";
 import { cn } from "../lib/utils";
 import { Checkbox } from "./ui/checkbox";
-import { Input } from "./ui/input";
+
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { RequiredMark } from "./required-mark";
+import { SearchInput } from "./search-input";
 
 export interface MultiSelectOption {
   code: string;
@@ -216,16 +217,13 @@ export function MultiSelect<TOption extends MultiSelectOption>({
           className="w-(--radix-popover-trigger-width) p-2"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <div className="relative mb-2">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={resolvedSearchPlaceholder}
-              className="h-8 pl-8 text-sm"
-            />
-          </div>
+          <SearchInput
+            containerClassName="mb-2"
+            autoFocus
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={resolvedSearchPlaceholder}
+          />
 
           {sortedOptions.length > 0 && !single ? (
             // A real <button>, not a styled div with a role: it gets Enter/Space activation and

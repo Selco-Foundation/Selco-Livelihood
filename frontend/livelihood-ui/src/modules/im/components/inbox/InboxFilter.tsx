@@ -10,7 +10,6 @@ import {
 import {
   Button,
   Checkbox,
-  Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -23,6 +22,7 @@ import {
   SheetTitle,
   SheetTrigger,
   cn,
+  SearchInput,
 } from "@/ui";
 import { ChevronDown, Filter } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -450,7 +450,7 @@ export function InboxFilter({
       return (
         <label
           key={option.code}
-          className="flex cursor-pointer items-center gap-2 text-sm font-semibold"
+          className="flex cursor-pointer items-center gap-2 text-sm"
         >
           <Checkbox
             className="size-5 rounded-md border-2 border-primary"
@@ -465,7 +465,7 @@ export function InboxFilter({
     optionsContent = visibleOptions.map((option) => (
       <label
         key={option.code}
-        className="flex cursor-pointer items-center gap-2 text-sm font-semibold"
+        className="flex cursor-pointer items-center gap-2 text-sm"
       >
         <Checkbox
           className="size-5 rounded-md border-2 border-primary"
@@ -509,7 +509,7 @@ export function InboxFilter({
                   />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto p-0">
+              <PopoverContent align="start" className="w-auto rounded-lg p-0">
                 <div className="flex">
                   <div className="w-40 shrink-0 border-r border-border py-2">
                     {categories.map((category) => (
@@ -532,8 +532,8 @@ export function InboxFilter({
                     ))}
                   </div>
 
-                  <div className="w-64 shrink-0 space-y-3 p-3">
-                    <Input
+                  <div className="w-64 shrink-0 space-y-4 p-4">
+                    <SearchInput
                       value={categorySearch}
                       onChange={(event) => setCategorySearch(event.target.value)}
                       placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -604,7 +604,7 @@ export function InboxFilter({
                   ))}
                 </div>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                  <Input
+                  <SearchInput
                     value={categorySearch}
                     onChange={(event) => setCategorySearch(event.target.value)}
                     placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}

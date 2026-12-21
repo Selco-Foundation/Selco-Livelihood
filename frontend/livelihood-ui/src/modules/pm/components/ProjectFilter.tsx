@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, cn, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, Separator } from "@/ui";
+import { Checkbox, cn, Popover, PopoverContent, PopoverTrigger, ScrollArea, Separator, SearchInput } from "@/ui";
 import { ChevronDown, Filter } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useBoundaryTree } from "../hooks/use-boundary-tree";
@@ -84,7 +84,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
               <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-0">
+          <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
               <div className="w-40 shrink-0 border-r border-border py-2">
                 {categories.map((item) => (
@@ -106,8 +106,8 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
                   </button>
                 ))}
               </div>
-              <div className="w-64 shrink-0 space-y-3 p-3">
-                <Input
+              <div className="w-64 shrink-0 space-y-4 p-4">
+                <SearchInput
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -115,7 +115,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
                 <ScrollArea className="h-56 pr-3">
                   <div className="space-y-3">
                     {visibleOptions.map((option) => (
-                      <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                      <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm">
                         <Checkbox
                           className="size-5 rounded-md border-2 border-primary"
                           checked={selectedCodes.includes(option.code)}

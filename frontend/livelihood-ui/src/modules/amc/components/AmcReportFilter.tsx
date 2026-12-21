@@ -7,8 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   ScrollArea,
-  Separator,
-} from "@/ui";
+  Separator, SearchInput } from "@/ui";
 import { ChevronDown, Filter, Search } from "lucide-react";
 import { useState } from "react";
 import type { AmcReportStatus, AmcReportTab } from "../types/amc-report";
@@ -129,7 +128,7 @@ export function AmcReportFilter({
               <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-0">
+          <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
               <div className="w-44 shrink-0 border-r border-border py-2">
                 {categories.map((category) => (
@@ -151,9 +150,9 @@ export function AmcReportFilter({
                   </button>
                 ))}
               </div>
-              <div className="w-64 shrink-0 space-y-3 p-3">
+              <div className="w-64 shrink-0 space-y-4 p-4">
                 {active.key === "sla" ? (
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
                     <Checkbox
                       className="size-5 rounded-md border-2 border-primary"
                       checked={filters.slaBreachedOnly}
@@ -163,7 +162,7 @@ export function AmcReportFilter({
                   </label>
                 ) : (
                   <>
-                    <Input
+                    <SearchInput
                       value={categorySearch}
                       onChange={(event) => setCategorySearch(event.target.value)}
                       placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -176,7 +175,7 @@ export function AmcReportFilter({
                           </p>
                         ) : (
                           visibleOptions.map((option) => (
-                            <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                            <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm">
                               <Checkbox
                                 className="size-5 rounded-md border-2 border-primary"
                                 checked={
