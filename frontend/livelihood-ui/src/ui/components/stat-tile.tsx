@@ -13,7 +13,7 @@ export interface StatTileProps {
 
 export function StatTile({ icon, iconClassName, label, value, link }: StatTileProps) {
   const card = (
-    <Card className="livelihood-card min-w-0 flex-1 flex-col items-center gap-2 border-border px-3 py-4 text-center shadow-sm lg:max-w-xs lg:min-w-64 lg:flex-none lg:flex-row lg:items-center lg:gap-3 lg:px-4 lg:py-5 lg:text-left">
+    <Card className="livelihood-card min-w-0 flex-1 flex-col items-center gap-2 border-border px-3 py-4 text-center shadow-default lg:max-w-xs lg:min-w-64 lg:flex-none lg:flex-row lg:items-center lg:gap-3 lg:px-4 lg:py-5 lg:text-left">
       <div
         className={cn(
           "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary lg:h-12 lg:w-12",
