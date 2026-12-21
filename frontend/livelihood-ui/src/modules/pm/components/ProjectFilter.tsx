@@ -1,6 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, cn, Popover, PopoverContent, PopoverTrigger, ScrollArea, Separator, SearchInput } from "@/ui";
-import { ChevronDown, Filter } from "lucide-react";
+import { Checkbox, cn, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { useBoundaryTree } from "../hooks/use-boundary-tree";
 import type { ProjectListFilters } from "../types/project";
@@ -74,15 +73,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
           }}
         >
           <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-            >
-              <Filter className="size-4" />
-              {translateOr(t, "ES_PM_FILTERS", "Filters")}
-              <Separator orientation="vertical" className="h-4" />
-              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            </button>
+            <FilterSplitTrigger label={translateOr(t, "ES_PM_FILTERS", "Filters")} open={open} />
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
@@ -136,10 +127,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
             type="button"
             disabled={!hasActiveFilters}
             onClick={clearFilters}
-            className={cn(
-              "shrink-0 text-left text-sm transition-colors",
-              hasActiveFilters ? "cursor-pointer text-foreground hover:text-primary" : "cursor-default text-muted-foreground/50",
-            )}
+            className="livelihood-link-button shrink-0 text-left"
           >
             {translateOr(t, "ES_PM_CLEAR_ALL_FILTERS", "clear all filters")}
           </button>

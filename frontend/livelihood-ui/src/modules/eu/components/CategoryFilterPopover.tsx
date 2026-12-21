@@ -1,6 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, Separator, cn, SearchInput } from "@/ui";
-import { ChevronDown, Filter } from "lucide-react";
+import { Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, cn, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useState } from "react";
 
 export interface FilterOption {
@@ -62,15 +61,7 @@ export function CategoryFilterPopover({
         }}
       >
         <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-          >
-            <Filter className="size-4" />
-            {translateOr(t, "CORE_COMMON_FILTER", "Filter")}
-            <Separator orientation="vertical" className="h-4" />
-            <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-          </button>
+          <FilterSplitTrigger label={translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto rounded-lg p-0">
           <div className="flex">
@@ -132,10 +123,7 @@ export function CategoryFilterPopover({
         type="button"
         disabled={!hasActiveFilters}
         onClick={onClearAll}
-        className={cn(
-          "text-sm transition-colors",
-          hasActiveFilters ? "cursor-pointer text-foreground hover:text-primary" : "text-muted-foreground/50",
-        )}
+        className="livelihood-link-button"
       >
         {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
       </button>

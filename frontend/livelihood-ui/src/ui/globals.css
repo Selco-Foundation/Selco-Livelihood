@@ -215,6 +215,13 @@
     @apply flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-50 bg-accent text-primary [&>svg]:size-5 [&>svg]:stroke-[1.5];
   }
 
+  /* Style guide "Button / Tertiary" for small text actions (clear all filters, Clear Search):
+     Brand/Primary SemiBold text, underline on hover, Primary_800 when pressed, Neutral_300 when
+     disabled. Same look as <Button variant="link"> without the button padding. */
+  .livelihood-link-button {
+    @apply inline-flex cursor-pointer items-center text-sm font-semibold text-brand-primary underline-offset-4 transition-colors outline-none hover:underline active:text-primary-800 focus-visible:underline disabled:cursor-default disabled:text-neutral-300 disabled:no-underline;
+  }
+
   .livelihood-card {
     @apply rounded-lg border border-border bg-card shadow-default;
   }

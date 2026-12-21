@@ -7,8 +7,10 @@ import {
   PopoverContent,
   PopoverTrigger,
   ScrollArea,
-  Separator, SearchInput } from "@/ui";
-import { ChevronDown, Filter, Search } from "lucide-react";
+  SearchInput,
+  FilterSplitTrigger,
+} from "@/ui";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import type { AmcReportStatus, AmcReportTab } from "../types/amc-report";
 import type { AmcFilterOption, AmcFilterOptions } from "../utils/filter-options";
@@ -118,15 +120,7 @@ export function AmcReportFilter({
           }}
         >
           <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-            >
-              <Filter className="size-4" />
-              {translateOr(t, "ES_AMC_FILTERS", "Filters")}
-              <Separator orientation="vertical" className="h-4" />
-              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            </button>
+            <FilterSplitTrigger label={translateOr(t, "ES_AMC_FILTERS", "Filters")} open={open} />
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
@@ -230,10 +224,7 @@ export function AmcReportFilter({
           type="button"
           disabled={!hasActiveFilters}
           onClick={() => onFilterChange(EMPTY_AMC_REPORT_FILTERS)}
-          className={cn(
-            "text-sm transition-colors",
-            hasActiveFilters ? "cursor-pointer text-foreground hover:text-primary" : "text-muted-foreground/50",
-          )}
+          className="livelihood-link-button"
         >
           {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
         </button>
