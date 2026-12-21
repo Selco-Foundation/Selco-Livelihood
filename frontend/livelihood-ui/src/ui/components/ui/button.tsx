@@ -14,6 +14,10 @@ const buttonVariants = cva(
           "bg-brand-primary text-neutral-25 hover:bg-primary-700 active:bg-primary-800 disabled:bg-neutral-300 disabled:text-neutral-25",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 disabled:opacity-50",
+        // Negative action next to a primary one (Reject, Send for Rework): Secondary shape in System
+        // Failure red #D92D20 (agreed 2026-12-21, C4 option B; the guide has no red button).
+        "destructive-outline":
+          "border border-destructive bg-neutral-25 text-destructive hover:bg-destructive/10 active:bg-destructive/20 disabled:border-neutral-300 disabled:bg-neutral-25 disabled:text-neutral-300",
         // Figma "Button / Secondary": brand-primary outline, fills primary-400/700 on hover/pressed, disabled neutral-300
         outline:
           "border border-brand-primary bg-neutral-25 text-brand-primary hover:border-primary-700 hover:bg-primary-400 hover:text-neutral-25 active:border-primary-800 active:bg-primary-700 active:text-neutral-25 disabled:border-neutral-300 disabled:bg-neutral-25 disabled:text-neutral-300",
