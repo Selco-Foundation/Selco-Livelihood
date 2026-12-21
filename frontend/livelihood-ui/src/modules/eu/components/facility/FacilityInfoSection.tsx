@@ -87,7 +87,7 @@ export function FacilityInfoSection({ facility, onEdit }: FacilityInfoSectionPro
           <InfoItem label={translateOr(t, "FACILITY_LONGITUDE", "Longitude")} value={facility.longitude?.toString()} />
         </div>
 
-        <div className="rounded-md border border-border bg-muted/30 p-4">
+        <div className="rounded-md border border-border bg-neutral-50 p-4">
           <h3 className="mb-2 text-base font-semibold text-foreground">
             {translateOr(t, "GEOGRAPHY_DETAILS", "Geography Details")}
           </h3>

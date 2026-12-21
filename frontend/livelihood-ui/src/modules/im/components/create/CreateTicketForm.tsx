@@ -131,7 +131,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 <p className="text-sm font-medium text-foreground">
                   {translateOr(t, "INCIDENT_END_USER", "End User")}
                 </p>
-                <p className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm text-foreground">
+                <p className="rounded-md border border-input bg-neutral-50 px-3 py-2 text-sm text-foreground">
                   {translateOr(t, `BOUNDARY_${form.endUser.boundaryCode}`, form.endUser.facilityPocName)}
                 </p>
               </div>

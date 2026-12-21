@@ -58,7 +58,9 @@
   --color-primary-700: var(--primary-700);
   --color-primary-400: var(--primary-400);
   --color-neutral-25: var(--neutral-25);
+  --color-neutral-50: var(--neutral-50);
   --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
   --color-neutral-300: var(--ink-300);
   --color-neutral-400: var(--ink-400);
   --color-neutral-500: var(--neutral-500);
@@ -69,27 +71,27 @@
 
 :root {
   --radius: 0.5rem;
-  --page: hsl(0 0% 98%);
-  --background: hsl(0 0% 98%);
-  --foreground: hsl(160 30% 12%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(160 30% 12%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(160 30% 12%);
-  /* Brand primary green — (#134738) */
-  --primary: hsl(163 58% 18%);
-  --primary-foreground: hsl(0 0% 100%);
-  --secondary: hsl(120 20% 94%);
-  --secondary-foreground: hsl(160 30% 18%);
-  --muted: hsl(120 15% 93%);
-  --muted-foreground: hsl(160 8% 42%);
-  --accent: hsl(140 35% 92%);
-  --accent-foreground: hsl(163 58% 18%);
-  --destructive: hsl(0 72% 51%);
-  --border: hsl(140 12% 88%);
-  --input: hsl(140 12% 88%);
-  --ring: hsl(163 58% 18%);
-  /* SLA badge */
+  --page: #fafafa; /* Neutral_50 */
+  --background: #fafafa;
+  --foreground: #1c1c1c; /* Neutral_950 */
+  --card: #ffffff;
+  --card-foreground: #1c1c1c;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1c;
+  /* Secondary_500 #134738 (Figma section bands, sidebar, links) */
+  --primary: #134738;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5; /* Neutral_100 */
+  --secondary-foreground: #3f3f46; /* Neutral_700 */
+  --muted: #f4f4f5; /* Neutral_100 */
+  --muted-foreground: #70707b; /* Neutral_500 */
+  --accent: #e7f9e8; /* Primary_25 */
+  --accent-foreground: #134738;
+  --destructive: #d92d20; /* System Failure */
+  --border: #e4e4e7; /* Neutral_200: cards, tables, dividers */
+  --input: #d1d1d6; /* Neutral_300: input and checkbox borders */
+  --ring: #134738;
+  /* SLA badge: unchanged until C3 is decided */
   --sla: hsl(140 40% 90%);
   --sla-foreground: hsl(163 58% 18%);
   /* Stat tile — Total Tickets */
@@ -104,15 +106,15 @@
   /* Asset status chip — Operational */
   --chip-success: #e6fff4;
   --chip-success-foreground: #079455;
-  /* Sidebar — brand green shell (#134738), matches Figma's Navigation Bar */
-  --sidebar: hsl(163 58% 18%);
-  --sidebar-foreground: hsl(0 0% 100%);
-  --sidebar-primary: hsl(0 0% 100%);
-  --sidebar-primary-foreground: hsl(163 58% 18%);
-  --sidebar-accent: hsl(0 0% 100%);
-  --sidebar-accent-foreground: hsl(163 58% 18%);
+  /* Sidebar: Figma Navigation Bar, Secondary_500 #134738 */
+  --sidebar: #134738;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #134738;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #134738;
   --sidebar-border: hsl(0 0% 100% / 0.15);
-  --sidebar-ring: hsl(0 0% 100%);
+  --sidebar-ring: #ffffff;
   --ink-950: #1c1c1c;
   --ink-600: #51525c;
   --ink-400: #a0a0ab;
@@ -123,7 +125,9 @@
   --primary-700: #10401c;
   --primary-400: #438755;
   --neutral-25: #ffffff;
+  --neutral-50: #fafafa;
   --neutral-100: #f4f4f5;
+  --neutral-200: #e4e4e7;
   --neutral-500: #70707b;
   --neutral-700: #3f3f46;
   --primary-100: #beddc5;

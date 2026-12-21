@@ -161,7 +161,7 @@ export function BulkAddFacilitiesPage() {
             onSelect={handleFileSelect}
           />
           {result?.status === "success" ? (
-            <div className="space-y-2 rounded-md border border-border bg-muted/30 px-4 py-3 text-sm text-foreground">
+            <div className="space-y-2 rounded-md border border-border bg-neutral-50 px-4 py-3 text-sm text-foreground">
               <p>
                 {translateOr(t, "FACILITY_END_USER_DATA_UPLOAD_SUCCESS", "End User data uploaded successfully")}
               </p>

@@ -55,7 +55,7 @@ export function AssetDetailDialog({ asset, onClose, assetTypeName }: AssetDetail
             <AssetSpecGrid asset={asset} assetTypeName={assetTypeName} />
 
             {children.length > 0 ? (
-              <div className="rounded-md border border-border bg-muted/30 p-4">
+              <div className="rounded-md border border-border bg-neutral-50 p-4">
                 <h3 className="mb-3 text-base font-semibold text-foreground">
                   {translateOr(t, "ASSET_CHILD_ASSETS", "Child Assets")}
                 </h3>

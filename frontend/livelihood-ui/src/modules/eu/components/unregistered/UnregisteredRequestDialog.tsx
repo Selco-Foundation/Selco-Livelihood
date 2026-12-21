@@ -63,7 +63,7 @@ function Transcript({ label, value }: { readonly label: string; readonly value: 
   return (
     <div className="space-y-1.5">
       <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-      <p className="whitespace-pre-wrap rounded-md border border-border bg-muted/30 p-3 text-sm text-foreground wrap-anywhere">
+      <p className="whitespace-pre-wrap rounded-md border border-border bg-neutral-50 p-3 text-sm text-foreground wrap-anywhere">
         {value}
       </p>
     </div>

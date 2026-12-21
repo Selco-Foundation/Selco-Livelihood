@@ -88,7 +88,7 @@ export function JurisdictionSection({ jurisdictions }: JurisdictionSectionProps)
       ) : null}
 
       {drafts.map((draft) => (
-        <div key={draft.key} className="flex flex-col gap-3 rounded-md border border-border bg-muted/30 p-4">
+        <div key={draft.key} className="flex flex-col gap-3 rounded-md border border-border bg-neutral-50 p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-foreground">
               {translateOr(t, "ORG_NEW_JURISDICTION", "New Jurisdiction")}

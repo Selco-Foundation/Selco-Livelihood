@@ -62,7 +62,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
           />
         </div>
 
-        <div className="rounded-md border border-border bg-muted/30 p-4">
+        <div className="rounded-md border border-border bg-neutral-50 p-4">
           <h3 className="mb-2 text-base font-semibold text-foreground">
             {translateOr(t, "ORG_POC_SECTION", "Point of Contact")}
           </h3>
@@ -78,7 +78,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
         </div>
 
         {organisation.orgType === "VENDOR" && hasDefaultVendor ? (
-          <div className="rounded-md border border-border bg-muted/30 p-4">
+          <div className="rounded-md border border-border bg-neutral-50 p-4">
             <h3 className="mb-2 text-base font-semibold text-foreground">
               {translateOr(t, "ORG_DEFAULT_VENDOR_SECTION", "Default Vendor")}
             </h3>
