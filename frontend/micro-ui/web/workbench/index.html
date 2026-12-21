@@ -2,23 +2,960 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link
-      rel="icon"
-      href="https://selco-assets.s3.ap-south-1.amazonaws.com/TwoClr_horizontal_4X.png"
-    />
+    <!-- Selco Livelihood logo (same as livelihood-ui favicon.svg), inlined so the image needs no extra file -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg width=%2259%22 height=%2260%22 viewBox=%220 0 59 60%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cpath d=%22M14.1549 3.17961C16.9159 1.61444 19.8299 0.561874 22.9295 0.0398331C24.4331 -0.213411 25.8226 0.766989 26.1017 2.2379C26.3877 3.74539 25.437 5.10217 23.9232 5.44624C17.3083 6.94978 12.1442 10.525 8.54826 16.3038C7.06082 18.6941 6.0192 21.2727 5.38035 24.0162C5.02249 25.5531 3.6375 26.4383 2.13151 26.1213C0.688029 25.8176 -0.228602 24.39 0.0715448 22.8712C1.07682 17.7846 3.33947 13.3048 6.67151 9.35767C8.78239 6.85709 11.2964 4.83034 14.1549 3.17961Z%22 fill=%22%231A6B2F%22/%3E%3Cpath d=%22M41.0838 1.38732C45.1873 2.93496 48.6875 5.32895 51.6393 8.51313C54.2309 11.3086 56.2141 14.4934 57.5468 18.0735C58.1612 19.7239 58.6648 21.405 58.9353 23.1491C59.1411 24.4758 58.0995 25.8872 56.7447 26.1292C55.2563 26.395 53.9495 25.5448 53.6424 24.1315C52.4595 18.6879 49.8475 14.0734 45.5696 10.4709C42.5467 7.9252 39.0692 6.25807 35.1982 5.43856C33.7481 5.13156 32.7701 3.7748 33.0168 2.34851C33.286 0.791436 34.6465 -0.207155 36.176 0.0408988C37.8488 0.3122 39.4694 0.778778 41.0838 1.38732Z%22 fill=%22%231A6B2F%22/%3E%3Cpath d=%22M2.53563 44.5531C1.40057 42.2342 0.520313 39.8612 0.0505508 37.345C-0.231233 35.8356 0.690534 34.414 2.17976 34.0926C3.62568 33.7805 4.99141 34.676 5.34873 36.196C6.17573 39.714 7.67086 42.915 9.90086 45.7602C12.3941 48.9411 15.4965 51.3501 19.1862 53.0048C20.7211 53.6932 22.3151 54.1921 23.9559 54.5489C25.4239 54.8681 26.3709 56.2897 26.0917 57.7633C25.8175 59.2107 24.3706 60.2171 22.9103 59.955C19.1631 59.2827 15.7091 57.8764 12.5448 55.7639C8.85306 53.2992 5.85326 50.166 3.54363 46.376C3.188 45.7925 2.87943 45.1802 2.53563 44.5531Z%22 fill=%22%231A6B2F%22/%3E%3Cpath d=%22M55.9637 34.0486C57.7304 33.8794 59.2551 35.4593 58.8459 37.4804C57.5606 43.8292 54.4753 49.1442 49.6387 53.4418C46.1571 56.5353 42.1431 58.6169 37.6082 59.6866C37.1471 59.7954 36.6814 59.8893 36.2137 59.9644C34.7002 60.2074 33.3121 59.1824 33.0542 57.643C32.8221 56.2581 33.8281 54.8909 35.2451 54.5777C41.0229 53.3006 45.7236 50.3214 49.3085 45.6047C51.3845 42.8733 52.7811 39.8197 53.5392 36.4794C53.8725 35.0109 54.5952 34.2326 55.9637 34.0486Z%22 fill=%22%231A6B2F%22/%3E%3Cpath d=%22M37.7805 39.6356C35.6697 41.419 33.2752 42.4275 30.5404 42.6596C25.3449 43.1005 20.2547 40.1198 18.1159 35.1672C15.4285 28.9443 18.2706 21.6237 24.4668 18.8778C26.2928 18.0686 28.213 17.6696 30.2129 17.7927C35.6005 18.1245 39.9892 21.6509 41.4766 26.5616C42.766 30.8186 41.9302 34.6916 39.2042 38.1765C38.7904 38.7054 38.2903 39.1557 37.7805 39.6356ZM28.3836 29.5791C27.781 29.1802 27.4708 28.6048 27.4219 27.8983C27.3495 26.8519 28.0692 25.9427 29.1173 25.7191C30.0799 25.5137 31.1009 26.0886 31.4695 27.0437C31.841 28.0062 31.4388 29.1379 30.5264 29.643C30.2933 29.7721 30.1211 29.8773 30.1222 30.1956C30.1331 33.576 30.1322 36.9565 30.1236 40.3369C30.1227 40.6951 30.258 40.7949 30.6001 40.7686C31.57 40.6938 32.4908 40.4319 33.4055 40.1187C33.7514 40.0003 33.8824 39.8338 33.8785 39.4598C33.8595 37.658 33.8636 35.8559 33.8751 34.054C33.877 33.7564 33.7944 33.5763 33.5282 33.4153C32.8715 33.0183 32.6002 32.2461 32.8151 31.5252C33.0294 30.8063 33.6467 30.342 34.4063 30.3281C35.1474 30.3146 35.7847 30.7993 36.0191 31.5547C36.2299 32.2341 35.9785 32.9854 35.3457 33.3831C35.0641 33.5601 34.9925 33.7598 34.9945 34.065C35.0047 35.6295 34.9967 37.194 35.0003 38.7585C35.0006 38.9042 34.9511 39.0666 35.0763 39.1934C37.7993 37.8638 40.7282 33.7474 40.1473 28.9758C39.5382 23.9731 35.1846 19.8944 30.2127 19.6844C24.7311 19.453 20.1662 22.9817 19.1285 28.3952C18.1864 33.3096 21.0218 37.5329 23.875 39.0924C23.9901 38.8555 23.9746 38.6048 23.9704 38.3584C23.9456 36.9067 24.002 35.4546 23.9414 34.0024C23.9278 33.6759 23.8674 33.4822 23.565 33.3047C22.8276 32.8718 22.5868 31.8826 22.9739 31.0901C23.3513 30.3171 24.2509 29.9346 25.0574 30.2048C25.7858 30.4488 26.1829 30.9734 26.2558 31.7187C26.3246 32.4217 25.989 32.9561 25.4274 33.3527C25.2653 33.4672 25.1086 33.5483 25.1096 33.7941C25.1173 35.7217 25.1149 37.6494 25.1114 39.5771C25.1111 39.7706 25.1871 39.8897 25.3653 39.9627C26.3391 40.3616 27.3373 40.6688 28.3916 40.7543C28.9114 40.7964 28.9289 40.7737 28.9293 40.2387C28.9314 36.9561 28.9227 33.6734 28.9421 30.3908C28.9446 29.975 28.8232 29.7305 28.3836 29.5791Z%22 fill=%22%23F4A80C%22/%3E%3C/svg%3E" />
     <link
       href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap"
       rel="stylesheet"
       type="text/css"
     />
+    <!-- pinned versions with integrity hashes: if a file is ever changed upstream the browser refuses it; update the
+         hash (sha384 of the file) whenever a version is bumped -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/@egovernments/digit-ui-css@1.9.0/dist/index.css"
+      integrity="sha384-zo55Gg+LczHYDKcfxcn7Ow2hjM7lh7mrP0ZiZZ0xKksOeN5ixB4tLeUiuItPIKfV"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/@egovernments/digit-ui-components-css@0.2.3/dist/index.css"
+      integrity="sha384-J1Worc1fvBzWb78yMr/Z+cnBfmj+kJPy+kBej4wk5VvHZ8K8EItR7RWu9kA7YuTm"
+      crossorigin="anonymous"
+    />
+    <!-- Selco theme last so its colours override the DIGIT defaults -->
     <link
       rel="stylesheet"
       href="https://unpkg.com/@selco/selco-css@1.8.32/dist/index.css"
+      integrity="sha384-rOcMsnG3IKZN1Yw2UCJycw5Aw/gR3rPEKr19se2yYUfMYxmeN5KXhws9MEh56MGx"
+      crossorigin="anonymous"
     />
+    <!-- selco-css adds a "/" after each breadcrumb item, but the DIGIT BreadCrumb already renders its own separator -->
+    <style>
+      .digit-bread-crumb--item:not(:last-child):after {
+        content: none;
+      }
+      /* the Setu logo is a large square, keep the login header compact */
+      .bannerHeader .bannerLogo {
+        max-height: 100px;
+        width: auto;
+      }
+      /* the header logo box is 2rem x 1.291rem (sized for the eGov logo), too small for the Setu logo with its name underneath */
+      .digit-topbar .digit-logo-ulb-wrapper .digit-topbar-logo {
+        height: 56px;
+        width: auto;
+      }
+      .digit-topbar .digit-logo-ulb-wrapper .digit-header-logo-img {
+        height: 100%;
+        width: auto;
+        max-width: none;
+      }
+      /* the header's second logo slot is stateInfo.logoUrlWhite, which Livelihood doesn't set: hide it instead of a broken image */
+      .digit-employee-header img.state:not([src]),
+      .digit-employee-header img.state[src=""] {
+        display: none;
+      }
+      /* Manage Master Data (module and master cards). digit-ui-css gives the cards a fixed 22rem width with 8px margins,
+         so rows left a wide empty gap on the right and did not line up with the page title; the 36px card titles were cut
+         off with "..."; and the search box sat lower than the "Select a module" text. */
+      .workbench .module-cards-container,
+      .workbench .master-details-container {
+        width: 100%;
+      }
+      .workbench .module-cards-header,
+      .workbench .master-details-header {
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      .workbench .module-cards-header .mdms-search-bar-container,
+      .workbench .master-details-header .mdms-search-bar-container {
+        width: 20rem;
+        margin-bottom: 0;
+      }
+      /* the page passes an inline marginTop to the input, hence !important */
+      .workbench .mdms-search-bar-container input {
+        margin: 0 !important;
+        max-width: none;
+      }
+      .workbench .mdms-search-bar-container .text-input {
+        margin-bottom: 0;
+      }
+      .workbench .module-cards-grid,
+      .workbench .master-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+        gap: 1rem;
+      }
+      /* .employeeCard has margin-bottom: 16px !important, which doubled the row gap */
+      .workbench .module-cards-grid .employeeCard.module-card,
+      .workbench .master-cards-grid .employeeCard.master-card {
+        width: auto;
+        margin: 0 !important;
+        cursor: pointer;
+      }
+      .workbench .module-cards-grid .module-card .employee-card-sub-header,
+      .workbench .master-cards-grid .master-card .employee-card-sub-header {
+        font-size: 1.5rem;
+        line-height: 2rem;
+        margin-bottom: 0.75rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .workbench .module-cards-grid .module-card .employee-card-sub-header:hover,
+      .workbench .master-cards-grid .master-card .employee-card-sub-header:hover {
+        padding: 0;
+        margin: 0 0 0.75rem;
+      }
+      .workbench .module-cards-grid .card-text,
+      .workbench .master-cards-grid .card-text {
+        margin-bottom: 0;
+      }
+      /* the breadcrumb row's Help link sat 16px lower than the breadcrumb (its wrapper has a 16px top margin) */
+      .wbh-header-container {
+        align-items: center;
+      }
+      .wbh-header-container .wbh-header {
+        margin-top: 0;
+        margin-bottom: 0;
+      }
+      /* Add/View/Edit master forms (react-jsonschema-form). Each simple field is a flex row of label (200px),
+         description (as wide as its text) and input, so every input started at a different x; lay it out as
+         label | description above input instead. Object and array fields keep their own nested layout.
+         The selectors repeat digit-ui-css's own (which includes #digit_root) so they take precedence. */
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        column-gap: 2.5rem;
+        align-items: start;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) > * {
+        grid-column: 2;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) > .control-label {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) > .field-description {
+        margin: 0 0 0.5rem;
+      }
+      /* the label is an inline-flex row of [text, "*"] at 33% width with a 3rem line height, so a two-line label pushed
+         the "*" into its own column; make it plain text filling the 200px label column */
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field .control-label {
+        display: block;
+        width: auto;
+        max-width: none;
+        line-height: 1.5rem;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group .control-label .tooltip {
+        display: inline;
+      }
+      /* Search screens (master records, localisation): the Search button's wrapper had a 32px margin + 8px padding on
+         top, so the button sat lower than the inputs (whose labels take ~30px); line it up and keep both the button and
+         "Clear Search" at the right edge of the card */
+      /* margin-top and align-items are inline styles from the search component, hence !important */
+      .workbench .search-field-wrapper .search-button-wrapper {
+        margin-top: 1.9rem !important;
+        padding-top: 0;
+        align-items: flex-end !important;
+      }
+      .workbench .search-field-wrapper .search-button-wrapper .link-label {
+        width: 240px;
+        text-align: center;
+      }
+      /* the results' filter box: selco-css caps .input-container at 540px inside its 600px box, so the box ended 60px
+         before its right-aligned title, and two 24px bottom margins left a gap above the table */
+      .workbench .global-search-results-table .input-container {
+        max-width: none;
+        margin-bottom: 0;
+      }
+      .workbench .global-search-results-table {
+        margin-bottom: 1rem;
+      }
+      .workbench .global-search-results-table-header {
+        margin-bottom: 0.25rem;
+      }
+      /* the sidebar keeps its last item (Home) marked "selected" on every page, which painted it orange permanently;
+         keep the orange for hover only */
+      .digit-sidebar .digit-sidebar-item.selected:not(:hover),
+      .digit-sidebar.collapsed .digit-sidebar-items-container .item-child-wrapper .digit-sidebar-item.selected:not(:hover) {
+        background: transparent;
+      }
+      /* Add Localisation: the hidden file input behind "Bulk Upload" is wider than the button and stuck out past the
+         page edge, giving the page a horizontal scrollbar */
+      .workbench div:has(> .hide-input-type-file) {
+        position: relative;
+      }
+      .workbench .hide-input-type-file {
+        left: 0;
+        width: 100%;
+      }
+      /* selco-css sets .digit-button-primary/-secondary to height: fit-content (for its older buttons), which overrides
+         the component library's 2.5rem for the default "large" size, so e.g. "Back to modules" and the logout dialog's
+         "Yes, Logout" collapsed to 22px and cut their labels off */
+      .digit-button-primary.large,
+      .digit-button-secondary.large {
+        height: 2.5rem;
+      }
+      /* selco-css gives every .input-container a border and side padding (for the old search screens, whose input has no
+         border). The DIGIT component library's text inputs use the same class around an input that has its own border,
+         so they showed two borders with a gap. Keep only the input's own border. */
+      .digit-text-input-field .input-container {
+        padding: 0;
+        border: 0;
+      }
+      /* the localisation edit dialog has a text box per language and grew taller than the screen, hiding its heading
+         under the app header and its buttons below the fold: scroll the fields instead */
+      .popup-module .popup-module-main {
+        max-height: calc(100vh - 14rem);
+        overflow-y: auto;
+      }
+      /* the Cancel/Submit bar is inside that scrolling area: keep it visible at its bottom */
+      .popup-module .popup-module-main .popup-module-action-bar {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        padding: 0.5rem 0;
+        z-index: 1;
+        /* also cover the dialog's bottom padding, so scrolled fields don't show below the buttons */
+        box-shadow: 0 1.5rem 0 #fff;
+      }
+      /* ---- UI review 2026-12-11 (development/modules/workbench/ui-review-2026-12-11) ---- */
+      /* 1. dialogs: the title box has a -8px top margin and the body only 8px padding, so the title touched the top
+         edge and the fields the sides */
+      .popup-module .header-wrap .popup-header-fix {
+        margin-top: 0;
+      }
+      .popup-module .header-wrap .heading-m {
+        padding-top: 1rem;
+        margin-left: 1.5rem;
+      }
+      .popup-module .popup-module-main {
+        padding: 0 1.5rem 1rem;
+      }
+      /* 2. lists of single values inside a record: the Delete button was placed at a fixed 38.5rem from the left, on
+         top of the text box; put it next to the box instead (selectors repeat digit-ui-css's own to take precedence) */
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field.field-array .array-wrapper .array-item.jk-array-of-non-objects {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field.field-array .array-wrapper .array-item.jk-array-of-non-objects > .array-children {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field.field-array .array-wrapper .array-item.jk-array-of-non-objects > .array-remove-button-wrapper {
+        position: static;
+        flex: none;
+        margin-top: 0;
+      }
+      /* 3. a field the schema allows only to be empty ("type": "null") */
+      .wbh-null-field {
+        display: block;
+        padding-top: 0.5rem;
+        color: #505a5f;
+        font-style: italic;
+      }
+      /* 7. home card: the library gives it a fixed 212px width, which cut its title and links off with "..." */
+      .digit-landing-page-card {
+        width: auto !important;
+        height: auto !important;
+        min-width: 16rem;
+      }
+      .digit-landing-page-card .ladingcard-moduleName,
+      .digit-landing-page-card .digit-button-label {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: nowrap;
+        max-width: none;
+      }
+      /* 11. localisation results: one column per language made the table much wider than the screen and its sideways
+         scrollbar sat below the last row; scroll inside a box that fits the screen, with the header row and the Code
+         column kept in place */
+      .workbench .localization-search-table .search-component-table {
+        display: block;
+        max-height: calc(100vh - 14rem);
+        overflow: auto;
+      }
+      .workbench .localization-search-table th,
+      .workbench .localization-search-table td {
+        padding: 0.75rem 1rem !important;
+        min-width: 11rem;
+        max-width: 22rem;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+      }
+      .workbench .localization-search-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #fff;
+      }
+      .workbench .localization-search-table th:first-child,
+      .workbench .localization-search-table td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: #fff;
+        min-width: 14rem;
+      }
+      .workbench .localization-search-table thead th:first-child,
+      .workbench .localization-search-table thead th:last-child {
+        z-index: 3;
+      }
+      .workbench .localization-search-table th:last-child,
+      .workbench .localization-search-table td:last-child {
+        min-width: 6rem;
+      }
+      /* 12. button labels (e.g. "Yes, Logout") are 19px text in a 20px-high box with overflow hidden, which cut off the
+         bottom of letters like "g" */
+      .digit-button-primary .icon-label-container,
+      .digit-button-secondary .icon-label-container,
+      .digit-button-teritiary .icon-label-container,
+      .digit-button-primary .digit-button-label,
+      .digit-button-secondary .digit-button-label,
+      .digit-button-teritiary .digit-button-label {
+        height: auto;
+        line-height: 1.5rem;
+        overflow: visible;
+      }
+      /* 13. breadcrumb: its 10px bottom margin put Help lower than the crumbs, and the last crumb (plain text) was 14px
+         while the links are 16px */
+      .wbh-header-container .digit-bread-crumb {
+        margin-bottom: 0;
+      }
+      .wbh-header-container .digit-bread-crumb--item > span {
+        font-size: 1rem;
+        line-height: 1.37rem;
+      }
+      /* 14. sidebar: the Home item's icon name is not one the library knows, so the icon was empty; and the white
+         "selected" bar showed on Home on every page */
+      .digit-sidebar .digit-sidebar-item .icon:empty {
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E") center / 1.5rem no-repeat;
+      }
+      .digit-sidebar .digit-sidebar-item.selected:not(:hover)::before {
+        display: none;
+      }
+      /* 15. master data forms: smaller gaps between fields; labels inside list items were cut to a third of their
+         column, which pushed the "*" to its own line */
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) {
+        margin-bottom: 0.5rem;
+        padding-top: 0.5rem;
+      }
+      .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field.field-array .array-wrapper .array-item .control-label {
+        width: auto;
+        max-width: none;
+      }
+      /* 17. Add Localisation: the info icon after "Text" was a block below it, the delete icon sat off the row's middle,
+         and the Bulk Upload icon was grey like a disabled one */
+      .wbh-loc-add-table th .tooltip {
+        margin-top: 0 !important;
+      }
+      .wbh-loc-add-table th .textoverflow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+      }
+      .wbh-loc-add-table th .textoverflow svg {
+        display: inline-block;
+        margin: 0 !important;
+      }
+      .wbh-loc-add-table td .icon-wrapper {
+        display: inline-flex;
+        vertical-align: middle;
+        cursor: pointer;
+      }
+      .wbh-loc-bulk-upload svg {
+        width: 1.5rem;
+        height: 1.5rem;
+        margin: 0 0.5rem 0 0;
+      }
+      .wbh-loc-bulk-upload svg path {
+        fill: currentColor;
+      }
+      /* 18. one link colour (the maroon of the buttons) and one corner radius (4px) for boxes and buttons */
+      .digit-bread-crumb-content,
+      .wbh-header .header-icon-container,
+      .wbh-header .header-icon-container h4,
+      .digit-landing-page-card .digit-button-teritiary .digit-button-label {
+        color: #7a2829 !important;
+      }
+      .wbh-header .header-icon-container svg path,
+      .digit-landing-page-card .digit-button-teritiary svg path {
+        fill: #7a2829;
+      }
+      /* the last crumb is the current page: plain grey text, not a link (on Add/Edit/View it linked to a page that does
+         not exist) */
+      .wbh-header-container .digit-bread-crumb--item:last-child .digit-bread-crumb-content {
+        color: #505a5f !important;
+        pointer-events: none;
+      }
+      .workbench .employee-select-wrap,
+      .workbench .employee-select-wrap input,
+      .workbench .employee-card-input,
+      .workbench .employee-card-textarea,
+      .workbench .form-control,
+      .workbench .digit-text-input-field input,
+      .workbench .submit-bar,
+      .workbench .jk-digit-secondary-btn,
+      .digit-button-primary,
+      .digit-button-secondary {
+        border-radius: 4px;
+      }
+      /* 22. phone header: the menu drawer was drawn as a 24px white strip over the top of the logo, with no menu icon;
+         show it as a menu icon that opens the drawer (profile, Logout) when tapped, and show the Setu logo */
+      .digit-topbar-hamburger.digit-msb-sidebar {
+        box-shadow: 0 0 1rem rgba(0, 0, 0, 0.2);
+      }
+      .digit-topbar-hamburger.digit-msb-sidebar:not(:hover):not(:focus-within) {
+        top: 8px;
+        left: 8px;
+        width: 40px !important;
+        min-width: 0 !important;
+        height: 40px;
+        overflow: hidden;
+        box-shadow: none;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230B4B66' d='M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z'/%3E%3C/svg%3E") center / 1.75rem no-repeat;
+      }
+      .digit-topbar-hamburger.digit-msb-sidebar:not(:hover):not(:focus-within) > * {
+        visibility: hidden;
+      }
+      .digit-topbar-hamburger.digit-msb-sidebar:hover,
+      .digit-topbar-hamburger.digit-msb-sidebar:focus-within {
+        height: 100vh;
+        overflow-y: auto;
+      }
+      .digit-header-img-ulb-wrapper-mobileview {
+        margin-left: 2.5rem;
+      }
+      .digit-header-img-ulb-wrapper-mobileview .digit-header-img {
+        content: url("https://selco-assets.s3.ap-south-1.amazonaws.com/saura-emitra-logos/combination_colored.svg");
+        width: auto;
+        height: 2.25rem;
+        margin: 0;
+      }
+      .digit-header-img-ulb-wrapper-mobileview .topbar-divider {
+        display: none;
+      }
+      /* ---- Manage Localisation clean-up 2026-12-18 (development/modules/workbench/localisation-page-ui-plan.md) ---- */
+      /* header: the second logo box (state logo, not set for Livelihood) stayed as an empty box next to the Setu logo */
+      .digit-topbar .digit-topbar-ulb:has(> img.state:not([src])),
+      .digit-topbar .digit-topbar-ulb:has(> img.state[src=""]) {
+        display: none;
+      }
+      /* search card: no gap under the fields; Search and Clear search in the fields' row, right after them */
+      .workbench .wbh-loc-search .section.search {
+        height: auto;
+        min-height: 0;
+        align-items: stretch;
+      }
+      .workbench .wbh-loc-search .section.search > div {
+        width: 100%;
+      }
+      .workbench .wbh-loc-search .search-wrapper {
+        padding: 1.25rem 1.5rem;
+      }
+      /* the results box keeps its margins while empty (before a search) */
+      .workbench .wbh-loc-search .localization-search-table:empty {
+        display: none;
+      }
+      .workbench .wbh-loc-search .search-field-wrapper {
+        align-items: end;
+      }
+      .workbench .wbh-loc-search .search-field-wrapper .label-field-pair > *,
+      .workbench .wbh-loc-search .search-field-wrapper .employee-select-wrap,
+      .workbench .wbh-loc-search .search-field-wrapper .text-input,
+      .workbench .wbh-loc-search .search-field-wrapper input {
+        margin-bottom: 0;
+      }
+      .workbench .wbh-loc-search .search-field-wrapper .search-button-wrapper.wbh-loc-search-buttons {
+        margin-top: 0 !important;
+        padding-top: 0;
+        align-items: center !important;
+        gap: 1.5rem;
+        height: 2.5rem;
+      }
+      .workbench .wbh-loc-search .search-button-wrapper.wbh-loc-search-buttons .submit-bar {
+        width: auto;
+        min-width: 9rem;
+        height: 2.5rem;
+      }
+      .workbench .wbh-loc-search .search-button-wrapper.wbh-loc-search-buttons .link-label {
+        width: auto;
+        margin: 0;
+      }
+      /* (i) hint after the Keycode label */
+      .wbh-hint {
+        position: relative;
+        display: inline-flex;
+        vertical-align: -0.2rem;
+        margin-left: 0.35rem;
+        color: #505a5f;
+        cursor: help;
+        border-radius: 50%;
+      }
+      .wbh-hint:focus-visible {
+        outline: 2px solid #7a2829;
+        outline-offset: 1px;
+      }
+      .wbh-hint-text {
+        display: none;
+        position: absolute;
+        left: -0.5rem;
+        top: calc(100% + 0.4rem);
+        width: 20rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 4px;
+        background: #0b0c0c;
+        color: #fff;
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.25rem;
+        white-space: normal;
+        text-transform: none;
+        z-index: 20;
+      }
+      .wbh-hint:hover .wbh-hint-text,
+      .wbh-hint:focus .wbh-hint-text {
+        display: block;
+      }
+      /* before the first search */
+      .workbench .wbh-loc-empty {
+        margin-top: 1.5rem;
+        padding: 2.5rem 1rem;
+        border: 1px dashed #b1b4b6;
+        border-radius: 4px;
+        background: #fff;
+        color: #505a5f;
+        text-align: center;
+      }
+      .workbench .wbh-loc-search:has(.localization-search-table > *) .wbh-loc-empty {
+        display: none;
+      }
+      /* results: one white card; the filter is its top bar (label and box on the left), then the table, then paging */
+      .workbench .wbh-loc-search .localization-search-table {
+        margin-top: 1.5rem;
+        border-radius: 4px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+        overflow: hidden;
+      }
+      .workbench .wbh-loc-search .global-search-results-table-wrapper {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #d6d5d4;
+        background: #fff;
+      }
+      .workbench .wbh-loc-search .global-search-results-table-header {
+        margin: 0;
+        white-space: nowrap;
+      }
+      .workbench .wbh-loc-search .global-search-results-table {
+        width: 26rem;
+        max-width: 100%;
+        margin: 0;
+      }
+      .workbench .wbh-loc-search .global-search-results-table .input-container {
+        position: relative;
+      }
+      .workbench .wbh-loc-search .global-search-results-table input {
+        padding: 0 2.75rem 0 2.5rem !important;
+        background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23505A5F' d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E") 0.75rem center / 1.25rem no-repeat;
+      }
+      .workbench .wbh-loc-search .global-search-results-table .input-container > span.digit-cursor-pointer {
+        display: none;
+      }
+      .wbh-filter-clear {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        display: inline-flex;
+        padding: 0.25rem;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: #505a5f;
+        cursor: pointer;
+      }
+      .wbh-filter-clear[hidden] {
+        display: none;
+      }
+      .wbh-filter-clear:hover {
+        background: #f0f0f0;
+        color: #0b0c0c;
+      }
+      /* table: fills the card; Keycode (left) and Edit (right) stay in place with a soft edge while the languages scroll */
+      .workbench .wbh-loc-search .localization-search-table .search-component-table {
+        max-height: calc(100vh - 13rem);
+      }
+      .workbench .wbh-loc-search .localization-search-table table {
+        width: 100%;
+        padding: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .workbench .wbh-loc-search .localization-search-table th,
+      .workbench .wbh-loc-search .localization-search-table td {
+        min-width: 10rem;
+        vertical-align: top;
+        border-bottom: 1px solid #e7e7e7;
+      }
+      .workbench .wbh-loc-search .localization-search-table thead th {
+        background: #f5f6f7;
+        border-bottom: 1px solid #d6d5d4;
+        vertical-align: middle;
+      }
+      .workbench .wbh-loc-search .localization-search-table th:first-child,
+      .workbench .wbh-loc-search .localization-search-table td:first-child {
+        min-width: 15rem;
+        box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.25);
+      }
+      .workbench .wbh-loc-search .localization-search-table thead th:first-child {
+        background: #f5f6f7;
+      }
+      .workbench .wbh-loc-search .localization-search-table th:last-child,
+      .workbench .wbh-loc-search .localization-search-table td:last-child {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        min-width: 5rem;
+        width: 5rem;
+        text-align: center;
+        background: #fff;
+        box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.25);
+      }
+      .workbench .wbh-loc-search .localization-search-table thead th:last-child {
+        z-index: 3;
+        background: #f5f6f7;
+      }
+      .workbench .wbh-loc-search .localization-search-table tbody tr:hover td {
+        background: #f8f8f8;
+      }
+      .workbench .wbh-loc-search .localization-search-table .pagination {
+        margin: 0;
+        border-top: 1px solid #e7e7e7;
+      }
+      .wbh-loc-keycode {
+        font-weight: 500;
+      }
+      .wbh-loc-na {
+        color: #9aa0a6;
+        font-style: italic;
+      }
+      .wbh-loc-edit-button {
+        display: inline-flex;
+        padding: 0.375rem;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        cursor: pointer;
+      }
+      .wbh-loc-edit-button:hover {
+        background: #f3e9e9;
+      }
+      .wbh-loc-edit-button:focus-visible,
+      .wbh-dialog-close:focus-visible,
+      .wbh-filter-clear:focus-visible,
+      .wbh-link-button:focus-visible {
+        outline: 2px solid #7a2829;
+        outline-offset: 1px;
+      }
+      /* edit dialog: header | body (the one scroll area) | buttons always visible */
+      /* the grey overlay also covers the app's top bar (z-index 9999999); the page's toasts use 10000001 */
+      /* ... and centres the dialog on the screen */
+      .popup-wrap.wbh-loc-edit-overlay {
+        z-index: 10000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .popup-module.wbh-loc-edit {
+        display: flex;
+        flex-direction: column;
+        margin: 1.5rem auto !important;
+        max-height: calc(100vh - 3rem);
+        /* only as tall as its content (the overlay stretched it to the maximum, leaving space under the buttons) */
+        align-self: center;
+        height: auto;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .popup-module.wbh-loc-edit .header-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: none;
+        height: auto;
+        margin: 0;
+        padding: 1rem 1rem 1rem 1.5rem;
+        border-bottom: 1px solid #d6d5d4;
+      }
+      .popup-module.wbh-loc-edit .header-wrap .header-content,
+      .popup-module.wbh-loc-edit .header-wrap .header-end {
+        margin: 0;
+        height: auto;
+      }
+      .popup-module.wbh-loc-edit .header-wrap .heading-m {
+        margin: 0;
+        padding: 0;
+        font-size: 1.5rem;
+        line-height: 2rem;
+      }
+      .wbh-dialog-close {
+        display: inline-flex;
+        padding: 0.375rem;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: #505a5f;
+        cursor: pointer;
+      }
+      .wbh-dialog-close:hover {
+        background: #f0f0f0;
+        color: #0b0c0c;
+      }
+      .popup-module.wbh-loc-edit .popup-module-main {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        padding: 1.25rem 1.5rem 0;
+      }
+      .popup-module.wbh-loc-edit .popup-module-main .popup-module-action-bar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin: 0 -1.5rem;
+        padding: 0.75rem 1.5rem;
+        border-top: 1px solid #d6d5d4;
+        box-shadow: none;
+      }
+      .popup-module.wbh-loc-edit .popup-module-action-bar button {
+        min-width: 7.5rem;
+        height: 2.5rem;
+        margin: 0 !important;
+        border-radius: 4px;
+      }
+      .popup-module.wbh-loc-edit .popup-module-action-bar button:first-child {
+        border: 1px solid #7a2829;
+        background: #fff;
+        color: #7a2829;
+        box-shadow: none;
+      }
+      .popup-module.wbh-loc-edit .popup-module-action-bar button:first-child * {
+        color: #7a2829;
+      }
+      .wbh-loc-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 2.5rem;
+        margin: 0 0 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
+        background: #f5f6f7;
+      }
+      .wbh-loc-meta dt {
+        margin: 0;
+        color: #505a5f;
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .wbh-loc-meta dd {
+        margin: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .wbh-loc-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        min-width: 0;
+      }
+      .wbh-loc-field-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 1.5rem;
+      }
+      .wbh-loc-field-head input[type="checkbox"] {
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        accent-color: #7a2829;
+        cursor: pointer;
+      }
+      .wbh-loc-field-head label {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+      }
+      .wbh-loc-field textarea {
+        min-height: 2.5rem;
+        padding: 0.5rem 0.75rem;
+        font-size: 1rem;
+        line-height: 1.375rem;
+      }
+      .wbh-loc-field--source textarea {
+        background: #f5f9fc;
+      }
+      .wbh-loc-field--changed textarea {
+        border-color: #1d70b8;
+        box-shadow: 0 0 0 1px #1d70b8;
+      }
+      .wbh-loc-source-tag {
+        padding: 0 0.5rem;
+        border-radius: 999px;
+        background: #e8eef4;
+        color: #1d4f73;
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.25rem;
+      }
+      .wbh-loc-note {
+        color: #d4351c;
+        font-size: 0.875rem;
+      }
+      .wbh-loc-note--good {
+        color: #00703c;
+      }
+      .wbh-loc-toolbar {
+        position: sticky;
+        top: -1.25rem;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        margin: 1.25rem 0 1rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #e7e7e7;
+        background: #fff;
+      }
+      .wbh-loc-toolbar h2 {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+      }
+      .wbh-loc-toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1.25rem;
+      }
+      .wbh-loc-pick {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #505a5f;
+      }
+      .wbh-loc-hint {
+        margin: 0.125rem 0 0;
+        color: #505a5f;
+        font-size: 0.875rem;
+      }
+      .wbh-link-button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #7a2829;
+        font: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      .wbh-link-button:disabled {
+        color: #b1b4b6;
+        cursor: default;
+      }
+      .wbh-loc-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem 1.5rem;
+        padding-bottom: 1.25rem;
+      }
+      @media (max-width: 720px) {
+        .wbh-loc-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .workbench .wbh-loc-search .global-search-results-table-wrapper {
+          flex-wrap: wrap;
+        }
+      }
+      /* 24, 25. phones: form fields in one column (label above the box), crumbs wrap instead of being cut off, and
+         cards keep a margin from the screen edges */
+      @media (max-width: 640px) {
+        .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) {
+          grid-template-columns: minmax(0, 1fr);
+          padding-left: 0;
+        }
+        .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) > * {
+          grid-column: 1;
+        }
+        .workbench .workbench-create-form form #digit_root .field-wrapper .form-group.field:not(.field-object):not(.field-array) > .control-label {
+          grid-row: auto;
+          margin-bottom: 0.25rem;
+        }
+        .workbench .workbench-create-form .form-control,
+        .workbench .workbench-create-form input {
+          width: 100% !important;
+          max-width: 100%;
+        }
+        .wbh-header-container {
+          height: auto !important;
+          margin-right: 0.5rem;
+          margin-bottom: 0.5rem;
+          align-items: flex-start;
+        }
+        .wbh-header-container .digit-bread-crumb {
+          flex-wrap: wrap;
+          row-gap: 0.25rem;
+          width: auto;
+          min-width: 0;
+          height: auto !important;
+        }
+        .wbh-header-container .digit-bread-crumb--item {
+          flex-shrink: 0;
+          max-width: 100%;
+          height: auto;
+        }
+        .wbh-header-container .digit-bread-crumb-content {
+          height: auto;
+          white-space: normal;
+        }
+        .app-container.workbench {
+          padding: 0 0.5rem;
+        }
+      }
+    </style>
 
+    <!-- Below 426px wide the DIGIT search component swaps its results table for phone cards that have no edit pencil,
+         load every record at once and break the table's paging when widened again. The library reads
+         window.matchMedia once when it loads, so the wrapper has to be in place before the app scripts. It answers only
+         those two width checks, and only on the Localisation search page; every other query goes to the browser. -->
+    <script>
+      (function () {
+        var original = window.matchMedia;
+        if (!original) return;
+        var noop = function () {};
+        window.matchMedia = function (query) {
+          if (/\/workbench\/localisation-search/.test(window.location.pathname) && /^\((min|max)-width: 426px\)$/.test(query)) {
+            return { matches: query.indexOf("(min") === 0, media: query, onchange: null, addListener: noop, removeListener: noop,
+              addEventListener: noop, removeEventListener: noop, dispatchEvent: function () { return false; } };
+          }
+          return original.call(window, query);
+        };
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#00bcd1" />
-    <title>Saura-eMitra Employee Management</title>
+    <title>Setu MDMS Management</title>
     <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
   </head>
 
