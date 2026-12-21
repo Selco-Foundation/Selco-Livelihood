@@ -222,6 +222,19 @@
     @apply inline-flex cursor-pointer items-center text-sm font-semibold text-brand-primary underline-offset-4 transition-colors outline-none hover:underline active:text-primary-800 focus-visible:underline disabled:cursor-default disabled:text-neutral-300 disabled:no-underline;
   }
 
+  /* Style guide "Primary Tab" (Style Guidelines > Navigation > Tabs, Figma Properties panel). The
+     row is only as wide as its tabs, with a 2px Neutral_200 bottom line; each tab has 4px 16px
+     padding (min 67px); the active tab (data-state="active") is Primary_700 #10401C SemiBold with a
+     2px bottom line drawn over the grey one; inactive is Neutral_400 #A0A0AB Medium. Used by the
+     shared Tabs and by the hand-built category tabs in the mobile filter sheets. */
+  .livelihood-tab-list {
+    @apply inline-flex w-fit items-end border-b-2 border-border;
+  }
+
+  .livelihood-tab {
+    @apply relative -mb-0.5 inline-flex min-w-[67px] shrink-0 cursor-pointer items-center justify-center gap-1.5 border-b-2 border-transparent px-4 py-1 text-sm font-medium whitespace-nowrap text-ink-400 transition-colors outline-none hover:text-primary-700 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary-700 data-[state=active]:font-semibold data-[state=active]:text-primary-700;
+  }
+
   .livelihood-card {
     @apply rounded-lg border border-border bg-card shadow-default;
   }

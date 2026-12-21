@@ -558,25 +558,23 @@ export function InboxFilter({
                     {translateOr(t, "ES_IM_FILTERS", "Filters")}
                   </SheetTitle>
                 </SheetHeader>
-                <div className="flex shrink-0 gap-6 overflow-x-auto border-b border-border px-4">
-                  {categories.map((category) => (
-                    <button
-                      key={category.key}
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory(category.key);
-                        setCategorySearch("");
-                      }}
-                      className={cn(
-                        "shrink-0 border-b-2 px-1 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                        activeCategory === category.key
-                          ? "border-primary text-primary"
-                          : "border-transparent text-muted-foreground",
-                      )}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
+                <div className="shrink-0 overflow-x-auto px-4">
+                  <div className="livelihood-tab-list">
+                    {categories.map((category) => (
+                      <button
+                        key={category.key}
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory(category.key);
+                          setCategorySearch("");
+                        }}
+                        data-state={activeCategory === category.key ? "active" : "inactive"}
+                        className="livelihood-tab"
+                      >
+                        {category.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   <SearchInput
