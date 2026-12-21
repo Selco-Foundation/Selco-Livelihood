@@ -17,7 +17,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -57,6 +60,44 @@ public class FacilityUtil {
         }
     }
 
+
+    /**
+     * Facilities by id from {@code _bulk-search-with-boundary}, which also returns the boundary
+     * hierarchy (boundary.state / district / block codes) and the decrypted POC phone. Raw JSON maps
+     * keyed by facility id; throws on a failed call so the caller can count it as failed.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Map<String, Object>> searchFacilitiesWithBoundary(RequestInfo requestInfo, String tenantId,
+                                                                         Collection<String> facilityIds) {
+        Map<String, Map<String, Object>> byId = new HashMap<>();
+        if (facilityIds == null || facilityIds.isEmpty()) {
+            return byId;
+        }
+        Map<String, Object> criteria = new HashMap<>();
+        criteria.put("tenantIds", List.of(tenantId));
+        criteria.put("facilityIds", new ArrayList<>(facilityIds));
+        criteria.put("limit", facilityIds.size());
+        criteria.put("offset", 0);
+        Map<String, Object> body = new HashMap<>();
+        body.put("RequestInfo", requestInfo);
+        body.put("Facility", criteria);
+
+        StringBuilder url = new StringBuilder(configuration.getFacilityHost())
+                .append(configuration.getFacilityBulkSearchWithBoundaryPath());
+        Map<String, Object> response = serviceRequestRepository.fetchResult(url, body, Map.class);
+        Object facilities = response == null ? null : response.get("facilities");
+        if (facilities instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> facility) {
+                    String id = firstString(facility, "facility_id", "facilityId");
+                    if (id != null) {
+                        byId.put(id, (Map<String, Object>) facility);
+                    }
+                }
+            }
+        }
+        return byId;
+    }
 
     private String prepareFacilityRequest(String tenantId, String facilityId) {
         String url = configuration.getFacilityHost() + configuration.getFacilitySearchPath();

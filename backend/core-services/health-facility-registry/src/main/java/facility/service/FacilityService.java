@@ -64,6 +64,7 @@ public class FacilityService {
     private final VendorOrganisationService vendorOrganisationService;
     private final RestTemplate restTemplate;
     private final LivelihoodPocScopeService livelihoodPocScopeService;
+    private final AssetIndexClient assetIndexClient;
 
     private static final String LOCALIZATION_MODULE = "rainmaker-livelihood";
     private static final String LOCALIZATION_LOCALE = "en_IN";
@@ -86,7 +87,8 @@ public class FacilityService {
             HRMSService hrmsService,
             VendorOrganisationService vendorOrganisationService,
             RestTemplate restTemplate,
-            LivelihoodPocScopeService livelihoodPocScopeService) {
+            LivelihoodPocScopeService livelihoodPocScopeService,
+            AssetIndexClient assetIndexClient) {
         this.facilityRepository = facilityRepository;
         this.jdbcTemplate = jdbcTemplate;
         this.facilityRowMapper = facilityRowMapper;
@@ -105,6 +107,7 @@ public class FacilityService {
         this.vendorOrganisationService = vendorOrganisationService;
         this.restTemplate = restTemplate;
         this.livelihoodPocScopeService = livelihoodPocScopeService;
+        this.assetIndexClient = assetIndexClient;
     }
 
     /**
@@ -879,6 +882,9 @@ public class FacilityService {
             }
         }
         
+        // Asset index documents carry this end user's details
+        assetIndexClient.reindexFacilityAssets(update.getTenantId(), update.getFacilityId(), request.getRequestInfo());
+
         log.info("Successfully updated facility {}", update.getFacilityId());
         log.trace("Exiting updateFacility method");
         return facility;
@@ -1005,6 +1011,7 @@ public class FacilityService {
                 newBlockBoundaryCode,
                 requestInfo
         );
+        assetIndexClient.reindexFacilityAssets(tenantId, facilityId, requestInfo);
         log.info("Updated boundary code for facility {} to {}", facilityId, updatedFacilityBoundaryCode);
         return existingFacility;
     }
