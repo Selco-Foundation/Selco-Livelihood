@@ -43,47 +43,46 @@ export function BoundaryTable({
           {translateOr(t, "CORE_COMMON_NO_BOUNDARIES_FOUND", "No boundaries found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[800px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <tr>
+                  <th>
                     {translateOr(t, "CS_COUNTRY", "Country")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_STATE", "State")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_DISTRICT", "District")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_BLOCK", "Block")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_CODE", "Code")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {boundaries.map((boundary, index) => (
+                {boundaries.map((boundary) => (
                   <tr
                     key={boundary.code}
-                    className={index % 2 === 1 ? "border-b border-border/70 bg-accent" : "border-b border-border/70"}
                   >
-                    <td className="px-5 py-4 text-foreground">
+                    <td>
                       {boundary.countryCode ? boundaryDisplayName(boundary.countryCode, t) : "-"}
                     </td>
-                    <td className="px-5 py-4 text-foreground">
+                    <td>
                       {boundary.stateCode ? boundaryDisplayName(boundary.stateCode, t) : "-"}
                     </td>
-                    <td className="px-5 py-4 text-foreground">
+                    <td>
                       {boundary.districtCode ? boundaryDisplayName(boundary.districtCode, t) : "-"}
                     </td>
-                    <td className="px-5 py-4 text-foreground">
+                    <td>
                       {boundary.blockCode ? boundaryDisplayName(boundary.blockCode, t) : "-"}
                     </td>
-                    <td className="px-5 py-4 text-foreground">{boundary.code || "-"}</td>
+                    <td>{boundary.code || "-"}</td>
                   </tr>
                 ))}
               </tbody>

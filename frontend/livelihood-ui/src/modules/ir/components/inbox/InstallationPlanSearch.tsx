@@ -45,7 +45,7 @@ export function InstallationPlanSearch({
           <button
             type="button"
             onClick={clearSearch}
-            className="cursor-pointer text-left text-sm font-semibold text-primary hover:underline"
+            className="livelihood-link-button text-left"
           >
             {translateOr(t, "ES_COMMON_CLEAR_SEARCH", "Clear Search")}
           </button>

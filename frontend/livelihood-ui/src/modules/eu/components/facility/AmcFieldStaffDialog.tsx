@@ -1,5 +1,5 @@
 import { amcVendorChangeWarning, translateOr, useTranslate } from "@/shared";
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, SearchableSelect } from "@/ui";
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Notice, SearchableSelect } from "@/ui";
 import { useState } from "react";
 import { useAmcFieldStaffOptions } from "../../hooks/use-amc-field-staff-options";
 
@@ -45,9 +45,9 @@ export function AmcFieldStaffDialog({
           )}
         </p>
         {warnVendorChange ? (
-          <p role="note" className="rounded-lg bg-warning p-3 text-sm text-foreground">
+          <Notice role="note">
             {amcVendorChangeWarning(t)}
-          </p>
+          </Notice>
         ) : null}
         <SearchableSelect
           label={translateOr(t, "ASSET_AMC_FIELD_STAFF", "AMC field staff")}

@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Input, PasswordField, Skeleton } from "@/ui";
+import { Input, PasswordField, Skeleton, RequiredMark } from "@/ui";
 import { boundaryDisplayName } from "../../utils/boundary";
 import { useFacilityForm } from "../../hooks/use-facility-form";
 import { FormSelectField, type SelectOption } from "./FormSelectField";
@@ -95,7 +95,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_NAME", "End User Name")}
-            <span className="text-destructive"> *</span>
+            <RequiredMark />
           </label>
           <Input
             value={values.endUserName}
@@ -109,7 +109,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_USERNAME", "End User Username")}
-            <span className="text-destructive"> *</span>
+            <RequiredMark />
           </label>
           <Input
             value={values.endUserUsername}
@@ -124,7 +124,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_PHONE", "End User Phone")}
-            <span className="text-destructive"> *</span>
+            <RequiredMark />
           </label>
           <Input
             value={values.endUserPhone}

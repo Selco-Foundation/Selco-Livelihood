@@ -16,8 +16,6 @@ interface UnregisteredRequestTableProps {
   readonly onPageSizeChange: (size: number) => void;
 }
 
-const HEADER_CLASS = "px-5 py-3 text-left text-sm font-semibold text-ink-950";
-const CELL_CLASS = "px-5 py-4 text-foreground";
 
 export function UnregisteredRequestTable({
   callers,
@@ -48,28 +46,25 @@ export function UnregisteredRequestTable({
           {translateOr(t, "EU_IVR_NO_UNREGISTERED_USERS", "No calls from unregistered numbers found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[960px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_RECEIVED_ON", "Received On")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_PHONE_NUMBER", "Phone Number")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "CS_STATE", "State")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "CS_DISTRICT", "District")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_LANGUAGE", "Language")}</th>
-                  <th className={HEADER_CLASS}>{translateOr(t, "EU_IVR_QUERY", "Query")}</th>
+                <tr>
+                  <th>{translateOr(t, "EU_IVR_RECEIVED_ON", "Received On")}</th>
+                  <th>{translateOr(t, "EU_IVR_PHONE_NUMBER", "Phone Number")}</th>
+                  <th>{translateOr(t, "CS_STATE", "State")}</th>
+                  <th>{translateOr(t, "CS_DISTRICT", "District")}</th>
+                  <th>{translateOr(t, "EU_IVR_LANGUAGE", "Language")}</th>
+                  <th>{translateOr(t, "EU_IVR_QUERY", "Query")}</th>
                 </tr>
               </thead>
               <tbody>
-                {callers.map((caller, index) => (
+                {callers.map((caller) => (
                   <tr
                     key={caller.id}
                     tabIndex={0}
-                    className={
-                      "cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none " +
-                      (index % 2 === 1 ? "border-b border-border/70 bg-accent" : "border-b border-border/70")
-                    }
+                    className="cursor-pointer focus-visible:outline-none"
                     onClick={() => onSelect(caller)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
@@ -78,8 +73,8 @@ export function UnregisteredRequestTable({
                       }
                     }}
                   >
-                    <td className={`${CELL_CLASS} whitespace-nowrap`}>{formatReceivedAt(caller.receivedAt)}</td>
-                    <td className={`${CELL_CLASS} font-semibold`}>
+                    <td className="whitespace-nowrap">{formatReceivedAt(caller.receivedAt)}</td>
+                    <td>
                       <div>{caller.phoneNumber || "-"}</div>
                       {caller.enteredPhoneNumber && caller.enteredPhoneNumber !== caller.phoneNumber ? (
                         <div className="text-xs font-normal text-muted-foreground">
@@ -87,10 +82,10 @@ export function UnregisteredRequestTable({
                         </div>
                       ) : null}
                     </td>
-                    <td className={CELL_CLASS}>{caller.state ?? "-"}</td>
-                    <td className={CELL_CLASS}>{caller.district ?? "-"}</td>
-                    <td className={CELL_CLASS}>{languageName(caller.language)}</td>
-                    <td className={`${CELL_CLASS} max-w-[380px]`}>
+                    <td>{caller.state ?? "-"}</td>
+                    <td>{caller.district ?? "-"}</td>
+                    <td>{languageName(caller.language)}</td>
+                    <td className="max-w-[380px]">
                       <p className="line-clamp-2 wrap-anywhere">{caller.query ?? "-"}</p>
                     </td>
                   </tr>

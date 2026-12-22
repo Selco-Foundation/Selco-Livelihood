@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Input, Label } from "@/ui";
+import { Input, Label, RequiredMark } from "@/ui";
 import { FileText } from "lucide-react";
 import { useJustificationCodePrefix } from "../../hooks/use-justification-code-prefix";
 import { FALLBACK_JUSTIFICATION_CODE_PREFIX } from "../../utils/justification-code-prefix-mapping";
@@ -79,7 +79,7 @@ export function ProjectDetailsStep({ value, onChange, errors, locked = false }: 
         <div className="space-y-1.5">
           <Label htmlFor="justification-code">
             {translateOr(t, "ES_PM_JUSTIFICATION_CODE", "Justification Code")}
-            <span className="text-destructive"> *</span>
+            <RequiredMark />
           </Label>
           <div className="relative">
             <span className="absolute inset-y-0 left-3 flex items-center text-sm text-ink-600">
@@ -118,7 +118,7 @@ export function ProjectDetailsStep({ value, onChange, errors, locked = false }: 
         <div className="space-y-1.5">
           <Label>
             {translateOr(t, "ES_PM_PROJECT_DATES", "Project Dates")}
-            <span className="text-destructive"> *</span>
+            <RequiredMark />
           </Label>
           <div className="grid grid-cols-2 gap-4">
             <DateField

@@ -7,24 +7,8 @@ import {
   useJurisdictionStore,
   useTranslate,
 } from "@/shared";
-import {
-  Button,
-  Checkbox,
-  Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  ScrollArea,
-  Separator,
-  Sheet,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-  cn,
-} from "@/ui";
-import { ChevronDown, Filter } from "lucide-react";
+import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SearchInput, FilterSplitTrigger } from "@/ui";
+
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ORDERED_INBOX_STATUSES } from "../../constants/inbox-statuses";
 import { statusFallbackLabel } from "../../constants/workflow";
@@ -450,7 +434,7 @@ export function InboxFilter({
       return (
         <label
           key={option.code}
-          className="flex cursor-pointer items-center gap-2 text-sm font-semibold"
+          className="flex cursor-pointer items-center gap-2 text-sm"
         >
           <Checkbox
             className="size-5 rounded-md border-2 border-primary"
@@ -465,7 +449,7 @@ export function InboxFilter({
     optionsContent = visibleOptions.map((option) => (
       <label
         key={option.code}
-        className="flex cursor-pointer items-center gap-2 text-sm font-semibold"
+        className="flex cursor-pointer items-center gap-2 text-sm"
       >
         <Checkbox
           className="size-5 rounded-md border-2 border-primary"
@@ -480,7 +464,7 @@ export function InboxFilter({
   }
 
   return (
-    <div className="lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-5 lg:shadow-sm">
+    <div className="lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4 lg:shadow-default">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-5">
           <div className="hidden lg:block">
@@ -494,24 +478,11 @@ export function InboxFilter({
               }}
             >
               <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-                >
-                  <Filter className="size-4" />
-                  {translateOr(t, "ES_IM_FILTERS", "Filters")}
-                  <Separator orientation="vertical" className="h-4" />
-                  <ChevronDown
-                    className={cn(
-                      "size-4 transition-transform",
-                      desktopFiltersOpen && "rotate-180",
-                    )}
-                  />
-                </button>
+                <FilterSplitTrigger label={translateOr(t, "ES_IM_FILTERS", "Filters")} open={desktopFiltersOpen} />
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto p-0">
+              <PopoverContent align="start" className="w-auto rounded-lg p-0">
                 <div className="flex">
-                  <div className="w-40 shrink-0 border-r border-border py-2">
+                  <div className="livelihood-filter-tabs w-40">
                     {categories.map((category) => (
                       <button
                         key={category.key}
@@ -520,20 +491,16 @@ export function InboxFilter({
                           setActiveCategory(category.key);
                           setCategorySearch("");
                         }}
-                        className={cn(
-                          "block w-full border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                          activeCategory === category.key
-                            ? "border-primary font-semibold text-primary"
-                            : "border-transparent text-muted-foreground hover:text-foreground",
-                        )}
+                        className="livelihood-filter-tab"
+                        data-active={activeCategory === category.key}
                       >
                         {category.label}
                       </button>
                     ))}
                   </div>
 
-                  <div className="w-64 shrink-0 space-y-3 p-3">
-                    <Input
+                  <div className="w-64 shrink-0 space-y-4 p-4">
+                    <SearchInput
                       value={categorySearch}
                       onChange={(event) => setCategorySearch(event.target.value)}
                       placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -558,19 +525,7 @@ export function InboxFilter({
               }}
             >
               <SheetTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-                >
-                  <Filter className="size-4" />
-                  <Separator orientation="vertical" className="h-4" />
-                  <ChevronDown
-                    className={cn(
-                      "size-4 transition-transform",
-                      mobileFiltersOpen && "rotate-180",
-                    )}
-                  />
-                </button>
+                <FilterSplitTrigger aria-label={translateOr(t, "ES_IM_FILTERS", "Filters")} open={mobileFiltersOpen} />
               </SheetTrigger>
               <SheetContent
                 side="bottom"
@@ -583,28 +538,26 @@ export function InboxFilter({
                     {translateOr(t, "ES_IM_FILTERS", "Filters")}
                   </SheetTitle>
                 </SheetHeader>
-                <div className="flex shrink-0 gap-6 overflow-x-auto border-b border-border px-4">
-                  {categories.map((category) => (
-                    <button
-                      key={category.key}
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory(category.key);
-                        setCategorySearch("");
-                      }}
-                      className={cn(
-                        "shrink-0 border-b-2 px-1 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                        activeCategory === category.key
-                          ? "border-primary text-primary"
-                          : "border-transparent text-muted-foreground",
-                      )}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
+                <div className="shrink-0 overflow-x-auto px-4">
+                  <div className="livelihood-tab-list">
+                    {categories.map((category) => (
+                      <button
+                        key={category.key}
+                        type="button"
+                        onClick={() => {
+                          setActiveCategory(category.key);
+                          setCategorySearch("");
+                        }}
+                        data-state={activeCategory === category.key ? "active" : "inactive"}
+                        className="livelihood-tab"
+                      >
+                        {category.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                  <Input
+                  <SearchInput
                     value={categorySearch}
                     onChange={(event) => setCategorySearch(event.target.value)}
                     placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -656,12 +609,7 @@ export function InboxFilter({
           type="button"
           disabled={!hasActiveFilters}
           onClick={handleClearAllFilters}
-          className={cn(
-            "hidden text-sm transition-colors lg:block",
-            hasActiveFilters
-              ? "cursor-pointer text-foreground hover:text-primary"
-              : "text-muted-foreground/50",
-          )}
+          className="livelihood-link-button hidden lg:block"
         >
           {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
         </button>

@@ -46,7 +46,7 @@ export function FileUploadZone({
           (disabled || uploading) && "cursor-not-allowed opacity-60",
         )}
       >
-        <div className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">
+        <div className="livelihood-icon-circle">
           <FileSpreadsheet className="size-5" />
         </div>
         <span className="text-sm text-muted-foreground">

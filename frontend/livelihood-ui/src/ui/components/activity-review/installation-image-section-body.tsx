@@ -20,7 +20,7 @@ export function InstallationImageSectionBody({ section }: InstallationImageSecti
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm leading-[21px] text-ink-600">
+      <p className="text-sm text-ink-600">
         {section.hint}
         {section.hint && section.optional ? " " : null}
         {section.optional ? (

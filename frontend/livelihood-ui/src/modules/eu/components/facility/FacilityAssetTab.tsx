@@ -77,9 +77,9 @@ export function FacilityAssetTab({ facilityId }: FacilityAssetTabProps) {
           {translateOr(t, "CS_NO_ASSETS_FOUND", "No assets found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1240px] table-fixed border-collapse text-sm">
+            <table className="livelihood-table min-w-[1240px] table-fixed">
               <colgroup>
                 <col className="w-[160px]" />
                 <col className="w-[190px]" />
@@ -90,36 +90,35 @@ export function FacilityAssetTab({ facilityId }: FacilityAssetTabProps) {
                 <col className="w-[90px]" />
               </colgroup>
               <thead>
-                <tr className="border-b border-border">
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <tr>
+                  <th className="truncate">
                     {translateOr(t, "ASSET_TYPE", "Asset Type")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_SERIAL_NO", "Serial No.")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_INSTALLATION_DATE", "Installation Date")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_STATUS", "Status")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_VENDOR_ORGANIZATION", "Vendor Organization")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_VENDOR", "Vendor")}
                   </th>
-                  <th className="truncate px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th className="truncate">
                     {translateOr(t, "ASSET_ACTIONS", "Actions")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {assets.map((asset, index) => (
+                {assets.map((asset) => (
                   <AssetRow
                     key={asset.assetId}
                     asset={asset}
-                    isAlternate={index % 2 === 1}
                     assetTypeName={assetTypeName}
                     onView={setViewingAsset}
                     amc={findAssetAmc(amcs, asset.assetId)}

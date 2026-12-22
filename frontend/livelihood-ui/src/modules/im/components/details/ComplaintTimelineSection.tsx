@@ -123,7 +123,6 @@ export function ComplaintTimelineSection({
     <FormSectionCard
       icon={History}
       title={translateOr(t, "CS_COMPLAINT_DETAILS_HISTORY", "Timeline")}
-      titleClassName="text-base font-semibold text-ink-950"
       divider
     >
       <ol className="space-y-0">

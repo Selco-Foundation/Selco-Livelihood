@@ -1,15 +1,6 @@
 import { translateOr, useTranslate } from "@/shared";
-import {
-  Checkbox,
-  cn,
-  Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  ScrollArea,
-  Separator,
-} from "@/ui";
-import { ChevronDown, Filter, Search } from "lucide-react";
+import { Checkbox, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import type { AmcReportStatus, AmcReportTab } from "../types/amc-report";
 import type { AmcFilterOption, AmcFilterOptions } from "../utils/filter-options";
@@ -119,19 +110,11 @@ export function AmcReportFilter({
           }}
         >
           <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-            >
-              <Filter className="size-4" />
-              {translateOr(t, "ES_AMC_FILTERS", "Filters")}
-              <Separator orientation="vertical" className="h-4" />
-              <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-            </button>
+            <FilterSplitTrigger label={translateOr(t, "ES_AMC_FILTERS", "Filters")} open={open} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto p-0">
+          <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
-              <div className="w-44 shrink-0 border-r border-border py-2">
+              <div className="livelihood-filter-tabs w-44">
                 {categories.map((category) => (
                   <button
                     key={category.key}
@@ -140,20 +123,16 @@ export function AmcReportFilter({
                       setActiveCategory(category.key);
                       setCategorySearch("");
                     }}
-                    className={cn(
-                      "block w-full border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                      active.key === category.key
-                        ? "border-primary font-semibold text-primary"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
+                    className="livelihood-filter-tab"
+                    data-active={active.key === category.key}
                   >
                     {category.label}
                   </button>
                 ))}
               </div>
-              <div className="w-64 shrink-0 space-y-3 p-3">
+              <div className="w-64 shrink-0 space-y-4 p-4">
                 {active.key === "sla" ? (
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
                     <Checkbox
                       className="size-5 rounded-md border-2 border-primary"
                       checked={filters.slaBreachedOnly}
@@ -163,7 +142,7 @@ export function AmcReportFilter({
                   </label>
                 ) : (
                   <>
-                    <Input
+                    <SearchInput
                       value={categorySearch}
                       onChange={(event) => setCategorySearch(event.target.value)}
                       placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -176,7 +155,7 @@ export function AmcReportFilter({
                           </p>
                         ) : (
                           visibleOptions.map((option) => (
-                            <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                            <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm">
                               <Checkbox
                                 className="size-5 rounded-md border-2 border-primary"
                                 checked={
@@ -231,10 +210,7 @@ export function AmcReportFilter({
           type="button"
           disabled={!hasActiveFilters}
           onClick={() => onFilterChange(EMPTY_AMC_REPORT_FILTERS)}
-          className={cn(
-            "text-sm transition-colors",
-            hasActiveFilters ? "cursor-pointer text-foreground hover:text-primary" : "text-muted-foreground/50",
-          )}
+          className="livelihood-link-button"
         >
           {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
         </button>

@@ -70,51 +70,50 @@ export function FacilityActivityTab({ facilityId, facilityBoundaryCode }: Facili
           {translateOr(t, "CS_NO_ACTIVITIES_FOUND", "No activities found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[900px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <tr>
+                  <th>
                     {translateOr(t, "CS_ACTIVITY_TYPE", "Activity Type")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ASSET_TYPE", "Asset Type")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "PROJECT_ID", "Project ID")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ACTIVITY_ID", "Activity ID")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ACTIVITY_START_DATE", "Start Date")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ACTIVITY_END_DATE", "End Date")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ACTIVITY_REPORT", "Report")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {activities.map((activity, index) => {
+                {activities.map((activity) => {
                   const detailsPath = euActivityDetailPath(facilityId, activity.id);
 
                   return (
                     <tr
                       key={activity.id}
-                      className={index % 2 === 1 ? "border-b border-border/70 bg-accent" : "border-b border-border/70"}
                     >
-                      <td className="px-5 py-4 text-foreground">{activity.activityType || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{componentTypeLabel(activity.componentType, t)}</td>
-                      <td className="px-5 py-4 text-foreground">{activity.projectCode || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{activity.fieldPlanCode || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{activity.activityStartDate || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{activity.activityEndDate || "-"}</td>
-                      <td className="px-5 py-4">
-                        <Link to={detailsPath} className="font-semibold text-primary hover:underline">
+                      <td>{activity.activityType || "-"}</td>
+                      <td>{componentTypeLabel(activity.componentType, t)}</td>
+                      <td>{activity.projectCode || "-"}</td>
+                      <td>{activity.fieldPlanCode || "-"}</td>
+                      <td>{activity.activityStartDate || "-"}</td>
+                      <td>{activity.activityEndDate || "-"}</td>
+                      <td>
+                        <Link to={detailsPath} className="text-primary hover:underline">
                           {translateOr(t, "VIEW_REPORTS", "View Reports")}
                         </Link>
                       </td>

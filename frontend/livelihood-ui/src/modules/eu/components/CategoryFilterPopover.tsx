@@ -1,6 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, Separator, cn } from "@/ui";
-import { ChevronDown, Filter } from "lucide-react";
+import { Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useState } from "react";
 
 export interface FilterOption {
@@ -62,19 +61,11 @@ export function CategoryFilterPopover({
         }}
       >
         <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-primary px-3 text-sm font-semibold text-primary"
-          >
-            <Filter className="size-4" />
-            {translateOr(t, "CORE_COMMON_FILTER", "Filter")}
-            <Separator orientation="vertical" className="h-4" />
-            <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-          </button>
+          <FilterSplitTrigger label={translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
+        <PopoverContent align="start" className="w-auto rounded-lg p-0">
           <div className="flex">
-            <div className="w-36 shrink-0 border-r border-border py-2">
+            <div className="livelihood-filter-tabs w-36">
               {categories.map((category) => (
                 <button
                   key={category.key}
@@ -83,19 +74,15 @@ export function CategoryFilterPopover({
                     setActiveCategory(category.key);
                     setCategorySearch("");
                   }}
-                  className={cn(
-                    "block w-full border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                    activeCategory === category.key
-                      ? "border-primary font-semibold text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
+                  className="livelihood-filter-tab"
+                  data-active={activeCategory === category.key}
                 >
                   {category.label}
                 </button>
               ))}
             </div>
-            <div className="w-64 shrink-0 space-y-3 p-3">
-              <Input
+            <div className="w-64 shrink-0 space-y-4 p-4">
+              <SearchInput
                 value={categorySearch}
                 onChange={(event) => setCategorySearch(event.target.value)}
                 placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
@@ -110,7 +97,7 @@ export function CategoryFilterPopover({
                     visibleOptions.map((option) => (
                       <label
                         key={option.code}
-                        className="flex cursor-pointer items-center gap-2 text-sm font-semibold"
+                        className="flex cursor-pointer items-center gap-2 text-sm"
                       >
                         <Checkbox
                           className="size-5 rounded-md border-2 border-primary"
@@ -132,10 +119,7 @@ export function CategoryFilterPopover({
         type="button"
         disabled={!hasActiveFilters}
         onClick={onClearAll}
-        className={cn(
-          "text-sm transition-colors",
-          hasActiveFilters ? "cursor-pointer text-foreground hover:text-primary" : "text-muted-foreground/50",
-        )}
+        className="livelihood-link-button"
       >
         {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
       </button>

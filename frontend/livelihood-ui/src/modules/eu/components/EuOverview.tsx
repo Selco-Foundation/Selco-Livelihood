@@ -21,8 +21,8 @@ export function EuKpis() {
 
   return (
     <StatTile
+      tone="blue"
       icon={<Building2 className="h-6 w-6" />}
-      iconClassName="bg-info text-info-foreground"
       label={translateOr(t, "TOTAL_END_USER_SITES", "Total End User Sites")}
       value={isLoading ? "-" : (total ?? "-")}
       link={euFacilitiesPath()}

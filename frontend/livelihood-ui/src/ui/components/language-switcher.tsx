@@ -1,6 +1,7 @@
 import { setLocale, translateOr, useLanguages, useLocaleStore, useTranslate } from "@/shared";
 import { useState } from "react";
-import { ChevronDown, Languages } from "lucide-react";
+import { Languages } from "lucide-react";
+import { SplitTrigger } from "./filter-split-trigger";
 import { Button } from "./ui/button";
 import {
   DropdownMenu,
@@ -18,6 +19,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps = {}
   const currentLocale = useLocaleStore((state) => state.locale);
   const languages = useLanguages();
   const [isSwitching, setIsSwitching] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useTranslate();
 
   const current =
@@ -43,7 +45,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps = {}
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         {compact ? (
           <Button
@@ -56,11 +58,18 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps = {}
             <Languages className="size-5" />
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled={isSwitching} className="gap-1">
-            <Languages className="size-4 opacity-60" />
-            <span className="hidden lg:inline">{current?.nativeLabel ?? translateOr(t, "CORE_LANGUAGE_FALLBACK", "Language")}</span>
-            <ChevronDown className="size-4 opacity-60" />
-          </Button>
+          // Figma "Button / Secondary Split" (Small) with the Languages icon; spinner while switching.
+          <SplitTrigger
+            icon={<Languages aria-hidden="true" />}
+            label={
+              <span className="hidden lg:inline">
+                {current?.nativeLabel ?? translateOr(t, "CORE_LANGUAGE_FALLBACK", "Language")}
+              </span>
+            }
+            aria-label={current?.nativeLabel ?? translateOr(t, "CORE_LANGUAGE_FALLBACK", "Language")}
+            open={menuOpen}
+            loading={isSwitching}
+          />
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

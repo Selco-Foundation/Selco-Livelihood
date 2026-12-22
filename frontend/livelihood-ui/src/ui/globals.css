@@ -6,6 +6,19 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  /* Style guide shadows (all #000): Default for cards and tables, Active for pressed/raised
+     cards, Floating for anything that floats above the page (menus, popovers, dialogs). */
+  --shadow-default: 0 1px 3px 0 rgb(0 0 0 / 0.2);
+  --shadow-active: 0 3px 3px 0 rgb(0 0 0 / 0.2);
+  --shadow-floating: 0 4px 20px 0 rgb(0 0 0 / 0.1);
+  /* Style guide (WCAG): line height 1.5x the font size for every text size */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-lg--line-height: 1.5;
+  --text-xl--line-height: 1.5;
+  --text-2xl--line-height: 1.5;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -36,16 +49,22 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-sla: var(--sla);
-  --color-sla-foreground: var(--sla-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-info-strong: var(--info-strong);
+  --color-alert-warning: var(--alert-warning);
+  --color-alert-warning-border: var(--alert-warning-border);
+  --color-alert-error: var(--alert-error);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-chip-success: var(--chip-success);
   --color-chip-success-foreground: var(--chip-success-foreground);
+  --color-chip-warning: var(--chip-warning);
+  --color-chip-warning-foreground: var(--chip-warning-foreground);
+  --color-chip-failed: var(--chip-failed);
+  --color-chip-failed-foreground: var(--chip-failed-foreground);
   --color-page: var(--page);
   --color-ink-950: var(--ink-950);
   --color-ink-600: var(--ink-600);
@@ -57,61 +76,73 @@
   --color-primary-700: var(--primary-700);
   --color-primary-400: var(--primary-400);
   --color-neutral-25: var(--neutral-25);
+  --color-neutral-50: var(--neutral-50);
   --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-overlay: var(--overlay);
   --color-neutral-300: var(--ink-300);
   --color-neutral-400: var(--ink-400);
   --color-neutral-500: var(--neutral-500);
   --color-neutral-700: var(--neutral-700);
+  --color-primary-50: var(--primary-50);
   --color-primary-100: var(--primary-100);
   --color-primary-200: var(--primary-200);
 }
 
 :root {
   --radius: 0.5rem;
-  --page: hsl(0 0% 98%);
-  --background: hsl(0 0% 98%);
-  --foreground: hsl(160 30% 12%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(160 30% 12%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(160 30% 12%);
-  /* Brand primary green — (#134738) */
-  --primary: hsl(163 58% 18%);
-  --primary-foreground: hsl(0 0% 100%);
-  --secondary: hsl(120 20% 94%);
-  --secondary-foreground: hsl(160 30% 18%);
-  --muted: hsl(120 15% 93%);
-  --muted-foreground: hsl(160 8% 42%);
-  --accent: hsl(140 35% 92%);
-  --accent-foreground: hsl(163 58% 18%);
-  --destructive: hsl(0 72% 51%);
-  --border: hsl(140 12% 88%);
-  --input: hsl(140 12% 88%);
-  --ring: hsl(163 58% 18%);
-  /* SLA badge */
-  --sla: hsl(140 40% 90%);
-  --sla-foreground: hsl(163 58% 18%);
+  --page: #fafafa; /* Neutral_50 */
+  --background: #fafafa;
+  --foreground: #1c1c1c; /* Neutral_950 */
+  --card: #ffffff;
+  --card-foreground: #1c1c1c;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1c;
+  /* Secondary_500 #134738 (Figma section bands, sidebar, links) */
+  --primary: #134738;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5; /* Neutral_100 */
+  --secondary-foreground: #3f3f46; /* Neutral_700 */
+  --muted: #f4f4f5; /* Neutral_100 */
+  --muted-foreground: #70707b; /* Neutral_500 */
+  --accent: #e7f9e8; /* Primary_25 */
+  --accent-foreground: #134738;
+  --destructive: #d92d20; /* System Failure */
+  --border: #e4e4e7; /* Neutral_200: cards, tables, dividers */
+  --input: #d1d1d6; /* Neutral_300: input and checkbox borders */
+  --ring: #134738;
+  /* SLA badge: unchanged until C3 is decided */
   /* Stat tile — Total Tickets */
   --info: #ebf4fa;
   --info-foreground: #3291d1;
   /* Stat tile — Nearing SLA */
   --warning: #fffbd7;
   --warning-foreground: #f79009;
+  /* Style guide Alert / Toast (C21): info icon and bar, warning alert fill and border. */
+  --info-strong: #25648e;
+  --alert-warning: #fff4e0;
+  --alert-warning-border: #ffb04a;
+  --alert-error: #ffe8e6;
   /* Stat tile — Resolved */
   --success: #e1ffea;
   --success-foreground: #1a6b2f;
   /* Asset status chip — Operational */
   --chip-success: #e6fff4;
   --chip-success-foreground: #079455;
-  /* Sidebar — brand green shell (#134738), matches Figma's Navigation Bar */
-  --sidebar: hsl(163 58% 18%);
-  --sidebar-foreground: hsl(0 0% 100%);
-  --sidebar-primary: hsl(0 0% 100%);
-  --sidebar-primary-foreground: hsl(163 58% 18%);
-  --sidebar-accent: hsl(0 0% 100%);
-  --sidebar-accent-foreground: hsl(163 58% 18%);
+  /* Style guide Chips (C2): Warning and Failed. */
+  --chip-warning: #fff0db;
+  --chip-warning-foreground: #f79009;
+  --chip-failed: #ffeded;
+  --chip-failed-foreground: #d92d20;
+  /* Sidebar: Figma Navigation Bar, Secondary_500 #134738 */
+  --sidebar: #134738;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #134738;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #134738;
   --sidebar-border: hsl(0 0% 100% / 0.15);
-  --sidebar-ring: hsl(0 0% 100%);
+  --sidebar-ring: #ffffff;
   --ink-950: #1c1c1c;
   --ink-600: #51525c;
   --ink-400: #a0a0ab;
@@ -122,9 +153,14 @@
   --primary-700: #10401c;
   --primary-400: #438755;
   --neutral-25: #ffffff;
+  --neutral-50: #fafafa;
   --neutral-100: #f4f4f5;
+  --neutral-200: #e4e4e7;
+  /* Modal backdrop (Livelihood Handoff modals: #151221 at 40%, background blur). */
+  --overlay: #151221;
   --neutral-500: #70707b;
   --neutral-700: #3f3f46;
+  --primary-50: #d2ebd8;
   --primary-100: #beddc5;
   --primary-200: #95c0a0;
 }
@@ -149,8 +185,6 @@
   --border: hsl(160 12% 20%);
   --input: hsl(160 12% 20%);
   --ring: hsl(163 50% 38%);
-  --sla: hsl(152 25% 18%);
-  --sla-foreground: hsl(140 45% 72%);
   --info: hsl(205 45% 20%);
   --info-foreground: hsl(205 70% 70%);
   --warning: hsl(38 45% 20%);
@@ -190,16 +224,122 @@
 }
 
 @layer components {
-  .font-poppins {
-    font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  /* Style guide icon circle (Livelihood Handoff > Raise Ticket section icons): 40px circle,
+     Primary_25 fill, 1px Primary_50 border, Secondary_500 icon at 20px with a 1.5px stroke. */
+  .livelihood-icon-circle {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-full border border-primary-50 bg-accent text-primary [&>svg]:size-5 [&>svg]:stroke-[1.5];
   }
 
+  /* Style guide "Button / Tertiary" for small text actions (clear all filters, Clear Search):
+     Brand/Primary SemiBold text, underline on hover, Primary_800 when pressed, Neutral_300 when
+     disabled. Same look as <Button variant="link"> without the button padding. */
+  .livelihood-link-button {
+    @apply inline-flex cursor-pointer items-center text-sm font-semibold text-brand-primary underline-offset-4 transition-colors outline-none hover:underline active:text-primary-800 focus-visible:underline disabled:cursor-default disabled:text-neutral-300 disabled:no-underline;
+  }
+
+  /* Style guide "Primary Tab" (Style Guidelines > Navigation > Tabs, Figma Properties panel). The
+     row is only as wide as its tabs, with a 2px Neutral_200 bottom line; each tab has 4px 16px
+     padding (min 67px); the active tab (data-state="active") is Primary_700 #10401C SemiBold with a
+     2px bottom line drawn over the grey one; inactive is Neutral_400 #A0A0AB Medium. Used by the
+     shared Tabs and by the hand-built category tabs in the mobile filter sheets. */
+  .livelihood-tab-list {
+    @apply inline-flex w-fit items-end border-b-2 border-border;
+  }
+
+  .livelihood-tab {
+    @apply relative -mb-0.5 inline-flex min-w-[67px] shrink-0 cursor-pointer items-center justify-center gap-1.5 border-b-2 border-transparent px-4 py-1 text-sm font-medium whitespace-nowrap text-ink-400 transition-colors outline-none hover:text-primary-700 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary-700 data-[state=active]:font-semibold data-[state=active]:text-primary-700;
+  }
+
+  /* Style guide cards (M2): 12px radius, Shadow/Default. The 1px border stays (UI/UX decision). */
   .livelihood-card {
-    @apply rounded-lg border border-border bg-card shadow-sm;
+    @apply rounded-xl border border-border bg-card shadow-default;
+  }
+
+  /* Style guide heading scale (C14). Livelihood Handoff section and card titles ("Asset Details",
+     "Ticket Details") are Body 8 16/24 SemiBold Neutral_950, their subtitles 14/21 Regular Neutral_600.
+     Headings that sit above a card ("Installation Plans" on Project Details) use Body 5 18/27 SemiBold. */
+  .livelihood-section-title {
+    @apply text-base font-semibold text-ink-950;
+  }
+
+  .livelihood-section-description {
+    @apply text-sm text-ink-600;
+  }
+
+  .livelihood-group-title {
+    @apply text-lg font-semibold text-ink-950;
+  }
+
+  /* Filter popup category tabs (Livelihood Handoff > Open filters): the column has 16px padding and
+     8px between tabs, so the selected bar sits inside the panel, not on its edge. Tab padding 4/12,
+     left bar 2px (Figma 1.5px, which browsers draw as 1px at 100% zoom); selected 14/21 SemiBold Primary_700 with a Primary_700 bar, others 14/21 Medium
+     Neutral_500. */
+  .livelihood-filter-tabs {
+    @apply shrink-0 space-y-2 border-r border-border p-4;
+  }
+
+  .livelihood-filter-tab {
+    @apply block w-full cursor-pointer border-l-2 border-transparent px-3 py-1 text-left text-sm font-medium text-neutral-500 transition-colors hover:text-ink-950 data-[active=true]:border-primary-700 data-[active=true]:font-semibold data-[active=true]:text-primary-700;
+  }
+
+  /* Style guide table (C7), from Livelihood Handoff > All Tickets: header and body cells 40px high (padding 11px, since 12 + 18 + 12 = 42),
+     Figma padding 12/20, Poppins 12/18 (header Medium, body Regular) in Neutral_950, no row borders,
+     rows striped Primary_25 starting with the first row. The card around it adds padding 24/16
+     (.livelihood-table-card); tables nested in a form section card leave it out. data-striped="false"
+     turns the stripes and the row hover off (row-spanning tables). */
+  .livelihood-table-card {
+    @apply px-4 py-6;
+  }
+
+  .livelihood-table {
+    @apply w-full border-collapse text-xs text-ink-950;
+  }
+
+  .livelihood-table th {
+    @apply h-10 px-5 py-[11px] text-left align-middle text-xs font-medium text-ink-950;
+  }
+
+  .livelihood-table td {
+    @apply h-10 px-5 py-[11px] align-middle text-xs font-normal text-ink-950;
+  }
+
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:nth-child(odd) {
+    @apply bg-accent;
+  }
+
+  /* Row hover (and keyboard focus on focusable rows): Primary_100, one step darker than the stripe. */
+  .livelihood-table:not([data-striped="false"]) > tbody > tr {
+    @apply transition-colors;
+  }
+
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:hover,
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:focus-visible {
+    @apply bg-primary-100;
+  }
+
+  /* Style guide "Input Field" states (Style Guidelines > Inputs). Box: radius 4px, 1px Neutral_300
+     border, white fill, 14/21 text. Selected: Brand/Primary border. Error: 2px System Failure border
+     (1px border + 1px inset ring, so the field does not move). Disabled: stays white, text and
+     placeholder go grey. Placeholder uses Neutral_500 (#70707B) for contrast, not the guide's
+     Neutral_300 (decided 2026-12-21). Height and padding are set by each component. */
+  .livelihood-field,
+  .livelihood-filter-select {
+    @apply rounded-[4px] border border-input bg-card text-sm text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground;
+    @apply focus:border-brand-primary focus-within:border-brand-primary;
+    @apply aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--destructive)];
+    @apply disabled:cursor-not-allowed disabled:border-input disabled:bg-card disabled:text-ink-400 disabled:placeholder:text-ink-300;
+  }
+
+  /* Fields that are buttons (select and date triggers) cannot be told apart from clicks by :focus,
+     so they also get a ring when focused from the keyboard. Text fields show the green border. */
+  button.livelihood-field:focus-visible,
+  button.livelihood-filter-select:focus-visible,
+  .livelihood-field[role="combobox"]:focus-visible {
+    @apply ring-[3px] ring-brand-primary/20;
   }
 
   .livelihood-filter-select {
-    @apply h-10 w-full cursor-pointer appearance-none rounded-md border border-input bg-card px-3 pr-9 text-sm text-foreground;
+    @apply h-9 w-full cursor-pointer appearance-none px-3 pr-9;
   }
 
   .livelihood-radio {
@@ -211,19 +351,22 @@
     background-image: radial-gradient(circle, hsl(163 58% 18%) 40%, transparent 45%);
   }
 
+  /* Number chips (SLA days, counts): the style guide Chip (24px, radius 16, padding 2/8, 12/18 Medium)
+     in the same four colours as every other chip. At least two digits wide with equal-width digits
+     (M4), so 1 and 13 are the same size and 100+ grows. */
   .livelihood-sla-badge {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-sla px-2.5 py-0.5 text-sm font-medium text-sla-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-success text-chip-success-foreground;
   }
 
   .livelihood-sla-badge-urgent {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-sm font-medium text-destructive;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-failed text-chip-failed-foreground;
   }
 
   .livelihood-sla-badge-warning {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-warning px-2.5 py-0.5 text-sm font-medium text-warning-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-warning text-chip-warning-foreground;
   }
 
   .livelihood-sla-badge-muted {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-muted px-2.5 py-0.5 text-sm text-muted-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-neutral-100 text-neutral-500;
   }
 }

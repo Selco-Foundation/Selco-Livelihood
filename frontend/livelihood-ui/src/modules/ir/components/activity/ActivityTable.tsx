@@ -1,9 +1,17 @@
 import { ACTIVITY_STATUS_LABELS, activityStatusBadgeVariant, componentTypeLabel, translateOr, useTranslate } from "@/shared";
-import { Checkbox, Pagination, Skeleton, cn } from "@/ui";
+import { Badge, Checkbox, Pagination, Skeleton } from "@/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReviewActivity } from "../../types/activity-review";
 import { boundaryDisplayName } from "../../utils/boundary";
 import { irActivityReviewPath } from "../../utils/paths";
+
+/** IR activity status → style guide chip: review pending is Warning, rejected Failed, approved Successful. */
+const STATUS_BADGE = {
+  pending: "warning",
+  rejected: "failed",
+  approved: "success",
+  neutral: "neutral",
+} as const;
 
 function statusLabel(
   status: ReviewActivity["status"],
@@ -95,40 +103,40 @@ export function ActivityTable({
           {translateOr(t, "ES_IR_NO_ACTIVITIES", "No activities found for this plan")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[1000px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="w-10 px-5 py-3">
+                <tr>
+                  <th className="w-10">
                     <Checkbox
                       checked={allSelected}
                       onCheckedChange={toggleAll}
                       disabled={selectableIds.length === 0}
                     />
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_END_USER", "End User")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_ASSET_NAME", "Asset Name")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_ASSET_TYPE", "Asset Type")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_DISTRICT", "District")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_BLOCK", "Block")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "ES_IR_STATUS", "Status")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {activities.map((activity, index) => {
+                {activities.map((activity) => {
                   const reviewPath = irActivityReviewPath(planId, activity.activityId);
                   const isSelectable = activity.status === "SUBMITTED_BY_FIELD_STAFF";
                   const badgeVariant = activityStatusBadgeVariant(activity.status);
@@ -136,15 +144,12 @@ export function ActivityTable({
                   return (
                     <tr
                       key={activity.activityId}
-                      className={cn(
-                        "cursor-pointer border-b border-border/70 hover:bg-muted/40",
-                        index % 2 === 1 && "bg-accent",
-                      )}
+                      className="cursor-pointer"
                       onClick={() => {
                         navigate({ to: reviewPath }).catch(() => {});
                       }}
                     >
-                      <td className="px-5 py-4" onClick={(event) => event.stopPropagation()}>
+                      <td onClick={(event) => event.stopPropagation()}>
                         {isSelectable ? (
                           <Checkbox
                             checked={selected.has(activity.activityId)}
@@ -152,47 +157,31 @@ export function ActivityTable({
                           />
                         ) : null}
                       </td>
-                      <td className="px-5 py-4">
+                      <td>
                         <Link
                           to={reviewPath}
-                          className="font-semibold text-foreground hover:text-primary hover:underline"
+                          className="text-foreground hover:text-primary hover:underline"
                           onClick={(event) => event.stopPropagation()}
                         >
                           {activity.facilityName}
                         </Link>
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {activity.componentType === "SOLAR"
                           ? translateOr(t, "ES_IR_COMPONENT_TYPE_SOLAR", "Solar")
                           : activity.assetName || "-"}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {componentTypeLabel(activity.componentType, t)}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {boundaryLabel(activity.district, t) ?? "-"}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {boundaryLabel(activity.block, t) ?? "-"}
                       </td>
-                      <td className="px-5 py-4">
-                        {badgeVariant === "pending" ? (
-                          <span className="livelihood-sla-badge">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : badgeVariant === "rejected" ? (
-                          <span className="text-sm font-medium text-destructive">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : badgeVariant === "approved" ? (
-                          <span className="livelihood-sla-badge-muted">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : (
-                          <span className="text-sm font-medium text-muted-foreground">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        )}
+                      <td>
+                        <Badge variant={STATUS_BADGE[badgeVariant]}>{statusLabel(activity.status, t)}</Badge>
                       </td>
                     </tr>
                   );
