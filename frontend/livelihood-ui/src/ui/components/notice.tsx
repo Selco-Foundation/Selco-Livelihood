@@ -8,7 +8,7 @@ import { cn } from "@/ui/lib/utils";
  * one (#FFF4E0, border #FFB04A, icon #F79009). The info one uses the guide's info Toast colours
  * (#EBF4FA, icon #25648E) with the lighter info blue #3291D1 as its border, the same way the
  * warning border is a lighter shade of its icon colour. The error one uses the guide's error Toast
- * colours (#FFE8E6, icon #D92D20) with a #D92D20 border, the same red as the Input Field error state.
+ * colours (#FFE6E6, icon #D92D20) with a #D92D20 border, the same red as the Input Field error state.
  */
 const VARIANTS = {
   warning: { box: "border-alert-warning-border bg-alert-warning", icon: "text-warning-foreground", Icon: TriangleAlert },
