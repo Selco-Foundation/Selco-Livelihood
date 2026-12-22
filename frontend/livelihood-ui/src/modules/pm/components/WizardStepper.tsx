@@ -58,7 +58,7 @@ export function WizardStepper({
                 className="relative flex-1 items-start"
               >
                 <StepperTrigger className="flex flex-col items-center gap-2">
-                  <StepperIndicator className={isCurrent ? "ring-2 ring-primary ring-offset-2" : undefined}>
+                  <StepperIndicator className={isCurrent ? "ring-2 ring-primary-100 ring-offset-2" : undefined}>
                     {stepNumber}
                   </StepperIndicator>
                   <StepperTitle>{step.label}</StepperTitle>
@@ -67,12 +67,12 @@ export function WizardStepper({
                 {steps.length > stepNumber ? (
                   <StepperSeparator
                     className={cn(
-                      "group-data-[state=completed]/step:bg-primary absolute inset-x-0 top-3 left-[calc(50%+0.875rem)] m-0 group-data-[orientation=horizontal]/stepper-nav:w-[calc(100%-2rem+0.225rem)] group-data-[orientation=horizontal]/stepper-nav:flex-none",
+                      "group-data-[state=completed]/step:bg-brand-primary absolute inset-x-0 top-3 left-[calc(50%+0.875rem)] m-0 group-data-[orientation=horizontal]/stepper-nav:w-[calc(100%-2rem+0.225rem)] group-data-[orientation=horizontal]/stepper-nav:flex-none",
                       // Once finalised every step is genuinely done, so the current step's outgoing
                       // line is green too. While still a draft the current step is *not* done, so
                       // its line stays grey — otherwise the stepper claims progress past where you
                       // have actually got to.
-                      allCompleted && "group-data-[state=active]/step:bg-primary",
+                      allCompleted && "group-data-[state=active]/step:bg-brand-primary",
                     )}
                   />
                 ) : null}
