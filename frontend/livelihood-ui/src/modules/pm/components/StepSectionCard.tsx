@@ -16,8 +16,8 @@ export function StepSectionCard({ icon: Icon, title, description, children }: Re
           <Icon />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+          <h2 className="livelihood-section-title">{title}</h2>
+          {description ? <p className="livelihood-section-description">{description}</p> : null}
         </div>
       </div>
       {children}

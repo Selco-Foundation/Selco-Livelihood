@@ -86,7 +86,7 @@ export function UploadBoundaryPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FA_DOWNLOAD_BOUNDARY_TEMPLATE_PAGE_TITLE", "Download Template")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ export function UploadBoundaryPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FA_UPLOAD_BOUNDARY_DATA_PAGE_TITLE", "Upload Boundary Data")}
           </h3>
           <p className="text-sm text-muted-foreground">

@@ -27,7 +27,7 @@ export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEd
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="livelihood-group-title">
           {translateOr(t, "ORG_USER_LIST", "Users")}
           {users.length > 0 ? <span className="ml-2 text-sm font-normal text-muted-foreground">({users.length})</span> : null}
         </h2>

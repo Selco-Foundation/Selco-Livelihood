@@ -5,7 +5,6 @@ interface FormSectionCardProps {
   icon: LucideIcon;
   title: string;
   description?: string;
-  titleClassName?: string;
   divider?: boolean;
   children: ReactNode;
 }
@@ -14,7 +13,6 @@ export function FormSectionCard({
   icon: Icon,
   title,
   description,
-  titleClassName,
   divider,
   children,
 }: FormSectionCardProps) {
@@ -27,9 +25,9 @@ export function FormSectionCard({
           <Icon />
         </div>
         <div>
-          <h2 className={titleClassName ?? "text-lg font-semibold text-foreground"}>{title}</h2>
+          <h2 className="livelihood-section-title">{title}</h2>
           {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="livelihood-section-description">{description}</p>
           ) : null}
         </div>
       </div>

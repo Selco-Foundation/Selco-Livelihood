@@ -243,6 +243,21 @@
     @apply rounded-xl border border-border bg-card shadow-default;
   }
 
+  /* Style guide heading scale (C14). Livelihood Handoff section and card titles ("Asset Details",
+     "Ticket Details") are Body 8 16/24 SemiBold Neutral_950, their subtitles 14/21 Regular Neutral_600.
+     Headings that sit above a card ("Installation Plans" on Project Details) use Body 5 18/27 SemiBold. */
+  .livelihood-section-title {
+    @apply text-base font-semibold text-ink-950;
+  }
+
+  .livelihood-section-description {
+    @apply text-sm text-ink-600;
+  }
+
+  .livelihood-group-title {
+    @apply text-lg font-semibold text-ink-950;
+  }
+
   /* Style guide table (C7), from Livelihood Handoff > All Tickets: header and body cells 40px high (padding 11px, since 12 + 18 + 12 = 42),
      Figma padding 12/20, Poppins 12/18 (header Medium, body Regular) in Neutral_950, no row borders,
      rows striped Primary_25 starting with the first row. The card around it adds padding 24/16

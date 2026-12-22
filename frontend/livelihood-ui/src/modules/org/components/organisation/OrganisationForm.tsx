@@ -28,7 +28,7 @@ export function OrganisationForm({ orgType, form }: OrganisationFormProps) {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-4">
-        <h3 className="text-base font-semibold text-foreground">
+        <h3 className="livelihood-section-title">
           {translateOr(t, "ORG_DETAILS_SECTION", "Organisation Details")}
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -62,7 +62,7 @@ export function OrganisationForm({ orgType, form }: OrganisationFormProps) {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h3 className="text-base font-semibold text-foreground">
+        <h3 className="livelihood-section-title">
           {translateOr(t, "ORG_POC_SECTION", "Point of Contact")}
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -146,7 +146,7 @@ export function OrganisationForm({ orgType, form }: OrganisationFormProps) {
 
       {orgType === "VENDOR" ? (
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "ORG_DEFAULT_VENDOR_SECTION", "Default Vendor")}
           </h3>
           <div className="grid gap-4 md:grid-cols-2">

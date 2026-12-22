@@ -27,19 +27,7 @@ describe("FormSectionCard", () => {
     expect(screen.queryByText("Pick an asset")).not.toBeInTheDocument();
   });
 
-  it("applies the custom titleClassName when given", () => {
-    render(
-      <FormSectionCard icon={Factory} title="Asset Details" titleClassName="custom-title-class">
-        <p>child content</p>
-      </FormSectionCard>,
-    );
-
-    expect(screen.getByRole("heading", { name: "Asset Details" })).toHaveClass(
-      "custom-title-class",
-    );
-  });
-
-  it("falls back to the default title styling when no titleClassName is given", () => {
+  it("uses the shared section title style", () => {
     render(
       <FormSectionCard icon={Factory} title="Asset Details">
         <p>child content</p>
@@ -47,9 +35,7 @@ describe("FormSectionCard", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Asset Details" })).toHaveClass(
-      "text-lg",
-      "font-semibold",
-      "text-foreground",
+      "livelihood-section-title",
     );
   });
 

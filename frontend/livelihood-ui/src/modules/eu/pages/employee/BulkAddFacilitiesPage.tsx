@@ -96,7 +96,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "ES_PM_GEOGRAPHY_DETAILS", "Geography Details")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(
               t,
               "PM_CREATE_PROJECT_HEAD_DOWNLOAD_FACILITY_TEMPLATE",
@@ -142,7 +142,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FACILITY_UPLOAD_END_USER_DATA", "Upload End User Data")}
           </h3>
           <p className="text-sm text-muted-foreground">

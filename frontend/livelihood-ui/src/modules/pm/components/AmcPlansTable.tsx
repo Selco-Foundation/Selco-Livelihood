@@ -19,7 +19,7 @@ export function AmcPlansTable({ plans, isLoading }: Readonly<AmcPlansTableProps>
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-primary">{translateOr(t, "ES_PM_EDIT_AMC", "Edit AMC")}</h2>
+        <h2 className="livelihood-group-title">{translateOr(t, "ES_PM_EDIT_AMC", "Edit AMC")}</h2>
         <p className="text-sm text-muted-foreground">
           {translateOr(t, "ES_PM_EDIT_AMC_SECTION_DESC", "Select Edit on an installation plan to change its AMC schedule.")}
         </p>

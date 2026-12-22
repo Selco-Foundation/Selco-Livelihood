@@ -42,7 +42,7 @@ export function FacilityInfoSection({ facility, onEdit }: FacilityInfoSectionPro
     <Card>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">{facility.id}</h2>
+          <h2 className="livelihood-group-title">{facility.id}</h2>
           <Button type="button" variant="outline" size="sm" onClick={onEdit}>
             {translateOr(t, "CORE_COMMON_EDIT", "Edit")}
           </Button>
@@ -88,7 +88,7 @@ export function FacilityInfoSection({ facility, onEdit }: FacilityInfoSectionPro
         </div>
 
         <div className="rounded-md border border-border bg-neutral-50 p-4">
-          <h3 className="mb-2 text-base font-semibold text-foreground">
+          <h3 className="livelihood-section-title mb-2">
             {translateOr(t, "GEOGRAPHY_DETAILS", "Geography Details")}
           </h3>
           <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm md:grid-cols-[auto_1fr_auto_1fr_auto_1fr]">

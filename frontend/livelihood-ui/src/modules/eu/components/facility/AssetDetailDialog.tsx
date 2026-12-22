@@ -56,7 +56,7 @@ export function AssetDetailDialog({ asset, onClose, assetTypeName }: AssetDetail
 
             {children.length > 0 ? (
               <div className="rounded-md border border-border bg-neutral-50 p-4">
-                <h3 className="mb-3 text-base font-semibold text-foreground">
+                <h3 className="livelihood-section-title mb-3">
                   {translateOr(t, "ASSET_CHILD_ASSETS", "Child Assets")}
                 </h3>
                 <div className="space-y-3">

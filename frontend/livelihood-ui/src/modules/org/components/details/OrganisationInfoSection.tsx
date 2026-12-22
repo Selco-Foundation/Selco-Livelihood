@@ -37,7 +37,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
     <Card>
       <CardContent className="flex flex-col gap-4 pt-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-foreground">{organisation.name}</h2>
+          <h2 className="livelihood-group-title">{organisation.name}</h2>
           {onEdit ? (
             <Button type="button" variant="outline" size="sm" onClick={onEdit}>
               <Pencil className="size-4" />
@@ -63,7 +63,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
         </div>
 
         <div className="rounded-md border border-border bg-neutral-50 p-4">
-          <h3 className="mb-2 text-base font-semibold text-foreground">
+          <h3 className="livelihood-section-title mb-2">
             {translateOr(t, "ORG_POC_SECTION", "Point of Contact")}
           </h3>
           <div className="grid gap-2 md:grid-cols-2">
@@ -79,7 +79,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
 
         {organisation.orgType === "VENDOR" && hasDefaultVendor ? (
           <div className="rounded-md border border-border bg-neutral-50 p-4">
-            <h3 className="mb-2 text-base font-semibold text-foreground">
+            <h3 className="livelihood-section-title mb-2">
               {translateOr(t, "ORG_DEFAULT_VENDOR_SECTION", "Default Vendor")}
             </h3>
             <div className="grid gap-2 md:grid-cols-2">

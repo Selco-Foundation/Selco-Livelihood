@@ -34,7 +34,6 @@ import { amcProjectReportsPath, amcProjectsPath, amcReportsPath } from "../../ut
 // Card padding and type scale follow the IR review page (ActivityInfoCard, AuditTrailTimeline,
 // ReviewSectionsAccordion), so the two review screens look the same.
 const CARD = "livelihood-card px-6 py-5 lg:px-7";
-const CARD_TITLE = "text-lg font-bold text-ink-950";
 
 function InfoItem({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
@@ -89,7 +88,7 @@ function SystemStatus({ report }: Readonly<{ report: AmcReport }>) {
   };
   return (
     <div className={cn(CARD, "space-y-4")}>
-      <h2 className={CARD_TITLE}>{translateOr(t, "ES_AMC_SYSTEM_STATUS", "System status")}</h2>
+      <h2 className="livelihood-section-title">{translateOr(t, "ES_AMC_SYSTEM_STATUS", "System status")}</h2>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <InfoItem label={translateOr(t, "ES_AMC_SYSTEM_IN_USE", "Is the end user using the system?")}>
           {yesNo(report.systemInUse)}
@@ -110,7 +109,7 @@ function FailedParameters({ report }: Readonly<{ report: AmcReport }>) {
   if (failed.length === 0 || report.approvedBy === "SYSTEM") return null;
   return (
     <div className={cn(CARD, "border border-destructive/40")}>
-      <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-destructive">
+      <h2 className="livelihood-section-title mb-1 flex items-center gap-2 text-destructive">
         <AlertTriangle className="size-4" />
         {translateOr(t, "ES_AMC_NOT_AUTO_APPROVED", "Why this report was not auto-approved")}
       </h2>

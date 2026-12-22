@@ -38,7 +38,7 @@ export function JurisdictionSection({ jurisdictions }: JurisdictionSectionProps)
     <section className="flex flex-col gap-4 border-t border-border pt-5">
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-base font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "ORG_JURISDICTION", "Jurisdictions")}
           </h3>
         </div>
