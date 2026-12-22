@@ -16,8 +16,8 @@ export function AmcKpis() {
 
   return (
     <StatTile
+      tone="blue"
       icon={<FileText className="h-6 w-6" />}
-      iconClassName="bg-info text-info-foreground"
       label={translateOr(t, "ES_AMC_TOTAL_REPORTS", "Total AMC Reports")}
       value={isLoading ? "-" : String(data ?? 0)}
       link={amcReportsPath()}

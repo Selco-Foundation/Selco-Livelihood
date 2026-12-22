@@ -17,7 +17,6 @@ export function ComplaintSummarySection({
     <FormSectionCard
       icon={ClipboardList}
       title={translateOr(t, "CS_HEADER_TICKET_DETAILS", "Ticket Details")}
-      titleClassName="text-base font-semibold text-ink-950"
       divider
     >
       <dl className="grid gap-4 sm:grid-cols-2">

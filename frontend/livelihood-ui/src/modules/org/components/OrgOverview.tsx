@@ -38,6 +38,7 @@ export function OrgKpis() {
       {isSuperAdmin ? (
         <>
           <StatTile
+            tone="yellow"
             icon={<Building className="h-6 w-6" />}
             label={translateOr(t, "ORG_TOTAL_PLATFORM_ORGS", "Total Platform Organisations")}
             value={countOf(platformOrgs.isLoading, platformOrgs.data?.total)}
@@ -45,7 +46,6 @@ export function OrgKpis() {
           />
           <StatTile
             icon={<Handshake className="h-6 w-6" />}
-            iconClassName="bg-info text-info-foreground"
             label={translateOr(t, "ORG_TOTAL_VENDOR_ORGS", "Total Vendor Organisations")}
             value={countOf(vendorOrgs.isLoading, vendorOrgs.data?.total)}
             link={orgVendorsPath()}
@@ -55,7 +55,6 @@ export function OrgKpis() {
       {isPoc ? (
         <StatTile
           icon={<Users className="h-6 w-6" />}
-          iconClassName="bg-warning text-warning-foreground"
           label={translateOr(t, "ORG_TOTAL_USERS", "Total Users")}
           value={
             ownOrganisation.data === null

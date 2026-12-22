@@ -20,7 +20,7 @@ export function RmsPauseHistory({ facilityId }: Readonly<{ facilityId: string }>
 
   return (
     <div className="space-y-2 border-t border-border pt-4">
-      <h3 className="text-sm font-semibold text-ink-950">{translateOr(t, "RMS_HISTORY", "History")}</h3>
+      <h3 className="livelihood-section-title">{translateOr(t, "RMS_HISTORY", "History")}</h3>
       {isLoading ? <Skeleton className="h-16 w-full" /> : null}
       {isError ? (
         <p className="text-sm text-destructive">

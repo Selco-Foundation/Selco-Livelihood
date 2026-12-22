@@ -21,7 +21,7 @@ describe("Pagination", () => {
   it("renders the items-per-page select with the current page size", () => {
     renderPagination({ pageSizeLimit: 20 });
 
-    expect(screen.getByLabelText("Items per Page")).toHaveValue("20");
+    expect(screen.getByLabelText("Items per Page")).toHaveTextContent("20");
   });
 
   it("calls onPageSizeChange with a number when the page size select changes", async () => {
@@ -29,7 +29,8 @@ describe("Pagination", () => {
     const onPageSizeChange = vi.fn();
     renderPagination({ onPageSizeChange });
 
-    await user.selectOptions(screen.getByLabelText("Items per Page"), "50");
+    await user.click(screen.getByLabelText("Items per Page"));
+    await user.click(await screen.findByRole("option", { name: "50" }));
 
     expect(onPageSizeChange).toHaveBeenCalledWith(50);
   });

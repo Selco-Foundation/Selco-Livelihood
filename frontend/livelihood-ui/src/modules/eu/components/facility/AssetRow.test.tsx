@@ -20,7 +20,7 @@ function renderRow(asset: FacilityAsset, onView = vi.fn(), amc?: AssetAmc) {
   return render(
     <table>
       <tbody>
-        <AssetRow asset={asset} isAlternate={false} assetTypeName={(code) => code} onView={onView} amc={amc} />
+        <AssetRow asset={asset} assetTypeName={(code) => code} onView={onView} amc={amc} />
       </tbody>
     </table>,
   );

@@ -1,5 +1,5 @@
 import { employeeHomePath, extractApiErrorMessage, translateOr, useAuthStore, useTranslate } from "@/shared";
-import { Button, Card, CardContent, TopBar, toast } from "@/ui";
+import { Button, Card, CardContent, Notice, TopBar, toast } from "@/ui";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { FileUploadZone } from "../../components/upload/FileUploadZone";
@@ -86,7 +86,7 @@ export function UploadBoundaryPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FA_DOWNLOAD_BOUNDARY_TEMPLATE_PAGE_TITLE", "Download Template")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ export function UploadBoundaryPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FA_UPLOAD_BOUNDARY_DATA_PAGE_TITLE", "Upload Boundary Data")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -131,7 +131,7 @@ export function UploadBoundaryPage() {
             onSelect={handleFileSelect}
           />
           {result?.status === "success" ? (
-            <div className="space-y-2 rounded-md border border-border bg-muted/30 px-4 py-3 text-sm text-foreground">
+            <div className="space-y-2 rounded-md border border-border bg-neutral-50 px-4 py-3 text-sm text-foreground">
               <p>{translateOr(t, "FA_TOAST_BOUNDARY_DATA_UPLOAD_SUCCESS", "Boundary data uploaded successfully")}</p>
               {result.duplicateCount > 0 ? (
                 <p className="text-muted-foreground">
@@ -146,21 +146,23 @@ export function UploadBoundaryPage() {
             </div>
           ) : null}
           {result?.status === "error" ? (
-            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <p>
-                {result.errorCount} {translateOr(t, "FA_BOUNDARY_VALIDATION_FAILED", "rows failed validation")}
-              </p>
-              {result.duplicateCount > 0 ? (
+            <Notice variant="error">
+              <div className="space-y-2">
                 <p>
-                  {result.duplicateCount}{" "}
-                  {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
+                  {result.errorCount} {translateOr(t, "FA_BOUNDARY_VALIDATION_FAILED", "rows failed validation")}
                 </p>
-              ) : null}
-              <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
-                <Download className="size-4" />
-                {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
-              </Button>
-            </div>
+                {result.duplicateCount > 0 ? (
+                  <p>
+                    {result.duplicateCount}{" "}
+                    {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
+                  </p>
+                ) : null}
+                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                  <Download className="size-4" />
+                  {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
+                </Button>
+              </div>
+            </Notice>
           ) : null}
         </CardContent>
       </Card>

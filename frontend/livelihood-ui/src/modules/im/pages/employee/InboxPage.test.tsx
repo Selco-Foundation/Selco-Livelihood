@@ -168,7 +168,8 @@ describe("InboxPage", () => {
     } as never);
     renderPage();
 
-    await user.selectOptions(screen.getByLabelText("Items per Page"), "20");
+    await user.click(screen.getByLabelText("Items per Page"));
+    await user.click(await screen.findByRole("option", { name: "20" }));
 
     const lastCall = mockNavigate.mock.calls.at(-1)![0];
     const result = lastCall.search({ pageOffset: 10, pageSize: 10 });

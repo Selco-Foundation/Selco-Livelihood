@@ -64,12 +64,12 @@ export function AmcVisitsDialog({ row, onClose }: Readonly<AmcVisitsDialogProps>
     }
     return (
       <>
-        <div className="max-h-[55vh] overflow-auto rounded-lg border border-border">
-          <table className="w-full min-w-[600px] border-collapse text-sm">
+        <div className="max-h-[55vh] overflow-auto rounded-xl border border-border">
+          <table className="livelihood-table min-w-[600px]">
             <thead className="sticky top-0 bg-card">
-              <tr className="border-b border-border">
+              <tr>
                 {columns.map((label) => (
-                  <th key={label} className="px-4 py-3 text-left font-semibold text-ink-950">
+                  <th key={label}>
                     {label}
                   </th>
                 ))}
@@ -77,23 +77,23 @@ export function AmcVisitsDialog({ row, onClose }: Readonly<AmcVisitsDialogProps>
             </thead>
             <tbody>
               {visits.map((visit) => (
-                <tr key={visit.id} className="border-b border-border/70 last:border-b-0">
-                  <td className="px-4 py-3 whitespace-nowrap font-medium text-foreground">
+                <tr key={visit.id}>
+                  <td className="whitespace-nowrap">
                     {translateOr(t, "ES_PM_AMC_VISIT_N_OF_M", "{number} of {total}")
                       .replace("{number}", String(visit.number))
                       .replace("{total}", String(total ?? "-"))}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-foreground">
+                  <td className="whitespace-nowrap">
                     {formatDate(visit.dueDate)}
                     {visit.isOverdue ? (
-                      <Badge variant="outline" className="ml-2 border-destructive/40 text-destructive">
+                      <Badge variant="failed" className="ml-2">
                         {translateOr(t, "ES_PM_AMC_VISIT_OVERDUE", "Overdue")}
                       </Badge>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-foreground">{statusLabel(visit)}</td>
-                  <td className="px-4 py-3 text-foreground">{visit.fieldStaffName ?? "-"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-foreground">{formatDate(visit.submittedDate)}</td>
+                  <td className="whitespace-nowrap">{statusLabel(visit)}</td>
+                  <td>{visit.fieldStaffName ?? "-"}</td>
+                  <td className="whitespace-nowrap">{formatDate(visit.submittedDate)}</td>
                 </tr>
               ))}
             </tbody>

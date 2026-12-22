@@ -47,7 +47,7 @@ export function InboxSearch({ onSearch, initialApplicationNumber = "" }: InboxSe
           <button
             type="button"
             onClick={clearSearch}
-            className="text-sm text-primary hover:underline"
+            className="livelihood-link-button"
           >
             {translateOr(t, "ES_COMMON_CLEAR_SEARCH", "Clear Search")}
           </button>

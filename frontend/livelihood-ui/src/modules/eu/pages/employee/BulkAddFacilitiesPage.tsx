@@ -9,7 +9,7 @@ import {
   useTranslate,
   type BoundarySelection,
 } from "@/shared";
-import { BoundaryMultiPicker, Button, Card, CardContent, TopBar, toast } from "@/ui";
+import { BoundaryMultiPicker, Button, Card, CardContent, Notice, TopBar, toast } from "@/ui";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { FileUploadZone } from "../../components/upload/FileUploadZone";
@@ -96,7 +96,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "ES_PM_GEOGRAPHY_DETAILS", "Geography Details")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(
               t,
               "PM_CREATE_PROJECT_HEAD_DOWNLOAD_FACILITY_TEMPLATE",
@@ -142,7 +142,7 @@ export function BulkAddFacilitiesPage() {
 
       <Card>
         <CardContent className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="livelihood-section-title">
             {translateOr(t, "FACILITY_UPLOAD_END_USER_DATA", "Upload End User Data")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -161,7 +161,7 @@ export function BulkAddFacilitiesPage() {
             onSelect={handleFileSelect}
           />
           {result?.status === "success" ? (
-            <div className="space-y-2 rounded-md border border-border bg-muted/30 px-4 py-3 text-sm text-foreground">
+            <div className="space-y-2 rounded-md border border-border bg-neutral-50 px-4 py-3 text-sm text-foreground">
               <p>
                 {translateOr(t, "FACILITY_END_USER_DATA_UPLOAD_SUCCESS", "End User data uploaded successfully")}
               </p>
@@ -172,15 +172,17 @@ export function BulkAddFacilitiesPage() {
             </div>
           ) : null}
           {result?.status === "error" ? (
-            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <p>
-                {result.errorCount} {translateOr(t, "HEALTH_FACILITIES_VALIDATION_FAILED", "rows failed validation")}
-              </p>
-              <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
-                <Download className="size-4" />
-                {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
-              </Button>
-            </div>
+            <Notice variant="error">
+              <div className="space-y-2">
+                <p>
+                  {result.errorCount} {translateOr(t, "HEALTH_FACILITIES_VALIDATION_FAILED", "rows failed validation")}
+                </p>
+                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                  <Download className="size-4" />
+                  {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
+                </Button>
+              </div>
+            </Notice>
           ) : null}
         </CardContent>
       </Card>

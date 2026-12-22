@@ -1,4 +1,4 @@
-import { Button, SearchableSelect } from "@/ui";
+import { Button, Notice, SearchableSelect } from "@/ui";
 import {
   Ban,
   Camera,
@@ -131,7 +131,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 <p className="text-sm font-medium text-foreground">
                   {translateOr(t, "INCIDENT_END_USER", "End User")}
                 </p>
-                <p className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm text-foreground">
+                <p className="rounded-md border border-input bg-neutral-50 px-3 py-2 text-sm text-foreground">
                   {translateOr(t, `BOUNDARY_${form.endUser.boundaryCode}`, form.endUser.facilityPocName)}
                 </p>
               </div>
@@ -190,7 +190,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
               </label>
               <textarea
                 id="incident-comments"
-                className="min-h-[120px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="livelihood-field min-h-[120px] w-full px-3 py-2"
                 placeholder={translateOr(
                   t,
                   "INCIDENT_COMMENTS_PLACEHOLDER",
@@ -255,9 +255,9 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
         </FormSectionCard>
 
         {submitError ? (
-          <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive wrap-anywhere">
-            {submitError}
-          </p>
+          <Notice variant="error" role="alert">
+            <p className="wrap-anywhere">{submitError}</p>
+          </Notice>
         ) : null}
 
         {existingTicket ? <ExistingTicketNotice ticket={existingTicket} /> : null}

@@ -12,7 +12,7 @@ export function AmcReviewActionBar({ isSubmitting, onApprove, onSendForRework }:
 
   return (
     <div className="flex items-center justify-end gap-3">
-      <Button variant="destructive" size="sm" disabled={isSubmitting} onClick={onSendForRework}>
+      <Button variant="destructive-outline" size="sm" disabled={isSubmitting} onClick={onSendForRework}>
         {translateOr(t, "ES_AMC_SEND_FOR_REWORK", "Send for Rework")}
       </Button>
       <Button size="sm" disabled={isSubmitting} onClick={onApprove}>

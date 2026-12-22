@@ -1,6 +1,6 @@
 import { translateOr, useTranslate } from "@/shared";
-import { MultiSelect, SearchableSelect, SelectedGroup } from "@/ui";
-import { ClipboardList, Info } from "lucide-react";
+import { MultiSelect, Notice, SearchableSelect, SelectedGroup, RequiredMark } from "@/ui";
+import { ClipboardList } from "lucide-react";
 import { useGeographyLocks, useSectorLocks } from "../../hooks/use-geography-locks";
 import { useGeographySelection } from "../../hooks/use-geography-selection";
 import { useReviewerOptions } from "../../hooks/use-reviewer-options";
@@ -123,16 +123,15 @@ export function PlanDetailsStep({
       )}
     >
       {showUnsavedWarning ? (
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3" role="status">
-          <Info className="size-4 shrink-0 text-amber-600" />
-          <p className="text-sm font-medium text-amber-800">
+        <Notice className="mb-4" role="status">
+          <p>
             {translateOr(
               t,
               "ES_PM_PLAN_UNSAVED_CHANGES",
               "You have unsaved changes. Click Next to save them, or they will be lost.",
             )}
           </p>
-        </div>
+        </Notice>
       ) : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -189,7 +188,7 @@ export function PlanDetailsStep({
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               {translateOr(t, "ES_PM_FIELD_PLAN_DATES", "Field Plan Dates")}
-              <span className="text-destructive"> *</span>
+              <RequiredMark />
             </label>
             <div className="grid grid-cols-2 gap-4">
               <DateField
@@ -215,7 +214,7 @@ export function PlanDetailsStep({
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-muted/30 p-4">
+        <div className="rounded-lg border border-border bg-neutral-50 p-4">
           <p className="mb-3 text-sm font-semibold text-foreground">
             {translateOr(t, "ES_PM_SELECTED_SUMMARY", "Selected")}
           </p>

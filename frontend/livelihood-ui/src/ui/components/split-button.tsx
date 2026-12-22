@@ -19,7 +19,7 @@ interface SplitButtonProps {
 // segments (label + chevron trigger) sharing one pill radius. Sizes mirror
 // Button's scale: sm=32px/6px, default=44px/10px (Large), lg=40px/8px (Medium).
 const segmentBase =
-  "inline-flex cursor-pointer items-center justify-center font-poppins font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed"
+  "inline-flex cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed"
 
 const SIZE_CLASSES = {
   sm: { height: "h-8", radiusL: "rounded-l-md", radiusR: "rounded-r-md", labelPx: "px-3", triggerPx: "px-2", text: "text-sm", gap: "gap-1.5" },

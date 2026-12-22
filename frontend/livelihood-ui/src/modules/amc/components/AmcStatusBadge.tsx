@@ -21,14 +21,14 @@ export function AmcStatusBadge({ status, approvedBy }: Readonly<AmcStatusBadgePr
   }
   if (status === "REJECTED") {
     return (
-      <Badge variant="outline" className="border-destructive/40 text-destructive">
+      <Badge variant="failed">
         {translateOr(t, "ES_AMC_STATUS_REJECTED", "Sent for rework")}
       </Badge>
     );
   }
   if (status === "PENDING_APPROVAL") {
     return (
-      <Badge variant="secondary" className="bg-accent text-primary">
+      <Badge variant="warning">
         {translateOr(t, "ES_AMC_STATUS_PENDING_APPROVAL", "Pending approval")}
       </Badge>
     );
@@ -36,7 +36,7 @@ export function AmcStatusBadge({ status, approvedBy }: Readonly<AmcStatusBadgePr
   // A visit not yet submitted (SCHEDULED) or waiting for the end user's code: not in the reviewer
   // lists, but a direct link can still open one.
   return (
-    <Badge variant="outline">
+    <Badge variant="neutral">
       {status === "PENDING_OTP_APPROVAL"
         ? translateOr(t, "ES_AMC_STATUS_PENDING_OTP_APPROVAL", "Waiting for service code")
         : translateOr(t, "ES_AMC_STATUS_SCHEDULED", "Scheduled")}

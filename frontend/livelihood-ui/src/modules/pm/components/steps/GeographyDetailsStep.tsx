@@ -94,11 +94,11 @@ export function GeographyDetailsStep({
           />
         </div>
 
-        <div className="rounded-lg border border-border bg-muted/30 p-4">
+        <div className="rounded-lg border border-border bg-neutral-50 p-4">
           <p className="mb-3 text-sm font-semibold text-foreground">
             {translateOr(t, "ES_PM_SELECTED_SUMMARY", "Selected")}
           </p>
-          <div className="h-[160px] space-y-4 overflow-y-auto pr-1">
+          <div className="h-[170px] space-y-4 overflow-y-auto pr-1">
             <SelectedGroup
               title={translateOr(t, "ES_PM_STATES", "State")}
               emptyLabel={translateOr(t, "ES_PM_NO_STATE_SELECTED", "No state selected")}

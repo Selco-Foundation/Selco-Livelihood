@@ -1,11 +1,13 @@
 import { useId, useMemo, useState } from "react";
-import { ChevronDown, Info, Lock, Search, X } from "lucide-react";
+import { ChevronDown, Info, Lock, X } from "lucide-react";
 import { translateOr, useTranslate } from "@/shared";
 import { cn } from "../lib/utils";
 import { Checkbox } from "./ui/checkbox";
-import { Input } from "./ui/input";
+
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { RequiredMark } from "./required-mark";
+import { SearchInput } from "./search-input";
 
 export interface MultiSelectOption {
   code: string;
@@ -143,7 +145,7 @@ export function MultiSelect<TOption extends MultiSelectOption>({
             which is how the required state reaches it now that aria-required has been dropped. */}
         {required ? (
           <>
-            <span className="text-destructive" aria-hidden="true"> *</span>
+            <RequiredMark aria-hidden="true" />
             <span className="sr-only">{translateOr(t, "ES_COMMON_REQUIRED_SUFFIX", " (required)")}</span>
           </>
         ) : null}
@@ -154,7 +156,7 @@ export function MultiSelect<TOption extends MultiSelectOption>({
           {selectedOptions.map((option) => (
             <span
               key={option.code}
-              className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+              className="inline-flex h-6 items-center gap-1 rounded-2xl bg-chip-success px-2 py-0.5 text-xs font-medium text-chip-success-foreground"
             >
               {option.name}
               {isLocked(option.code) ? (
@@ -215,16 +217,13 @@ export function MultiSelect<TOption extends MultiSelectOption>({
           className="w-(--radix-popover-trigger-width) p-2"
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
-          <div className="relative mb-2">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={resolvedSearchPlaceholder}
-              className="h-8 pl-8 text-sm"
-            />
-          </div>
+          <SearchInput
+            containerClassName="mb-2"
+            autoFocus
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={resolvedSearchPlaceholder}
+          />
 
           {sortedOptions.length > 0 && !single ? (
             // A real <button>, not a styled div with a role: it gets Enter/Space activation and

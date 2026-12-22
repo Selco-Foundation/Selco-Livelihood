@@ -177,19 +177,19 @@ export function ActivityList() {
       />
       <div className="livelihood-card grid gap-6 px-6 py-5 sm:grid-cols-3 sm:px-7">
         <div>
-          <p className="text-sm leading-[21px] text-ink-600">
+          <p className="text-sm text-ink-600">
             {translateOr(t, "ES_IR_START_DATE", "Start Date")}
           </p>
           <p className="text-base leading-6 font-semibold text-ink-950">{startDate}</p>
         </div>
         <div>
-          <p className="text-sm leading-[21px] text-ink-600">
+          <p className="text-sm text-ink-600">
             {translateOr(t, "ES_IR_COMPLETION_DATE", "Completion Date")}
           </p>
           <p className="text-base leading-6 font-semibold text-ink-950">{endDate}</p>
         </div>
         <div>
-          <p className="text-sm leading-[21px] text-ink-600">
+          <p className="text-sm text-ink-600">
             {translateOr(t, "ES_IR_TOTAL_ACTIVITIES", "Activities")}
           </p>
           <p className="text-base leading-6 font-semibold text-ink-950">

@@ -46,7 +46,7 @@ export function MobileComplaintList({ data }: MobileComplaintListProps) {
         return (
           <Card
             key={`${row.incidentId}-${row.tenantId}`}
-            className="livelihood-card cursor-pointer gap-1.5 border-border p-4 shadow-none"
+            className="livelihood-card cursor-pointer gap-1.5 border-border p-4"
             onClick={() => {
               navigate({ to: detailsPath }).catch(() => {});
             }}

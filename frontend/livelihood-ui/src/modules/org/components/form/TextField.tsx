@@ -1,4 +1,4 @@
-import { Input } from "@/ui";
+import { Input, RequiredMark } from "@/ui";
 import { Info } from "lucide-react";
 import type { ComponentProps } from "react";
 
@@ -16,7 +16,7 @@ export function TextField({ label, value, required, error, hint, onChange, ...in
     <div className="min-w-0 space-y-1.5">
       <label className="text-sm font-medium text-foreground">
         {label}
-        {required ? <span className="text-destructive"> *</span> : null}
+        {required ? <RequiredMark /> : null}
       </label>
       <Input
         {...inputProps}

@@ -2,6 +2,7 @@ import { translateOr, useTranslate } from "@/shared";
 import { Input } from "@/ui/components/ui/input";
 import { Eye, EyeOff, Info } from "lucide-react";
 import { useState } from "react";
+import { RequiredMark } from "./required-mark";
 
 interface PasswordFieldProps {
   label: string;
@@ -22,7 +23,7 @@ export function PasswordField({ label, value, required, error, hint, placeholder
     <div className="min-w-0 space-y-1.5">
       <label className="text-sm font-medium text-foreground">
         {label}
-        {required ? <span className="text-destructive"> *</span> : null}
+        {required ? <RequiredMark /> : null}
       </label>
       <div className="relative">
         <Input

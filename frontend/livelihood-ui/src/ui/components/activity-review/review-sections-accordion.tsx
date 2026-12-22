@@ -2,6 +2,7 @@ import { translateOr, useTranslate } from "@/shared";
 import { Accordion, AccordionContent, AccordionItem } from "@/ui/components/ui/accordion";
 import { Button } from "@/ui/components/ui/button";
 import { Skeleton } from "@/ui/components/ui/skeleton";
+import { Notice } from "@/ui/components/notice";
 import { ChevronDown } from "lucide-react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import { useState } from "react";
@@ -150,23 +151,25 @@ export function ReviewSectionsAccordion({
                 {isLoading ? (
                   <Skeleton className="h-24 w-full" />
                 ) : hasFailed ? (
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-                    <span>
-                      {translateOr(
-                        t,
-                        "ES_IR_SECTION_MEDIA_LOAD_ERROR",
-                        "Couldn't load media for this section.",
-                      )}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleExpand(section)}
-                    >
-                      {translateOr(t, "ES_IR_RETRY", "Retry")}
-                    </Button>
-                  </div>
+                  <Notice variant="error">
+                    <div className="flex items-center justify-between gap-3">
+                      <span>
+                        {translateOr(
+                          t,
+                          "ES_IR_SECTION_MEDIA_LOAD_ERROR",
+                          "Couldn't load media for this section.",
+                        )}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleExpand(section)}
+                      >
+                        {translateOr(t, "ES_IR_RETRY", "Retry")}
+                      </Button>
+                    </div>
+                  </Notice>
                 ) : mergedSection.kind === "ASSET" ? (
                   <AssetSectionBody section={mergedSection} />
                 ) : mergedSection.kind === "REPORT" ? (

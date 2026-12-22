@@ -266,7 +266,8 @@ describe("TemplateStep", () => {
     expect(screen.getByText("Solution 0")).toBeInTheDocument();
     expect(screen.queryByText("Solution 11")).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Items per Page"), "20");
+    await user.click(screen.getByLabelText("Items per Page"));
+    await user.click(await screen.findByRole("option", { name: "20" }));
 
     expect(screen.getByText("Solution 11")).toBeInTheDocument();
   });

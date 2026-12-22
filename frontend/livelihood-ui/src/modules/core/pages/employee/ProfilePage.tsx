@@ -19,8 +19,7 @@ import {
   FormMessage,
   Input,
   TopBar,
-  toast,
-} from "@/ui";
+  toast, RequiredMark } from "@/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -160,13 +159,13 @@ export function ProfilePage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
-                      {translateOr(t, "CORE_PROFILE_NAME_LABEL", "Name")}{" "}
-                      <span className="text-destructive">*</span>
+                    <FormLabel className="text-sm font-medium text-ink-950">
+                      {translateOr(t, "CORE_PROFILE_NAME_LABEL", "Name")}
+                      <RequiredMark />
                     </FormLabel>
                     <FormControl>
                       <Input
-                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950"
+                        className="py-2"
                         {...field}
                       />
                     </FormControl>
@@ -176,17 +175,17 @@ export function ProfilePage() {
               />
 
               <div className="flex flex-col gap-2">
-                <label className="text-sm leading-[21px] font-medium text-ink-950">
+                <label className="text-sm font-medium text-ink-400">
                   {translateOr(t, "CORE_PROFILE_MOBILE_LABEL", "Mobile No.")}
                 </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-3 flex items-center text-sm text-ink-600">
+                  <span className="absolute inset-y-0 left-3 flex items-center text-sm text-ink-400">
                     +91
                   </span>
                   <Input
                     value={profile?.mobileNumber ?? ""}
                     disabled
-                    className="h-9 rounded border-ink-300 bg-muted px-3 py-2 pl-10 text-sm leading-[21px] text-ink-950"
+                    className="py-2 pl-10"
                   />
                 </div>
               </div>
@@ -196,13 +195,13 @@ export function ProfilePage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
+                    <FormLabel className="text-sm font-medium text-ink-950">
                       {translateOr(t, "CORE_PROFILE_EMAIL_LABEL", "Email")}
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950"
+                        className="py-2"
                         {...field}
                       />
                     </FormControl>
