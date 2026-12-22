@@ -17,14 +17,14 @@ interface SplitButtonProps {
 
 // Figma "Button / Primary Split" and "Button / Secondary Split" — two joined
 // segments (label + chevron trigger) sharing one pill radius. Sizes mirror
-// Button's scale: sm=32px/6px, default=44px/10px (Large), lg=40px/8px (Medium).
+// Button's scale: sm=32px/6px, default=44px/10px (Large), lg=40px/8px/16px text (Medium, as Button's default).
 const segmentBase =
   "inline-flex cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed"
 
 const SIZE_CLASSES = {
   sm: { height: "h-8", radiusL: "rounded-l-md", radiusR: "rounded-r-md", labelPx: "px-3", triggerPx: "px-2", text: "text-sm", gap: "gap-1.5" },
   default: { height: "h-11", radiusL: "rounded-l-[10px]", radiusR: "rounded-r-[10px]", labelPx: "px-6", triggerPx: "px-3", text: "text-lg", gap: "gap-2" },
-  lg: { height: "h-10", radiusL: "rounded-l-lg", radiusR: "rounded-r-lg", labelPx: "px-4", triggerPx: "px-3", text: "text-sm", gap: "gap-2" },
+  lg: { height: "h-10", radiusL: "rounded-l-lg", radiusR: "rounded-r-lg", labelPx: "px-4", triggerPx: "px-3", text: "text-base", gap: "gap-2" },
 } as const
 
 function SplitButton({
