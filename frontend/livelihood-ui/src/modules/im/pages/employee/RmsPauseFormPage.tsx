@@ -161,7 +161,7 @@ export function RmsPauseFormPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="rms-pause-until">{translate("RMS_PAUSE_UNTIL", "Pause until")}<RequiredMark /></Label>
+            <Label className="mb-1" htmlFor="rms-pause-until">{translate("RMS_PAUSE_UNTIL", "Pause until")}<RequiredMark /></Label>
             <Input
               id="rms-pause-until"
               type="date"
@@ -173,7 +173,7 @@ export function RmsPauseFormPage() {
             {shownErrors.until ? <p className="text-xs text-destructive">{shownErrors.until}</p> : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rms-pause-reason">{translate("RMS_REASON", "Reason")}<RequiredMark /></Label>
+            <Label className="mb-1" htmlFor="rms-pause-reason">{translate("RMS_REASON", "Reason")}<RequiredMark /></Label>
             <Input
               id="rms-pause-reason"
               maxLength={500}

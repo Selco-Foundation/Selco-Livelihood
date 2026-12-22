@@ -121,7 +121,7 @@ export function MediaUploadZone({
 
   return (
     <div className="space-y-2">
-      <label htmlFor={inputId} className="text-sm font-medium text-foreground">
+      <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-foreground">
         {label}
       </label>
       <button

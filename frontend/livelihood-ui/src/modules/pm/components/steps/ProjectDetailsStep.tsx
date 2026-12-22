@@ -77,7 +77,7 @@ export function ProjectDetailsStep({ value, onChange, errors, locked = false }: 
     >
       <div className="max-w-md space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="justification-code">
+          <Label className="mb-1" htmlFor="justification-code">
             {translateOr(t, "ES_PM_JUSTIFICATION_CODE", "Justification Code")}
             <RequiredMark />
           </Label>

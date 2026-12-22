@@ -127,7 +127,7 @@ function ActionDocumentsField({
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-ink-950">
+      <label className="mb-1 block text-sm font-medium text-ink-950">
         {label}
         {documentsRequired ? <RequiredMark /> : null}
       </label>
@@ -546,7 +546,7 @@ export function ComplaintActionDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-ink-950">
+            <label className="mb-1 block text-sm font-medium text-ink-950">
               {translateOr(t, "WF_COMMON_COMMENTS", "Comments")}
               {actionConfig.comment === "required" ? (
                 <RequiredMark />

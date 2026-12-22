@@ -31,7 +31,7 @@ export function RoleMultiSelect({ label, groups, selected, isLoading, error, onC
 
   return (
     <div className="min-w-0 space-y-1.5">
-      <label className="text-sm font-medium text-foreground">
+      <label className="mb-1 block text-sm font-medium text-foreground">
         {label}
         <RequiredMark />
       </label>

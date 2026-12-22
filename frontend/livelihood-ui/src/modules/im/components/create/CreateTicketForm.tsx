@@ -185,7 +185,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
         >
           <div className="space-y-6">
             <div className="space-y-1.5">
-              <label htmlFor="incident-comments" className="text-sm font-medium text-foreground">
+              <label htmlFor="incident-comments" className="mb-1 block text-sm font-medium text-foreground">
                 {translateOr(t, "INCIDENT_COMMENTS", "Comments")}
               </label>
               <textarea
