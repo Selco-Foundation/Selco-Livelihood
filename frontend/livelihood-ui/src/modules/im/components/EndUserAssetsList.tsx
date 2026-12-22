@@ -28,7 +28,7 @@ function AssetThumbnail({ asset, name }: { asset: EndUserAsset; name: string }) 
   }
 
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground lg:h-10 lg:w-10">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground lg:h-10 lg:w-10">
       <Package className="h-6 w-6 lg:h-5 lg:w-5" />
     </div>
   );
@@ -40,7 +40,7 @@ function AssetBlock({ asset }: { asset: EndUserAsset }) {
   const subtitle = assetSubtitle(asset);
 
   return (
-    <Card className="livelihood-card w-full flex-row items-center gap-3 border-border p-3 shadow-none lg:max-w-fit">
+    <Card className="livelihood-card w-full flex-row items-center gap-3 border-border p-3 lg:max-w-fit">
       <AssetThumbnail asset={asset} name={name} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-base leading-5 font-semibold text-ink-950 lg:text-sm">
@@ -62,7 +62,7 @@ export function EndUserAssetsList({ assets, isLoading }: EndUserAssetsListProps)
       <h3 className="text-[20px] leading-[30px] font-semibold text-ink-950">
         {translateOr(t, "ES_IM_MY_REGISTERED_ASSETS", "My Registered Assets")}
       </h3>
-      <div className="flex flex-col items-stretch gap-3 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4 lg:py-5 lg:shadow-sm">
+      <div className="flex flex-col items-stretch gap-3 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4 lg:py-5 lg:shadow-default">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">
             {translateOr(t, "CS_COMMON_LOADING", "Loading...")}

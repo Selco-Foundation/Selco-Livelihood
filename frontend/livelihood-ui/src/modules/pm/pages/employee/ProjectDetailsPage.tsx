@@ -39,7 +39,7 @@ export function ProjectDetailsPage() {
 
       <div className="livelihood-card p-6">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-primary">
+          <h2 className="livelihood-section-title">
             {translateOr(t, "ES_PM_PROJECT_DETAILS", "Project Details")}
           </h2>
           {/* Reopens the project wizard on its geography step; places used by an installation
@@ -95,7 +95,7 @@ export function ProjectDetailsPage() {
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-primary">
+          <h2 className="livelihood-group-title">
             {translateOr(t, "ES_PM_INSTALLATION_PLANS", "Installation Plans")}
           </h2>
           <Button asChild variant="outline" size="sm">

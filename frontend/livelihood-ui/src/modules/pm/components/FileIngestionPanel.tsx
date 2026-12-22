@@ -78,7 +78,7 @@ export function FileIngestionPanel({
         onClick={() => inputRef.current?.click()}
         className="flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-input bg-card px-4 py-6 text-center transition-colors hover:border-primary hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <div className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">
+        <div className="livelihood-icon-circle">
           <Upload className="size-5" />
         </div>
         <span className="text-sm text-muted-foreground">

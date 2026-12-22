@@ -7,7 +7,7 @@ import {
   useAuthStore,
   useTranslate,
 } from "@/shared";
-import { Button, SearchableSelect, toast } from "@/ui";
+import { Button, Notice, SearchableSelect, toast, RequiredMark } from "@/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Files, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -129,7 +129,7 @@ function ActionDocumentsField({
     <div className="space-y-2">
       <label className="text-sm font-medium text-ink-950">
         {label}
-        {documentsRequired ? <span className="text-destructive"> *</span> : null}
+        {documentsRequired ? <RequiredMark /> : null}
       </label>
 
       <button
@@ -138,7 +138,7 @@ function ActionDocumentsField({
         onClick={() => inputRef.current?.click()}
         className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded border-2 border-dashed border-ink-300 bg-card py-6 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className="flex size-10 items-center justify-center rounded-full border border-[#D2EBD8] bg-accent text-primary">
+        <span className="livelihood-icon-circle">
           <Files className="size-5" />
         </span>
         <span className="text-sm text-ink-950">
@@ -462,7 +462,7 @@ export function ComplaintActionDialog({
       aria-label={translateOr(t, "CS_COMMON_CLOSE", "Close")}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-card px-6 py-5 shadow-lg"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border bg-card px-6 py-5 shadow-floating"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -538,9 +538,9 @@ export function ComplaintActionDialog({
                 )}
               </p>
               {amc.isActive && vendorOrgId && vendorOrgId !== amc.vendorOrgId ? (
-                <p role="note" className="rounded-lg bg-warning p-3 text-sm text-foreground">
+                <Notice role="note">
                   {amcVendorChangeWarning(t)}
-                </p>
+                </Notice>
               ) : null}
             </div>
           ) : null}
@@ -549,11 +549,11 @@ export function ComplaintActionDialog({
             <label className="text-sm font-medium text-ink-950">
               {translateOr(t, "WF_COMMON_COMMENTS", "Comments")}
               {actionConfig.comment === "required" ? (
-                <span className="text-destructive"> *</span>
+                <RequiredMark />
               ) : null}
             </label>
             <textarea
-              className="min-h-[100px] w-full rounded border border-ink-300 bg-card px-3 py-2 text-sm placeholder:text-ink-300"
+              className="livelihood-field min-h-[100px] w-full px-3 py-2"
               placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
               maxLength={MAX_COMMENT_LENGTH}
               value={comments}
@@ -580,9 +580,9 @@ export function ComplaintActionDialog({
           {error ? <p className="text-sm text-destructive wrap-anywhere">{error}</p> : null}
 
           {outOfWarrantyHelperText ? (
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <Notice>
               {outOfWarrantyHelperText}
-            </p>
+            </Notice>
           ) : null}
         </div>
 

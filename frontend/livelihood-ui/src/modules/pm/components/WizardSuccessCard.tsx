@@ -18,7 +18,7 @@ export function WizardSuccessCard({ title, itemLabel, itemName, actions }: Reado
     <div className="w-full space-y-6">
       <div className="livelihood-card overflow-hidden">
         <div className="flex flex-col items-center gap-4 bg-primary px-6 py-12 text-center text-primary-foreground">
-          <h1 className="text-2xl font-bold">{title}</h1>
+          <h1 className="text-2xl font-semibold text-ink-950">{title}</h1>
           <CheckCircle2 className="size-12" />
           <div>
             <p className="text-sm font-medium">{itemLabel}</p>

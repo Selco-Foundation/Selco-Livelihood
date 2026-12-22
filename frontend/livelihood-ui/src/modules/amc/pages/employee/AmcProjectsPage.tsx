@@ -69,15 +69,14 @@ export function AmcProjectsPage() {
       ) : null}
       {!isLoading && projects.length > 0 ? (
         <div className="space-y-4">
-          <div className="livelihood-card overflow-hidden">
+          <div className="livelihood-card livelihood-table-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] border-collapse text-sm">
+              <table className="livelihood-table min-w-[900px]">
                 <thead>
-                  <tr className="border-b border-border">
+                  <tr>
                     {columns.map((column) => (
                       <th
                         key={column}
-                        className="px-5 py-3 text-left text-sm font-semibold text-ink-950"
                       >
                         {column}
                       </th>
@@ -85,7 +84,7 @@ export function AmcProjectsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {projects.map((project, index) => (
+                  {projects.map((project) => (
                     <tr
                       key={project.projectId}
                       onClick={() =>
@@ -93,27 +92,24 @@ export function AmcProjectsPage() {
                           to: amcProjectReportsPath(project.projectId),
                         })
                       }
-                      className={
-                        "cursor-pointer border-b border-border/70 hover:bg-muted/40" +
-                        (index % 2 === 1 ? " bg-accent" : "")
-                      }
+                      className="cursor-pointer"
                     >
-                      <td className="px-5 py-4 font-semibold text-primary">
+                      <td className="text-primary">
                         {project.projectName}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {joinOrDash(project.states)}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {joinOrDash(project.districts)}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {joinOrDash(project.blocks)}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {project.pendingCount}
                       </td>
-                      <td className="px-5 py-4">
+                      <td>
                         {project.breachedCount > 0 ? (
                           <span className="livelihood-sla-badge-urgent">
                             {project.breachedCount}
@@ -122,7 +118,7 @@ export function AmcProjectsPage() {
                           <span className="livelihood-sla-badge-muted">0</span>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {project.autoApprovedCount}
                       </td>
                     </tr>

@@ -109,7 +109,7 @@ export function ReworkReasonDialog({
                     id={inputId}
                     aria-label={`${translateOr(t, "ES_AMC_REWORK_COMMENT", "Comment")}, ${option.name}`}
                     maxLength={MAX_COMMENT_LENGTH}
-                    className="min-h-[64px] w-full rounded border border-ink-300 bg-card px-3 py-2 text-sm placeholder:text-ink-300"
+                    className="livelihood-field min-h-[64px] w-full px-3 py-2"
                     placeholder={
                       isOtherReason(option)
                         ? translateOr(t, "ES_AMC_REWORK_COMMENT_REQUIRED_PLACEHOLDER", "Explain what needs to be fixed (required)")

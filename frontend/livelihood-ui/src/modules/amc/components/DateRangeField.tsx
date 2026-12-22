@@ -33,16 +33,17 @@ export function DateRangeField({ label, value, onChange }: Readonly<DateRangeFie
     <div className="flex items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
-          <Button
+          <button
             type="button"
-            size="sm"
-            variant="outline"
             aria-label={label}
-            className={cn("justify-start gap-2 font-normal", !hasValue && "text-muted-foreground")}
+            className={cn(
+              "livelihood-field flex h-9 cursor-pointer items-center justify-start gap-2 px-3 whitespace-nowrap [&_svg]:shrink-0",
+              !hasValue && "text-muted-foreground",
+            )}
           >
             <CalendarIcon className="size-4" />
             {text}
-          </Button>
+          </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar

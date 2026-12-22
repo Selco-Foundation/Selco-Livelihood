@@ -76,9 +76,8 @@ export function ReviewSections({
           canEditReasons ? (
             <Button
               type="button"
-              variant="outline"
+              variant="destructive-outline"
               size="sm"
-              className="border-destructive text-destructive hover:border-destructive hover:bg-destructive/10 hover:text-destructive active:border-destructive active:bg-destructive/20 active:text-destructive"
               onClick={() => setDialogState({ sectionId: section.id })}
             >
               {translateOr(t, "ES_IR_ADD_REJECTION_REASON", "Add rejection reason")}

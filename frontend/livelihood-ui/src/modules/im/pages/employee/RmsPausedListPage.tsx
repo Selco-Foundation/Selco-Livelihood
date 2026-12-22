@@ -91,11 +91,11 @@ export function RmsPausedListPage() {
       );
     }
     return (
-      <div className="livelihood-card overflow-hidden">
+      <div className="livelihood-card livelihood-table-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+          <table className="livelihood-table min-w-[900px]">
             <thead>
-              <tr className="border-b border-border">
+              <tr>
                 {[
                   translateOr(t, "FACILITY_END_USER_NAME", "End user"),
                   translateOr(t, "CS_END_USER_SITE_ID", "End user site ID"),
@@ -104,22 +104,21 @@ export function RmsPausedListPage() {
                   translateOr(t, "RMS_PAUSED_BY", "Paused by"),
                   translateOr(t, "RMS_REASON", "Reason"),
                 ].map((header) => (
-                  <th key={header} className="px-5 py-3 text-left font-semibold text-ink-950">
+                  <th key={header}>
                     {header}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {items.map((item, index) => {
+              {items.map((item) => {
                 const until = parseInstant(item.pausedUntil);
                 const districtCode = parentCode(hierarchy?.blocks, parentCode(hierarchy?.facilities, item.boundaryCode));
                 return (
                   <tr
                     key={item.facilityId}
-                    className={"border-b border-border/70" + (index % 2 === 1 ? " bg-accent" : "")}
                   >
-                    <td className="px-5 py-4 font-semibold">
+                    <td>
                       <Link
                         to={pausePath}
                         search={{ facilityId: item.facilityId, boundaryCode: item.boundaryCode }}
@@ -128,13 +127,13 @@ export function RmsPausedListPage() {
                         {item.facilityName || item.facilityId}
                       </Link>
                     </td>
-                    <td className="px-5 py-4 text-foreground">{item.facilityId}</td>
-                    <td className="px-5 py-4 text-foreground">{boundaryName(districtCode)}</td>
-                    <td className="px-5 py-4">
-                      <Badge variant="outline">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
+                    <td>{item.facilityId}</td>
+                    <td>{boundaryName(districtCode)}</td>
+                    <td>
+                      <Badge variant="neutral">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
                     </td>
-                    <td className="px-5 py-4 text-foreground">{item.pausedBy || "-"}</td>
-                    <td className="px-5 py-4 text-foreground">{item.reason || "-"}</td>
+                    <td>{item.pausedBy || "-"}</td>
+                    <td>{item.reason || "-"}</td>
                   </tr>
                 );
               })}
@@ -154,7 +153,7 @@ export function RmsPausedListPage() {
           { label: translateOr(t, "RMS_SETTINGS_TITLE", "RMS settings") },
         ]}
         actions={
-          <Button onClick={() => void navigate({ to: pausePath })}>
+          <Button size="sm" onClick={() => void navigate({ to: pausePath })}>
             <PauseCircle aria-hidden="true" />
             {translateOr(t, "RMS_ACTION_PAUSE", "Pause RMS")}
           </Button>
@@ -192,8 +191,8 @@ export function RmsPausedListPage() {
           onChange={(option) => setBlock(option?.code ?? "")}
         />
         <div className="flex gap-2">
-          <Button onClick={search}>{translateOr(t, "CORE_COMMON_SEARCH", "Search")}</Button>
-          <Button variant="outline" onClick={clear}>
+          <Button size="sm" onClick={search}>{translateOr(t, "CORE_COMMON_SEARCH", "Search")}</Button>
+          <Button size="sm" variant="outline" onClick={clear}>
             {translateOr(t, "CORE_COMMON_CLEAR", "Clear")}
           </Button>
         </div>

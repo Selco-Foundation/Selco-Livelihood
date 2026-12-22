@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { cn } from "@/ui";
+import { Badge } from "@/ui";
 
 export function orgStatusLabel(status: string, t: (key: string) => string) {
   return status === "ACTIVE"
@@ -14,13 +14,6 @@ export function OrgStatusBadge({ status }: { status: string }) {
   const isActive = status === "ACTIVE";
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        isActive ? "bg-chip-success text-chip-success-foreground" : "bg-muted text-muted-foreground",
-      )}
-    >
-      {orgStatusLabel(status, t)}
-    </span>
+    <Badge variant={isActive ? "success" : "neutral"}>{orgStatusLabel(status, t)}</Badge>
   );
 }

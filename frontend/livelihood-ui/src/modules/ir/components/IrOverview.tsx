@@ -16,8 +16,8 @@ export function IrKpis() {
 
   return (
     <StatTile
+      tone="blue"
       icon={<ClipboardCheck className="h-6 w-6" />}
-      iconClassName="bg-info text-info-foreground"
       label={translateOr(t, "ES_IR_TOTAL_INSTALLATION_PLANS", "Total Installation Plans")}
       value={isLoading ? "-" : String(data?.totalCount ?? 0)}
       link={irInstallationPlansPath()}

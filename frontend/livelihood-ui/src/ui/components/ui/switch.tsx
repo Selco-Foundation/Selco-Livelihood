@@ -3,6 +3,9 @@ import { Switch as SwitchPrimitive } from "radix-ui"
 
 import { cn } from "@/ui/lib/utils"
 
+// Style guide "Switch" (Style Guidelines > Controls): one size, 29x16 track (Neutral_300 off,
+// Brand/Primary on), 12px white thumb 2px from the edge, faded when disabled. `size` is kept so
+// existing callers compile; both values render the guide size.
 function Switch({
   className,
   size = "default",
@@ -15,7 +18,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[1.15rem] data-[size=default]:w-8 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80",
+        "peer group/switch inline-flex h-4 w-[29px] shrink-0 items-center rounded-full p-0.5 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand-primary data-[state=unchecked]:bg-neutral-300",
         className
       )}
       {...props}
@@ -23,7 +26,7 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground"
+          "pointer-events-none block size-3 rounded-full bg-neutral-25 ring-0 transition-transform data-[state=checked]:translate-x-[13px] data-[state=unchecked]:translate-x-0"
         )}
       />
     </SwitchPrimitive.Root>

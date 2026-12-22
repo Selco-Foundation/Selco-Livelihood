@@ -31,15 +31,15 @@ export function ImKpis() {
   return (
     <>
       <StatTile
+        tone="blue"
         icon={<FileText className="h-6 w-6" />}
-        iconClassName="bg-info text-info-foreground"
         label={translateOr(t, "TOTAL_IM", "Total")}
         value={isLoading ? "-" : (data?.totalCount ?? "-")}
         link={`${basePath}/inbox`}
       />
       <StatTile
+        tone="yellow"
         icon={<Clock className="h-6 w-6" />}
-        iconClassName="bg-warning text-warning-foreground"
         label={translateOr(t, "TOTAL_NEARING_SLA", "Nearing SLA")}
         value={isLoading ? "-" : (data?.nearingSlaCount ?? "-")}
         link={`${basePath}/inbox?nearing=1`}

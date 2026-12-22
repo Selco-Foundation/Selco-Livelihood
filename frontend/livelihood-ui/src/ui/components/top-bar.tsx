@@ -47,7 +47,7 @@ export function TopBar({ title, description, breadcrumbs, actions }: TopBarProps
         <div className="hidden shrink-0 items-center gap-3 lg:flex">{combinedActions}</div>
       </div>
       {description ? (
-        <p className="text-sm leading-[21px] text-ink-600">{description}</p>
+        <p className="text-sm text-ink-600">{description}</p>
       ) : null}
       {hasBottomRow ? (
         <div className="flex items-start justify-between gap-3">

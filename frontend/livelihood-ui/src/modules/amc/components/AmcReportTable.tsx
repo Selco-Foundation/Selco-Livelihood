@@ -64,43 +64,41 @@ export function AmcReportTable({
 
   return (
     <div className="space-y-4">
-      <div className="livelihood-card overflow-hidden">
+      <div className="livelihood-card livelihood-table-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] border-collapse text-sm">
+          <table className="livelihood-table min-w-[1100px]">
             <thead>
-              <tr className="border-b border-border">
+              <tr>
                 {columns.map((column) => (
-                  <th key={column} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th key={column}>
                     {column}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {reports.map((report, index) => (
+              {reports.map((report) => (
                 <tr
                   key={report.id}
                   onClick={() =>
                     void navigate({ to: amcReportDetailPath(report.id), search: projectId ? { projectId } : {} })
                   }
-                  className={
-                    "cursor-pointer border-b border-border/70 hover:bg-muted/40" + (index % 2 === 1 ? " bg-accent" : "")
-                  }
+                  className="cursor-pointer"
                 >
-                  <td className="px-5 py-4 font-semibold text-primary">{report.endUserName}</td>
-                  <td className="px-5 py-4 text-foreground">{report.endUserPhone}</td>
-                  <td className="px-5 py-4 text-foreground">{report.state}</td>
-                  <td className="px-5 py-4 text-foreground">{report.district}</td>
-                  <td className="px-5 py-4 text-foreground">{report.block}</td>
-                  <td className="px-5 py-4 text-foreground">
+                  <td className="text-primary">{report.endUserName}</td>
+                  <td>{report.endUserPhone}</td>
+                  <td>{report.state}</td>
+                  <td>{report.district}</td>
+                  <td>{report.block}</td>
+                  <td>
                     {report.visitNumber} / {report.totalVisits ?? "-"}
                   </td>
-                  <td className="px-5 py-4">
+                  <td>
                     <AmcStatusBadge status={report.status} approvedBy={report.approvedBy} />
                   </td>
-                  <td className="px-5 py-4 text-foreground">{report.vendorName}</td>
+                  <td>{report.vendorName}</td>
                   {showSla ? (
-                    <td className="px-5 py-4">
+                    <td>
                       <AmcSlaBadge sla={report.sla} />
                     </td>
                   ) : null}

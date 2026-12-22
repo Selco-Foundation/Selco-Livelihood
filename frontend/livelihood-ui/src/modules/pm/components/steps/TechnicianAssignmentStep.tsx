@@ -270,7 +270,7 @@ export function TechnicianAssignmentStep({
         ) : null}
         <div className="livelihood-card overflow-hidden">
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[1550px] table-fixed border-collapse text-sm">
+          <table data-striped="false" className="livelihood-table min-w-[1550px] table-fixed">
             <colgroup>
               <col className="w-[180px]" />
               <col className="w-[220px]" />
@@ -283,11 +283,11 @@ export function TechnicianAssignmentStep({
             <thead>
               <tr className="border-b border-border">
                 {[translateOr(t, "ES_PM_END_USER", "End user"), translateOr(t, "ES_PM_ASSET", "Asset")].map((label) => (
-                  <th key={label} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th key={label}>
                     {label}
                   </th>
                 ))}
-                <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <th>
                   <div className="space-y-1.5">
                     <span className="block">{translateOr(t, "ES_PM_AMC_APPLICABLE", "AMC applicable")}</span>
                     <label className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
@@ -310,7 +310,7 @@ export function TechnicianAssignmentStep({
                   translateOr(t, "ES_PM_EMAIL_ID", "Email ID"),
                   translateOr(t, "ES_PM_AMC_FIELD_STAFF", "AMC field staff"),
                 ].map((label) => (
-                  <th key={label} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th key={label}>
                     {label}
                   </th>
                 ))}
@@ -327,16 +327,16 @@ export function TechnicianAssignmentStep({
                 return (
                   <tr key={`${row.facilityId}-${row.componentType}-${row.componentSequence}`} className="border-b border-border/70">
                     {startsSiteGroup ? (
-                      <td rowSpan={siteAssetCount} className="px-5 py-4 align-middle font-semibold text-foreground">
+                      <td rowSpan={siteAssetCount} className="align-middle">
                         <p>{row.siteName}</p>
                       </td>
                     ) : null}
-                    <td className="px-5 py-4">
+                    <td>
                       <span className="inline-flex items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground">
                         {row.assetName}
                       </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td>
                       {existingAmc ? (
                         <div className="space-y-0.5">
                           <label className="flex items-center gap-2 text-sm text-foreground">
@@ -372,7 +372,7 @@ export function TechnicianAssignmentStep({
                         </label>
                       ) : null}
                     </td>
-                    <td className="px-5 py-4">
+                    <td>
                       <SearchableSelect
                         ariaLabel={`${translateOr(t, "ES_PM_VENDOR_ORGANIZATION", "Vendor Organization")}, ${rowLabel(row)}`}
                         value={assignment?.vendorOrgId ?? ""}
@@ -382,7 +382,7 @@ export function TechnicianAssignmentStep({
                         disabled={locked}
                       />
                     </td>
-                    <td className="px-5 py-4">
+                    <td>
                       <VendorUserSelect
                         rowLabel={rowLabel(row)}
                         organizationId={assignment?.vendorOrgId}
@@ -393,14 +393,14 @@ export function TechnicianAssignmentStep({
                         disabled={locked}
                       />
                     </td>
-                    <td className="px-5 py-4">
+                    <td>
                       <Input
                         value={assignment?.vendorEmail ?? ""}
                         disabled
                         placeholder={translateOr(t, "ES_PM_EMAIL_PLACEHOLDER", "email@example.com")}
                       />
                     </td>
-                    <td className="px-5 py-4">
+                    <td>
                       {row.componentType === "SOLAR" && isAmcApplicable(amcSetup, row) && !existingAmc ? (
                         <AmcFieldStaffSelect
                           rowLabel={rowLabel(row)}

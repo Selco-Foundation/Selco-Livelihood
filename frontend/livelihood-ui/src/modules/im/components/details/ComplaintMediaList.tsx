@@ -41,7 +41,7 @@ export function ComplaintMediaList({
                   target="_blank"
                   rel="noreferrer"
                   aria-label={label}
-                  className="overflow-hidden rounded-lg border border-border bg-muted/30"
+                  className="overflow-hidden rounded-lg border border-border bg-neutral-50"
                 >
                   <img
                     src={src}
@@ -63,7 +63,7 @@ export function ComplaintMediaList({
                 target="_blank"
                 rel="noreferrer"
                 aria-label={label}
-                className="flex aspect-square w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-border bg-muted/30 p-3 text-center transition-colors hover:bg-muted/50"
+                className="flex aspect-square w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-border bg-neutral-50 p-3 text-center transition-colors hover:bg-muted/50"
               >
                 <Icon className="h-8 w-8 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="line-clamp-2 w-full break-words text-xs text-muted-foreground">

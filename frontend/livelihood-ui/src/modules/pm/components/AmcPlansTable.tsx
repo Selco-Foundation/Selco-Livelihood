@@ -19,7 +19,7 @@ export function AmcPlansTable({ plans, isLoading }: Readonly<AmcPlansTableProps>
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold text-primary">{translateOr(t, "ES_PM_EDIT_AMC", "Edit AMC")}</h2>
+        <h2 className="livelihood-group-title">{translateOr(t, "ES_PM_EDIT_AMC", "Edit AMC")}</h2>
         <p className="text-sm text-muted-foreground">
           {translateOr(t, "ES_PM_EDIT_AMC_SECTION_DESC", "Select Edit on an installation plan to change its AMC schedule.")}
         </p>
@@ -36,23 +36,23 @@ export function AmcPlansTable({ plans, isLoading }: Readonly<AmcPlansTableProps>
         </div>
       ) : null}
       {!isLoading && publishedPlans.length > 0 ? (
-        <div className="livelihood-card overflow-hidden">
-          <table className="w-full border-collapse text-sm">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
+          <table className="livelihood-table">
             <thead>
-              <tr className="border-b border-border">
-                <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+              <tr>
+                <th>
                   {translateOr(t, "ES_PM_INSTALLATION_PLAN_NAME", "Installation Plan Name")}
                 </th>
-                <th className="px-5 py-3 text-right text-sm font-semibold text-ink-950">
+                <th className="text-right">
                   {translateOr(t, "ES_PM_ACTION", "Action")}
                 </th>
               </tr>
             </thead>
             <tbody>
               {publishedPlans.map(({ plan }) => (
-                <tr key={plan.id} className="border-b border-border/70 last:border-b-0 hover:bg-muted/40">
-                  <td className="px-5 py-4 font-semibold text-primary">{plan.name ?? "-"}</td>
-                  <td className="px-5 py-4 text-right">
+                <tr key={plan.id}>
+                  <td className="text-primary">{plan.name ?? "-"}</td>
+                  <td className="text-right">
                     <Button asChild variant="outline" size="sm">
                       <Link
                         to={pmEditAmcPath()}

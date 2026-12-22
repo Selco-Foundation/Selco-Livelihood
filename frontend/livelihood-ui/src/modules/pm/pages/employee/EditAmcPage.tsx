@@ -1,7 +1,7 @@
 import { amcErrorText, amcFieldStaffChangeText, employeeHomePath, translateOr, useTranslate } from "@/shared";
-import { Button, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
+import { Badge, Button, Notice, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Info, ListChecks, Plus, Power, Sun } from "lucide-react";
+import { ListChecks, Plus, Power, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AddAmcDialog } from "../../components/AddAmcDialog";
 import { AmcCompletionDialog } from "../../components/AmcCompletionDialog";
@@ -229,42 +229,41 @@ export function EditAmcPage() {
             </Button>
           </div>
 
-          <output className="flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm text-foreground">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-            <span>
-              {translateOr(
-                t,
-                "ES_PM_EDIT_AMC_INFO",
-                "End-user details are for reference and cannot be edited. The AMC start date can be set once the end user's installation is complete. Save becomes active once you change a value. The assigned vendor is changed from the Admin module.",
-              )}
-            </span>
-          </output>
+          <Notice variant="info" asOutput>
+            {translateOr(
+              t,
+              "ES_PM_EDIT_AMC_INFO",
+              "End-user details are for reference and cannot be edited. The AMC start date can be set once the end user's installation is complete. Save becomes active once you change a value. The assigned vendor is changed from the Admin module.",
+            )}
+          </Notice>
 
           {errors.length > 0 ? (
-            <div role="alert" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">
-                {translateOr(
-                  t,
-                  "ES_PM_AMC_SCHEDULE_INVALID",
-                  "Nothing was saved. Fix these rows and try again:",
-                )}
-              </p>
-              <ul className="list-disc pl-5 text-foreground">
-                {errors.map((error) => (
-                  <li key={error.id}>
-                    {error.endUserName}:{" "}
-                    {[
-                      ...(error.missing.length > 0
-                        ? [
-                            `${error.missing.map((field) => fieldLabels[field]).join(", ")} ${translateOr(t, "ES_PM_AMC_IS_REQUIRED", "is required")}`,
-                          ]
-                        : []),
-                      ...error.problems.map(problemText),
-                    ].join("; ")}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Notice variant="error" role="alert">
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {translateOr(
+                    t,
+                    "ES_PM_AMC_SCHEDULE_INVALID",
+                    "Nothing was saved. Fix these rows and try again:",
+                  )}
+                </p>
+                <ul className="list-disc pl-5">
+                  {errors.map((error) => (
+                    <li key={error.id}>
+                      {error.endUserName}:{" "}
+                      {[
+                        ...(error.missing.length > 0
+                          ? [
+                              `${error.missing.map((field) => fieldLabels[field]).join(", ")} ${translateOr(t, "ES_PM_AMC_IS_REQUIRED", "is required")}`,
+                            ]
+                          : []),
+                        ...error.problems.map(problemText),
+                      ].join("; ")}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Notice>
           ) : null}
 
           {planNotFound ? (
@@ -281,21 +280,21 @@ export function EditAmcPage() {
           {rowsReady && rows.length > 0 ? (
             <div className="livelihood-card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[2460px] border-collapse text-sm">
+                <table className="livelihood-table min-w-[2460px]">
                   <thead>
-                    <tr className="border-b border-border">
+                    <tr>
                       {readOnlyColumns.map((label) => (
-                        <th key={label} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                        <th key={label}>
                           {label}
                         </th>
                       ))}
                       {(["startDate", "frequencyMonths", "years"] as const).map((field) => (
-                        <th key={field} className="bg-accent px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                        <th key={field} className="bg-accent">
                           {fieldLabels[field]}
                         </th>
                       ))}
                       {computedColumns.map((label) => (
-                        <th key={label} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                        <th key={label}>
                           {label}
                         </th>
                       ))}
@@ -307,40 +306,32 @@ export function EditAmcPage() {
                       const running = isAmcRunning(row);
                       const dateLocked = isStartDateLocked(row);
                       return (
-                        <tr key={row.id} className="border-b border-border/70 last:border-b-0">
-                          <td className="px-5 py-4 font-semibold text-foreground">{row.endUserName}</td>
-                          <td className="px-5 py-4 text-foreground">{row.phoneNumber}</td>
-                          <td className="px-5 py-4 text-foreground">{row.state}</td>
-                          <td className="px-5 py-4 text-foreground">{row.district}</td>
-                          <td className="px-5 py-4 text-foreground">{row.block}</td>
-                          <td className="px-5 py-4">
-                            <span className="inline-flex items-center rounded-md bg-accent px-2 py-1 text-xs font-medium text-primary">
+                        <tr key={row.id}>
+                          <td>{row.endUserName}</td>
+                          <td>{row.phoneNumber}</td>
+                          <td>{row.state}</td>
+                          <td>{row.district}</td>
+                          <td>{row.block}</td>
+                          <td>
+                            <Badge variant="success">
                               {translateOr(t, "ES_PM_ASSET_SOLAR", "Solar")}
-                            </span>
+                            </Badge>
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
+                          <td className="whitespace-nowrap">
                             {row.installedOn ? (
                               <span className="text-foreground">
                                 {translateOr(t, "ES_PM_AMC_INSTALLED_ON", "Installed")} {formatDate(row.installedOn)}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center rounded-md bg-warning px-2 py-1 text-xs font-medium text-warning-foreground">
+                              <Badge variant="warning">
                                 {translateOr(t, "ES_PM_AMC_NOT_INSTALLED", "Not installed yet")}
-                              </span>
+                              </Badge>
                             )}
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap">
-                            <span
-                              className={
-                                running
-                                  ? "inline-flex items-center rounded-md bg-accent px-2 py-1 text-xs font-medium text-primary"
-                                  : "inline-flex items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground"
-                              }
-                            >
-                              {statusLabels[row.status]}
-                            </span>
+                          <td className="whitespace-nowrap">
+                            <Badge variant={running ? "success" : "neutral"}>{statusLabels[row.status]}</Badge>
                           </td>
-                          <td className="w-[180px] bg-accent/40 px-5 py-4">
+                          <td className="w-[180px] bg-accent/40">
                             <DateField
                               hideLabel
                               label={`${fieldLabels.startDate}, ${row.endUserName}`}
@@ -364,7 +355,7 @@ export function EditAmcPage() {
                               </p>
                             ) : null}
                           </td>
-                          <td className="w-[170px] bg-accent/40 px-5 py-4">
+                          <td className="w-[170px] bg-accent/40">
                             <SearchableSelect
                               keepOrder
                               ariaLabel={`${fieldLabels.frequencyMonths}, ${row.endUserName}`}
@@ -382,7 +373,7 @@ export function EditAmcPage() {
                               }
                             />
                           </td>
-                          <td className="w-[150px] bg-accent/40 px-5 py-4">
+                          <td className="w-[150px] bg-accent/40">
                             <SearchableSelect
                               keepOrder
                               ariaLabel={`${fieldLabels.years}, ${row.endUserName}`}
@@ -398,12 +389,12 @@ export function EditAmcPage() {
                               onChange={(option) => updateRow(row.id, { years: option ? Number(option.code) : undefined })}
                             />
                           </td>
-                          <td className="px-5 py-4 whitespace-nowrap text-foreground">
+                          <td className="whitespace-nowrap">
                             <FirstAmcDue row={row} />
                           </td>
-                          <td className="px-5 py-4 text-foreground">{totalAmcActivities(row) ?? "-"}</td>
-                          <td className="px-5 py-4 text-foreground">{row.vendorName ?? "-"}</td>
-                          <td className="w-[240px] px-5 py-4">
+                          <td>{totalAmcActivities(row) ?? "-"}</td>
+                          <td>{row.vendorName ?? "-"}</td>
+                          <td className="w-[240px]">
                             <AmcFieldStaffSelect
                               rowLabel={row.endUserName}
                               organizationId={row.vendorOrgId}
@@ -412,7 +403,7 @@ export function EditAmcPage() {
                               disabled={!running}
                             />
                           </td>
-                          <td className="px-5 py-4">
+                          <td>
                             <div className="flex gap-2">
                             <Button
                               type="button"

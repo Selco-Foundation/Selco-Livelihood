@@ -15,8 +15,8 @@ export function PmKpis() {
 
   return (
     <StatTile
+      tone="blue"
       icon={<FolderKanban className="h-6 w-6" />}
-      iconClassName="bg-info text-info-foreground"
       label={translateOr(t, "ES_PM_TOTAL_PROJECTS", "Total Projects")}
       value={isLoading ? "-" : String(data?.totalCount ?? 0)}
       link={pmMyProjectsPath()}

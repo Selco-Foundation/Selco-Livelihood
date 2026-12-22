@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Input, Skeleton } from "@/ui";
+import { Input, Skeleton, RequiredMark } from "@/ui";
 import { ArrowLeftRight } from "lucide-react";
 import { boundaryDisplayName } from "../../utils/boundary";
 import { LGD_CODE_MAX_LENGTH, useBoundaryForm } from "../../hooks/use-boundary-form";
@@ -39,7 +39,7 @@ function LgdCodeField({ label, value, error, onChange }: LgdCodeFieldProps) {
     <div className="space-y-1.5">
       <label className="text-sm font-medium text-foreground">
         {label}
-        <span className="text-destructive"> *</span>
+        <RequiredMark />
       </label>
       <Input
         value={value}
@@ -99,7 +99,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">
                 {translateOr(t, "CS_STATE", "State")}
-                <span className="text-destructive"> *</span>
+                <RequiredMark />
               </label>
               <Input value={values.state} onChange={(event) => updateState(event.target.value)} />
             </div>
@@ -126,7 +126,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">
                 {translateOr(t, "CS_DISTRICT", "District")}
-                <span className="text-destructive"> *</span>
+                <RequiredMark />
               </label>
               <Input value={values.district} onChange={(event) => updateDistrict(event.target.value)} />
             </div>
@@ -152,7 +152,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
       <div className="space-y-1.5">
         <label className="text-sm font-medium text-foreground">
           {translateOr(t, "CS_BLOCK", "Block")}
-          <span className="text-destructive"> *</span>
+          <RequiredMark />
         </label>
         <Input value={values.block} onChange={(event) => updateBlock(event.target.value)} />
         {fieldErrors.block ? <p className="text-xs text-destructive">{fieldErrors.block}</p> : null}

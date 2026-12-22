@@ -18,13 +18,10 @@ Figma reference: [SELCO Redesign Handoff — Style Guidelines](https://www.figma
 - Typeface: **Poppins** for all text (headings, body, UI). No secondary/fallback typeface is defined
   in the source file — use `ui-sans-serif, system-ui, sans-serif` only as the browser fallback stack.
 - Weights used in the spec: `300` (Light), `400` (Regular), `500` (Medium), `600` (SemiBold).
-- ⚠️ **Action needed:** [`index.html`](../index.html) only loads weights `400;500;600` from Google
-  Fonts. The cover subtext ("Typography" tagline, 32px/48px) is specified at **weight 300**, which
-  isn't loaded — the browser will synthesize/fake-bold it instead of rendering true Light. Add `300` to
-  the Google Fonts URL if that cover treatment is implemented:
-  `family=Poppins:wght@300;400;500;600`.
-- Use the existing `.font-poppins` utility class (`src/ui/globals.css`) rather than repeating
-  `font-family: 'Poppins', ...` inline.
+- [`index.html`](../index.html) loads weights `300;400;500;600` from Google Fonts.
+- Poppins is the app's default font: `--font-sans` in `@theme inline` (`src/ui/globals.css`) makes it
+  the `font-sans` family Tailwind applies to `html`. Don't set `font-family` on components; there is no
+  per-component font class.
 
 ## 2. Type Scale
 

@@ -1,6 +1,7 @@
 import { translateOr, useTranslate } from "@/shared";
 import { cn } from "@/ui/lib/utils";
-import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/components/ui/select";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
@@ -60,21 +61,18 @@ export function Pagination({
         <label htmlFor="pagination-page-size">
           {translateOr(t, "ES_COMMON_ITEMS_PER_PAGE", "Items per Page")}
         </label>
-        <div className="relative">
-          <select
-            id="pagination-page-size"
-            className="livelihood-filter-select h-8 w-auto pr-7"
-            value={pageSizeLimit}
-            onChange={(event) => onPageSizeChange(Number(event.target.value))}
-          >
+        <Select value={String(pageSizeLimit)} onValueChange={(value) => onPageSizeChange(Number(value))}>
+          <SelectTrigger id="pagination-page-size" size="sm" className="min-w-16 cursor-pointer">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
             {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size} className="cursor-pointer">
+              <SelectItem key={size} value={String(size)} className="cursor-pointer">
                 {size}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        </div>
+          </SelectContent>
+        </Select>
       </div>
       {showPageNavigation ? (
         <div className="flex min-w-0 items-center gap-2">
@@ -82,7 +80,7 @@ export function Pagination({
             type="button"
             disabled={!canGoPrev}
             onClick={onPrevPage}
-            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-base font-medium text-ink-950 transition-colors disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-base font-medium text-ink-950 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:pointer-events-none disabled:text-neutral-500"
           >
             <ArrowLeft className="size-6" strokeWidth={1.5} />
             {translateOr(t, "CS_COMMON_PREVIOUS", "Previous")}
@@ -100,10 +98,10 @@ export function Pagination({
                 onClick={() => onPageChange(page)}
                 aria-current={page === currentPage ? "page" : undefined}
                 className={cn(
-                  "flex h-8 w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-base font-medium transition-colors",
+                  "flex h-8 w-[34px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-base font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20",
                   page === currentPage
                     ? "bg-primary-700 text-neutral-25"
-                    : "border border-neutral-300 bg-neutral-100 text-neutral-700 hover:border-primary-200 hover:bg-primary-100",
+                    : "border border-neutral-300 bg-neutral-100 text-neutral-700 hover:border-primary-200 hover:bg-primary-100 active:border-primary-200 active:bg-primary-100",
                 )}
               >
                 {page + 1}
@@ -115,7 +113,7 @@ export function Pagination({
             type="button"
             disabled={!canGoNext}
             onClick={onNextPage}
-            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-base font-medium text-ink-950 transition-colors disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-base font-medium text-ink-950 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:pointer-events-none disabled:text-neutral-500"
           >
             {translateOr(t, "CS_COMMON_NEXT", "Next")}
             <ArrowRight className="size-6" strokeWidth={1.5} />

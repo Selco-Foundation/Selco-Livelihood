@@ -111,7 +111,7 @@ export function ComplaintActionBar({
                 triggerAriaExpanded={menuOpen}
               />
               {menuOpen ? (
-                <div className="absolute right-0 bottom-full z-20 mb-2 min-w-[220px] rounded-lg border border-border bg-card p-1 shadow-lg">
+                <div className="absolute right-0 bottom-full z-20 mb-2 min-w-[220px] rounded-lg border border-border bg-card p-1 shadow-floating">
                   {availableActions.map((action) => (
                     <button
                       key={action.action}

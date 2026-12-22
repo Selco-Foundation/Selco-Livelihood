@@ -1,6 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { cn } from "@/ui";
-import { AlertTriangle, Info } from "lucide-react";
+import { Notice } from "@/ui";
 
 interface IngestionStatusBlocksProps {
   /** The owning ingestion hook's current status. */
@@ -25,26 +24,23 @@ export function IngestionStatusBlocks({
   compact = false,
 }: Readonly<IngestionStatusBlocksProps>) {
   const { t } = useTranslate();
-  const box = compact ? "w-full rounded-lg border p-3 text-left" : "rounded-lg border p-4";
-  const text = compact ? "text-xs font-medium" : "text-sm font-medium";
+  const compactClass = compact ? "w-full px-3 py-2 text-left text-xs" : undefined;
 
   if (status !== "error") {
     return null;
   }
 
-  // Amber rather than red, and Info rather than AlertTriangle: nothing has gone wrong, there is
-  // just nothing to download or upload until the Project Manager changes something.
-  const Icon = isGuidance ? Info : AlertTriangle;
-  const tone = isGuidance
-    ? { box: "border-amber-300 bg-amber-50", icon: "text-amber-600", text: "text-amber-800" }
-    : { box: "border-destructive/30 bg-destructive/5", icon: "text-destructive", text: "text-destructive" };
-
+  // Warning (amber) rather than error (red): nothing has gone wrong, there is just nothing to
+  // download or upload until the Project Manager changes something.
   return (
-    <div className={cn("flex items-center gap-2", tone.box, box)} role={isGuidance ? "status" : "alert"}>
-      <Icon className={cn("size-4 shrink-0", tone.icon)} />
-      <p className={cn("min-w-0 wrap-anywhere", text, tone.text)}>
+    <Notice
+      variant={isGuidance ? "warning" : "error"}
+      className={compactClass}
+      role={isGuidance ? "status" : "alert"}
+    >
+      <p className="min-w-0 wrap-anywhere font-medium">
         {errorMessage ?? translateOr(t, "ES_PM_ACTION_FAILED", "Something went wrong. Please try again.")}
       </p>
-    </div>
+    </Notice>
   );
 }

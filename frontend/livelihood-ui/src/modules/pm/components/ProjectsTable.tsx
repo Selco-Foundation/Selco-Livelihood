@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Skeleton } from "@/ui";
+import { Badge, Skeleton } from "@/ui";
 import { Link } from "@tanstack/react-router";
 import type { ProjectStatusWrapper } from "../types/project";
 import { formatDate } from "../utils/format-date";
@@ -43,20 +43,20 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
   }
 
   return (
-    <div className="livelihood-card overflow-hidden">
+    <div className="livelihood-card livelihood-table-card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[900px] border-collapse text-sm">
+        <table className="livelihood-table min-w-[900px]">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {columns.map((column) => (
-                <th key={column.key} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <th key={column.key}>
                   {column.label}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {projects.map(({ project, status }, index) => {
+            {projects.map(({ project, status }) => {
               const isDraft = isDraftStatus(status);
               // Anything past DRAFT has a real project record to open — the workflow's actual
               // states beyond "SCHEDULED" (e.g. ASSIGNED_TO_FIELD_STAFF, SUBMITTED_BY_FIELD_STAFF)
@@ -70,11 +70,8 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
                   : fullStateText || project.address?.boundary || "-";
 
               return (
-                <tr
-                  key={project.id}
-                  className={"border-b border-border/70 hover:bg-muted/40" + (index % 2 === 1 ? " bg-accent" : "")}
-                >
-                  <td className="px-5 py-4 font-semibold text-foreground">
+                <tr key={project.id}>
+                  <td>
                     {isNavigable && project.id ? (
                       <Link
                         to={pmProjectDetailsPath()}
@@ -87,20 +84,20 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
                       (project.name ?? "-")
                     )}
                   </td>
-                  <td className="px-5 py-4 text-foreground" title={fullStateText || project.address?.boundary}>
+                  <td title={fullStateText || project.address?.boundary}>
                     {stateSummary}
                   </td>
-                  <td className="px-5 py-4 text-foreground">{formatDate(project.startDate)}</td>
-                  <td className="px-5 py-4 text-foreground">{formatDate(project.endDate)}</td>
-                  <td className="px-5 py-4">
-                    <span className="livelihood-sla-badge">{formatStatusLabel(t, status)}</span>
+                  <td>{formatDate(project.startDate)}</td>
+                  <td>{formatDate(project.endDate)}</td>
+                  <td>
+                    <Badge variant={isDraft ? "neutral" : "success"}>{formatStatusLabel(t, status)}</Badge>
                   </td>
-                  <td className="px-5 py-4">
+                  <td>
                     {isDraft && project.id ? (
                       <Link
                         to={pmCreateProjectPath()}
                         search={{ projectId: project.id, step: 3 }}
-                        className="font-semibold text-primary hover:underline"
+                        className="livelihood-link-button"
                         onClick={(event) => event.stopPropagation()}
                       >
                         {translateOr(t, "ES_PM_RESUME_SETUP", "Resume setup")}

@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Button, Pagination } from "@/ui";
+import { Badge, Button, Pagination } from "@/ui";
 import { CheckCircle2, Download, FileSpreadsheet, Info, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useFacility } from "@/shared/hooks/use-facility";
@@ -98,17 +98,12 @@ function SolutionTemplateCard({
       <div className="grid gap-4 sm:grid-cols-[minmax(0,220px)_1fr]">
         <div>
           <p className="font-semibold text-primary">{solutionName}</p>
-          <span
-            className={
-              "mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium " +
-              (uploaded ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")
-            }
-          >
+          <Badge variant={uploaded ? "success" : "neutral"} className="mt-2">
             {uploaded ? <CheckCircle2 className="size-3" /> : null}
             {uploaded
               ? translateOr(t, "ES_PM_TEMPLATE_UPLOADED", "Template uploaded")
               : translateOr(t, "ES_PM_TEMPLATE_NOT_UPLOADED", "Not uploaded yet")}
-          </span>
+          </Badge>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
             {translateOr(t, "ES_PM_ASSIGNED_SITES", "Assigned Sites")} ({assignedSites.length})
           </p>

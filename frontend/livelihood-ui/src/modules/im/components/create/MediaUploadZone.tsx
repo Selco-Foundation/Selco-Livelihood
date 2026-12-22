@@ -134,8 +134,8 @@ export function MediaUploadZone({
           (disabled || uploading) && "cursor-not-allowed opacity-60",
         )}
       >
-        <div className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">
-          <Icon className="size-5" />
+        <div className="livelihood-icon-circle">
+          <Icon />
         </div>
         <span className="text-sm text-muted-foreground">
           {uploading ? translateOr(t, "CS_COMMON_UPLOADING", "Uploading...") : hint}

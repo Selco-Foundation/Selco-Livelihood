@@ -22,7 +22,6 @@ export function ComplaintMediaSection({
     <FormSectionCard
       icon={ImageIcon}
       title={translateOr(t, "CS_COMMON_ATTACHMENTS", "Attachments")}
-      titleClassName="text-base font-semibold text-ink-950"
       divider
     >
       <ComplaintMediaList images={images} videos={videos} />

@@ -21,8 +21,7 @@ import {
   FormLabel,
   FormMessage,
   Input,
-  toast,
-} from "@/ui";
+  toast, RequiredMark } from "@/ui";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -178,9 +177,9 @@ export function LoginPage() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm leading-[21px] font-medium text-ink-950">
-                    {translateOr(t, "CORE_LOGIN_USERNAME_LABEL", "Username")}{" "}
-                    <span className="text-destructive">*</span>
+                  <FormLabel className="text-sm font-medium text-ink-950">
+                    {translateOr(t, "CORE_LOGIN_USERNAME_LABEL", "Username")}
+                    <RequiredMark />
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -191,7 +190,7 @@ export function LoginPage() {
                         "CORE_LOGIN_USERNAME_PLACEHOLDER",
                         "Enter your username",
                       )}
-                      className="h-9 rounded border-ink-300 px-3 py-2 text-sm leading-[21px] text-ink-950 placeholder:text-ink-400"
+                      className="py-2"
                       {...field}
                     />
                   </FormControl>
@@ -209,7 +208,7 @@ export function LoginPage() {
               headerExtra={
                 <Link
                   to={employeeForgotPasswordPath()}
-                  className="text-sm leading-[21px] font-medium text-primary hover:underline"
+                  className="text-sm font-medium text-primary hover:underline"
                 >
                   {translateOr(t, "CORE_LOGIN_FORGOT_PASSWORD", "Forgot Password?")}
                 </Link>
