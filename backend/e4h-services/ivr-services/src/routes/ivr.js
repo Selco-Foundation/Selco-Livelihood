@@ -41,6 +41,10 @@ function baseUrl(req) {
     return `${publicOrigin(req)}${contextPath}`;
 }
 
+function assetLabel(asset, assetTypeNames) {
+    return assetTypeNames[asset.assetTypeID] || asset.assetTypeID || asset.name;
+}
+
 function verifyPlivoSignature(req, res, next) {
     const signature = req.get('X-Plivo-Signature-V3');
     const nonce = req.get('X-Plivo-Signature-V3-Nonce');
@@ -116,9 +120,13 @@ async function presentAssetMenu({ req, res, callId, facilityId, language }) {
         return res.type('text/xml').send(xml.response(speakEl + xml.hangup()));
     }
 
+    const assetTypeNames = await setu.findAssetTypeNames();
     const actionUrl = `${baseUrl(req)}/ivr/asset?retry=0`;
     const speakEl = await speech.phraseXml(
-        prompts.assetSelectionPieces(assets.map((a) => ({ asset_name: a.name })), language),
+        prompts.assetSelectionPieces(
+            assets.map((asset) => ({ asset_name: assetLabel(asset, assetTypeNames) })),
+            language
+        ),
         language,
         baseUrl(req)
     );
@@ -957,11 +965,13 @@ router.post('/asset', async (req, res) => {
         const facilityId = sessionRows[0].facility_id;
 
         const assets = await setu.findAssetsByFacility(facilityId);
+        const assetTypeNames = await setu.findAssetTypeNames();
+        const assetMenu = assets.map((asset) => ({ asset_name: assetLabel(asset, assetTypeNames) }));
 
         if (digits === '9' && assets.length < 9) {
             const actionUrl = `${baseUrl(req)}/ivr/asset?retry=0`;
             const speakEl = await speech.phraseXml(
-                prompts.assetSelectionPieces(assets.map((a) => ({ asset_name: a.name })), language),
+                prompts.assetSelectionPieces(assetMenu, language),
                 language,
                 baseUrl(req)
             );
@@ -979,7 +989,7 @@ router.post('/asset', async (req, res) => {
                 res,
                 retry,
                 actionPath: '/ivr/asset',
-                innerPieces: prompts.assetSelectionPieces(assets.map((a) => ({ asset_name: a.name })), language),
+                innerPieces: prompts.assetSelectionPieces(assetMenu, language),
                 language,
                 noInput: !digits,
                 onGiveUp: () => markSession(callId, { status: 'ABANDONED', ended_at: new Date() }),
@@ -988,7 +998,7 @@ router.post('/asset', async (req, res) => {
 
         await markSession(callId, {
             asset_type: selected.assetTypeID,
-            asset_name: selected.name,
+            asset_name: assetLabel(selected, assetTypeNames),
             setu_asset_id: selected.assetId,
             boundary_code: selected.boundaryCode,
         });
