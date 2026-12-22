@@ -269,3 +269,209 @@ class _BookmarkPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+/// One asset of a centre in [FieldCentreCard]: name, spec line, chip,
+/// (label, value) rows, an optional "Filled" bar and its actions.
+class FieldAssetPanel {
+  const FieldAssetPanel({
+    required this.name,
+    required this.statusLabel,
+    required this.statusTone,
+    this.key,
+    this.spec = '',
+    this.details = const [],
+    this.progress,
+    this.progressCaption,
+    this.alert,
+    this.actions = const [],
+  });
+
+  final Key? key;
+  final String name;
+
+  /// Grey line under the name ("RM-200, 1 HP"); hidden when empty.
+  final String spec;
+  final String statusLabel;
+  final FieldChipTone statusTone;
+  final List<(String, String)> details;
+
+  /// 0..1 "Filled" bar.
+  final double? progress;
+  final String? progressCaption;
+
+  /// Red line under the name (e.g. the rejection reason).
+  final String? alert;
+
+  /// One full-width button or two side by side.
+  final List<Widget> actions;
+}
+
+/// A centre (end user site) in the Installations list with its assets:
+/// name, place, bookmark, expand; collapsed it says how many assets
+/// ([countLabel]), expanded it shows the phone and one panel per asset,
+/// stacked (design "multi-asset card").
+class FieldCentreCard extends StatelessWidget {
+  const FieldCentreCard({
+    super.key,
+    required this.title,
+    required this.place,
+    required this.countLabel,
+    required this.assets,
+    required this.expanded,
+    required this.onToggle,
+    required this.expandLabel,
+    required this.collapseLabel,
+    this.phone = '',
+    this.bookmarked = false,
+    this.bookmarkBusy = false,
+    this.onBookmark,
+    this.bookmarkLabel = 'Bookmark',
+    this.removeBookmarkLabel = 'Remove bookmark',
+  });
+
+  final String title;
+
+  /// "District, Block"; hidden when empty.
+  final String place;
+
+  /// "3 assets", shown when collapsed.
+  final String countLabel;
+  final List<FieldAssetPanel> assets;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final String expandLabel;
+  final String collapseLabel;
+
+  /// End user phone, shown when expanded; hidden when empty.
+  final String phone;
+  final bool bookmarked;
+  final bool bookmarkBusy;
+
+  /// Null hides the bookmark button.
+  final VoidCallback? onBookmark;
+  final String bookmarkLabel;
+  final String removeBookmarkLabel;
+
+  Widget _meta(String icon, String text) => Row(children: [
+        FieldIcon(icon, size: FieldSize.iconSm, color: FieldColors.neutral600),
+        const SizedBox(width: FieldSpace.s1),
+        Expanded(
+          child: Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FieldText.caption.copyWith(color: FieldColors.neutral600, height: 20 / 12)),
+        ),
+      ]);
+
+  Widget _panel(FieldAssetPanel a) => Container(
+        key: a.key,
+        margin: const EdgeInsets.only(top: FieldSpace.s3),
+        padding: const EdgeInsets.all(FieldSpace.s3),
+        decoration: BoxDecoration(
+          color: FieldColors.primary50,
+          borderRadius: BorderRadius.circular(FieldRadius.md),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(a.name, style: FieldText.body7),
+                if (a.spec.isNotEmpty)
+                  Text(a.spec, style: FieldText.caption.copyWith(color: FieldColors.textSecondary)),
+              ]),
+            ),
+            const SizedBox(width: FieldSpace.s2),
+            FieldChip(a.statusLabel, tone: a.statusTone),
+          ]),
+          if (a.alert != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: FieldIcon(FieldIcons.alert, size: 14, color: FieldColors.error),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: Text(a.alert!, style: FieldText.caption.copyWith(color: FieldColors.error))),
+              ]),
+            ),
+          for (final d in a.details)
+            Padding(
+              padding: const EdgeInsets.only(top: FieldSpace.s2),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 2, child: Text(d.$1, style: FieldText.caption.copyWith(color: FieldColors.textSecondary))),
+                Expanded(flex: 3, child: Text(d.$2, style: FieldText.captionMedium)),
+              ]),
+            ),
+          if (a.progress != null) ...[
+            const SizedBox(height: 11),
+            FieldProgressBar(value: a.progress!.clamp(0.0, 1.0), caption: a.progressCaption),
+          ],
+          if (a.actions.isNotEmpty) ...[
+            const SizedBox(height: FieldSpace.s3),
+            if (a.actions.length == 1)
+              a.actions.first
+            else
+              Row(children: [
+                for (var i = 0; i < a.actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: FieldSpace.s3),
+                  Expanded(child: a.actions[i]),
+                ],
+              ]),
+          ],
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: FieldSpace.s3, vertical: FieldSpace.s4),
+      decoration: BoxDecoration(
+        color: FieldColors.surface,
+        border: Border.all(color: FieldColors.borderAccent, width: 0.5),
+        borderRadius: BorderRadius.circular(FieldRadius.xl),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: const EdgeInsets.only(top: 1), child: Text(title, style: FieldText.body10)),
+              if (place.isNotEmpty) _meta(FieldIcons.mapPin, place),
+            ]),
+          ),
+          const SizedBox(width: FieldSpace.s2),
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (onBookmark != null) ...[
+                _CardIcon(
+                  icon: bookmarkBusy ? null : FieldIcons.bookmark,
+                  filled: bookmarked,
+                  label: bookmarked ? removeBookmarkLabel : bookmarkLabel,
+                  toggled: bookmarked,
+                  onTap: bookmarkBusy ? null : onBookmark,
+                ),
+                const SizedBox(width: FieldSpace.s1),
+              ],
+              _CardIcon(
+                icon: expanded ? FieldIcons.chevronUp : FieldIcons.chevronDown,
+                label: expanded ? collapseLabel : expandLabel,
+                expanded: expanded,
+                onTap: onToggle,
+              ),
+            ]),
+          ),
+        ]),
+        if (!expanded)
+          Padding(
+            padding: const EdgeInsets.only(top: FieldSpace.s2),
+            child: Text(countLabel, style: FieldText.caption.copyWith(color: FieldColors.textSecondary)),
+          )
+        else ...[
+          if (phone.isNotEmpty) _meta(FieldIcons.phone, phone),
+          for (final a in assets) _panel(a),
+        ],
+      ]),
+    );
+  }
+}

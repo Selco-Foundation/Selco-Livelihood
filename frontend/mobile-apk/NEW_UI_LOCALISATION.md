@@ -5,22 +5,44 @@ All `NEW_UI_` texts added by the new UI, to upload to localisation in one go at 
 from `lib/features/i18n/*.dart`: do not edit by hand, run the script after adding texts.
 Old keys the new UI reuses are not listed; they already exist.
 
-Total: 62 keys.
+Total: 156 keys.
 
 | Key | English | Used in |
 |---|---|---|
-| `NEW_UI_AMC_CLEAR_SEARCH` | Clear search | amc_text.dart |
+| `NEW_UI_AMC_CLEAR_SEARCH` | Clear search | amc_text.dart, installations_text.dart |
 | `NEW_UI_AMC_CONTINUE` | Continue AMC Report | amc_text.dart |
 | `NEW_UI_AMC_COUNT` | {n} visits | amc_text.dart |
 | `NEW_UI_AMC_COUNT_ONE` | 1 visit | amc_text.dart |
-| `NEW_UI_AMC_OFFLINE` | No network. Showing what is saved on this phone. | amc_text.dart |
+| `NEW_UI_AMC_FAILED_SEND` | This report could not be sent. Submit it again. | amc_text.dart |
+| `NEW_UI_AMC_FINISH_FIRST` | Finish the other steps first | solar_text.dart |
+| `NEW_UI_AMC_FORM_STEP` | AMC Form | amc_text.dart |
+| `NEW_UI_AMC_FORM_SUB` | Readings and checks | amc_text.dart |
+| `NEW_UI_AMC_OFFLINE` | No network. Showing what is saved on this phone; the list may not be complete. | amc_text.dart |
+| `NEW_UI_AMC_PHOTOS_SUB` | You with the end user at the system | amc_text.dart |
+| `NEW_UI_AMC_PHOTO_COUNT` | {n} photos | amc_text.dart |
+| `NEW_UI_AMC_PHOTO_COUNT_ONE` | 1 photo | amc_text.dart |
+| `NEW_UI_AMC_REJECTED` | Report rejected | amc_text.dart |
+| `NEW_UI_AMC_REJECTED_BODY` | Correct the report and submit it again. | amc_text.dart |
+| `NEW_UI_AMC_REPORT_TITLE` | AMC Report | amc_text.dart |
 | `NEW_UI_AMC_SEARCH` | Search by end user name or phone | amc_text.dart |
+| `NEW_UI_AMC_SEND_SUB` | Send the report, then enter the end user code | amc_text.dart |
+| `NEW_UI_AMC_SERVER_COPY` | Could not load from the server. Showing what is saved on this phone; the list may not be complete. | amc_text.dart |
 | `NEW_UI_AMC_START` | Start AMC Report | amc_text.dart |
-| `NEW_UI_CANCEL` | Cancel | shell_text.dart |
+| `NEW_UI_AMC_STATUS_FIRST` | Answer System Status first | amc_text.dart |
+| `NEW_UI_AMC_STATUS_SUB` | Is the system in use and working? | amc_text.dart |
+| `NEW_UI_AMC_STILL_OPEN` | Still open: {steps} | amc_text.dart, solar_text.dart |
+| `NEW_UI_CANCEL` | Cancel | report_text.dart, shell_text.dart |
 | `NEW_UI_CHANGE_LANGUAGE` | Change language | shell_text.dart |
 | `NEW_UI_CLOSE` | Close | amc_text.dart |
-| `NEW_UI_COLLAPSE` | Collapse | amc_text.dart |
-| `NEW_UI_EXPAND` | Expand | amc_text.dart |
+| `NEW_UI_COLLAPSE` | Collapse | amc_text.dart, installations_text.dart |
+| `NEW_UI_EXPAND` | Expand | amc_text.dart, installations_text.dart |
+| `NEW_UI_FORM_ENTER_A_NUMBER` | Enter a number | report_text.dart |
+| `NEW_UI_FORM_ENTER_MOBILE` | Enter 10-digit mobile number | report_text.dart |
+| `NEW_UI_FORM_ENTER_NUMBER` | Enter number | report_text.dart |
+| `NEW_UI_FORM_ENTER_VALUE` | Enter value | report_text.dart |
+| `NEW_UI_FORM_INVALID_MOBILE` | Enter a valid 10-digit mobile number | report_text.dart |
+| `NEW_UI_FORM_SAVE` | Save | amc_text.dart, report_text.dart |
+| `NEW_UI_FORM_TO_FILL` | {n} to fill | report_text.dart |
 | `NEW_UI_HELP_CRM_BODY` | Call our support team for help with your solar installation or AMC reports. | help_text.dart |
 | `NEW_UI_HELP_CRM_TITLE` | CRM Toll-free Number | help_text.dart |
 | `NEW_UI_HELP_FAQ_1_A` | Yes. Bookmark the installation while you have network. You can then fill every step offline,  | help_text.dart |
@@ -51,6 +73,22 @@ Total: 62 keys.
 | `NEW_UI_HOME_TAB_INSTALLATION` | Installation | home_text.dart |
 | `NEW_UI_HOME_VIEW_ALL` | View all | home_text.dart |
 | `NEW_UI_HOME_WELCOME_BACK` | Welcome back | home_text.dart |
+| `NEW_UI_INST_ASSETS` | {n} assets | installations_text.dart |
+| `NEW_UI_INST_ASSETS_ONE` | 1 asset | installations_text.dart |
+| `NEW_UI_INST_COUNT` | {n} installations | installations_text.dart |
+| `NEW_UI_INST_COUNT_ONE` | 1 installation | installations_text.dart |
+| `NEW_UI_INST_FILLED` | Filled | installations_text.dart |
+| `NEW_UI_INST_FILTER` | Filter | installations_text.dart |
+| `NEW_UI_INST_FILTER_APPLY` | Apply | installations_text.dart |
+| `NEW_UI_INST_FILTER_CLEAR` | Clear all | installations_text.dart |
+| `NEW_UI_INST_FILTER_NONE` | No matches | installations_text.dart |
+| `NEW_UI_INST_FILTER_SEARCH` | Search | installations_text.dart |
+| `NEW_UI_INST_LOAD_FAILED` | Could not load the installations. | installations_text.dart |
+| `NEW_UI_INST_OFFLINE` | No network. Showing what is saved on this phone; the list may not be complete. | installations_text.dart |
+| `NEW_UI_INST_OPEN_REPORT` | Open Report | installations_text.dart |
+| `NEW_UI_INST_SOLAR_SYSTEM` | Solar System | installations_text.dart |
+| `NEW_UI_INST_STATUS_IN_PROGRESS` | In progress | installations_text.dart |
+| `NEW_UI_INST_STATUS_SYNC` | Waiting to sync | installations_text.dart |
 | `NEW_UI_LOGIN_HELP_LINK` | Visit the Help Section | shell_text.dart |
 | `NEW_UI_LOGIN_HELP_PREFIX` | Trouble logging in? | shell_text.dart |
 | `NEW_UI_LOGIN_HIDE_PASSWORD` | Hide password | shell_text.dart |
@@ -63,21 +101,77 @@ Total: 62 keys.
 | `NEW_UI_LOGIN_USER_ID_REQUIRED` | Enter your user ID | shell_text.dart |
 | `NEW_UI_LOGOUT_BODY` | Reports you haven't sent stay saved on this phone. You'll need your user ID and password to log in again. | shell_text.dart |
 | `NEW_UI_LOGOUT_TITLE` | Log out? | shell_text.dart |
+| `NEW_UI_MACHINE_DETAILS` | Machine details | machine_text.dart |
+| `NEW_UI_MACHINE_FORM_UNAVAILABLE` | Machine form configuration is unavailable. | machine_text.dart |
+| `NEW_UI_MACHINE_PHOTOS` | Photos and videos | machine_text.dart |
+| `NEW_UI_MACHINE_REQUIRED_N` | Required: {n} | machine_text.dart |
 | `NEW_UI_MENU` | Menu | shell_text.dart |
 | `NEW_UI_MENU_HELP` | Help Section | shell_text.dart |
 | `NEW_UI_NAV_AMC` | AMC | shell_text.dart |
 | `NEW_UI_NAV_INSTALLATIONS` | Installations | shell_text.dart |
+| `NEW_UI_PAGE_SAVED` | {page} saved. | solar_text.dart |
+| `NEW_UI_PHOTOS_PHOTO_N` | Photo {n} | report_text.dart |
+| `NEW_UI_PHOTOS_REPLACE` | Replace photo | report_text.dart |
+| `NEW_UI_PICK_DATE` | Select date | report_text.dart |
+| `NEW_UI_PICK_SELECT` | Select | report_text.dart |
+| `NEW_UI_PICK_TIME` | Select time | report_text.dart |
 | `NEW_UI_POLICY_LOAD_FAILED` | Could not open this page. Check your network and try again. | help_text.dart |
+| `NEW_UI_REJ_ON` | Rejected on {date} | report_text.dart |
+| `NEW_UI_REJ_REVIEWER` | Reviewer: | report_text.dart |
+| `NEW_UI_REPORT_DOCUMENTS` | Report documents | report_text.dart |
+| `NEW_UI_REPORT_PHOTOS_SUB` | Photos of the installation | solar_text.dart |
+| `NEW_UI_REPORT_SAVED` | Saved on this phone as you type. Do the steps in any order. | solar_text.dart |
+| `NEW_UI_REPORT_STEPS_DONE` | {n} of {m} steps done | report_text.dart |
+| `NEW_UI_REPORT_STEP_DONE` | Done | report_text.dart |
+| `NEW_UI_REPORT_STEP_LOCKED` | Locked | report_text.dart |
+| `NEW_UI_REPORT_STEP_NOT_STARTED` | Not started | report_text.dart |
+| `NEW_UI_REPORT_STEP_VIEW` | View | report_text.dart |
+| `NEW_UI_SEND_FINISH_FIRST` | Finish the other steps first | amc_text.dart |
+| `NEW_UI_SOLAR_ADD_FILE` | Add file | solar_text.dart |
+| `NEW_UI_SOLAR_ASSOCIATED_MACHINES` | Associated Machines | solar_text.dart |
+| `NEW_UI_SOLAR_ASSOCIATED_MACHINES_SUB` | Machines on this system (view only) | solar_text.dart |
+| `NEW_UI_SOLAR_CODE_HELP` | Send a code to the end user and enter it here to send the report. | solar_text.dart |
+| `NEW_UI_SOLAR_CODE_NETWORK` | Sending the code and checking it need network. | solar_text.dart |
+| `NEW_UI_SOLAR_CODE_TITLE` | End user code | solar_text.dart |
+| `NEW_UI_SOLAR_FIX_FIELDS` | Fill in the marked fields | solar_text.dart |
+| `NEW_UI_SOLAR_FORM_SUB` | Fill in the form | solar_text.dart |
+| `NEW_UI_SOLAR_INVOICE_SEND` | Invoice and Send | solar_text.dart |
+| `NEW_UI_SOLAR_INVOICE_SEND_SUB` | Completion report, invoice number and the end user code | solar_text.dart |
+| `NEW_UI_SOLAR_MACHINES_UNAVAILABLE` | Associated machine data is unavailable. | solar_text.dart |
+| `NEW_UI_SOLAR_NO_FORMS` | Required BOM form configuration is unavailable. Refresh master data to continue. | solar_text.dart |
+| `NEW_UI_SOLAR_REMOVE_FILE` | Remove file | solar_text.dart |
+| `NEW_UI_SOLAR_REPORT_TITLE` | Installation report | solar_text.dart |
+| `NEW_UI_SOLAR_UNITS_N` | {n} units | solar_text.dart |
+| `NEW_UI_SOLAR_UNITS_NONE` | Count, details and photos | solar_text.dart |
+| `NEW_UI_SOLAR_UNITS_ONE` | 1 unit | solar_text.dart |
+| `NEW_UI_SOLAR_UNIT_N` | {unit} {n} | solar_text.dart |
+| `NEW_UI_SOLAR_VERIFY_FIRST` | Verify the end user code first | solar_text.dart |
 | `NEW_UI_SORT_DEFAULT` | Default order | amc_text.dart |
-| `NEW_UI_STATUS_IN_PROGRESS` | In progress | amc_text.dart |
+| `NEW_UI_STATUS_IN_PROGRESS` | In progress | amc_text.dart, report_text.dart |
 | `NEW_UI_STATUS_NEW` | New | amc_text.dart |
+| `NEW_UI_SYNC_COUNT` | {done} of {total} reports completed | solar_text.dart |
+| `NEW_UI_UNIT_ADD_PHOTO` | Add photo | report_text.dart |
+| `NEW_UI_UNIT_HOW_MANY_BATTERIES` | How many batteries | solar_text.dart |
+| `NEW_UI_UNIT_HOW_MANY_INVERTERS` | How many inverter/ PCU units? | solar_text.dart |
+| `NEW_UI_UNIT_HOW_MANY_PANELS` | How many panels | solar_text.dart |
+| `NEW_UI_UNIT_REMOVE_PHOTO` | Remove photo | report_text.dart |
+| `NEW_UI_UNIT_SAVE_FAILED` | Couldn't save. Please try again. | amc_text.dart, solar_text.dart |
+| `NEW_UI_UNIT_SELECT` | Select | report_text.dart |
+| `NEW_UI_UNIT_TAKE_PHOTO` | Take photo | report_text.dart |
+| `NEW_UI_UNIT_TAKE_PHOTO_SUB` | Use the phone camera | report_text.dart |
+| `NEW_UI_UNIT_UPLOAD_PHOTO` | Upload from phone | report_text.dart |
+| `NEW_UI_UNIT_UPLOAD_PHOTO_SUB` | Pick a photo from the gallery | report_text.dart |
+| `NEW_UI_VIEWER_CLOSE` | Close | report_text.dart |
+| `NEW_UI_VIEWER_FAILED` | Couldn't open this file. | report_text.dart |
+| `NEW_UI_VIEWER_PAUSE` | Pause | report_text.dart |
+| `NEW_UI_VIEWER_PLAY` | Play | report_text.dart |
 
 ## Old keys the new UI reuses
 
 Not uploaded: they should already be on the server. Check each exists in every environment
 before QA; a missing one shows its English now and its raw key after the switch-over (X1).
 
-Total: 73 keys.
+Total: 196 keys.
 
 | Key | English (fallback) | Used in |
 |---|---|---|
@@ -93,7 +187,28 @@ Total: 73 keys.
 | `AMC_HOME_FORM_SCHEMA_LOAD_FAILED` | Could not load the AMC form. Try again. | home_text.dart |
 | `AMC_HOME_VIEW_SCHEDULE` | View Schedule | amc_text.dart |
 | `AMC_INBOX_NO_VISITS_TO_DISPLAY` | No visits to display | amc_text.dart |
+| `AMC_MEDIA_UPLOAD_PHOTO_REQUIRED` | Photo is required | amc_text.dart |
+| `AMC_MEDIA_UPLOAD_PHOTO_SAVE_FAILED` | Failed to save the photo. Please try again. | amc_text.dart |
+| `AMC_MEDIA_UPLOAD_VERIFICATION_PHOTO_INSTRUCTION` | Take a photo of yourself with the end user in front of the system. | amc_text.dart |
+| `AMC_MEDIA_UPLOAD_VERIFICATION_PHOTO_TITLE` | Verification Photograph | amc_text.dart |
 | `AMC_NUMBER` | AMC Number | amc_text.dart |
+| `AMC_OTP_ENTER_CODE` | Enter AMC Service completion code | amc_text.dart |
+| `AMC_OTP_INSTRUCTION` | Please ask the end user for the AMC Service completion code | amc_text.dart |
+| `AMC_OTP_INVALID_CODE` | Invalid AMC Service completion code. Please check and try again. | amc_text.dart |
+| `AMC_OTP_MASKED_PHONE` | XXXXXX | amc_text.dart |
+| `AMC_OTP_NETWORK_WARNING` | If there is no network, the service completion code may not be delivered. You can collect and submit it later from Pending Approval section. | amc_text.dart |
+| `AMC_OTP_OFFLINE` | You are offline. Connect to the internet and try again. | amc_text.dart |
+| `AMC_OTP_RECEIVER_INSTRUCTION_1` | Service completion code is delivered to | amc_text.dart |
+| `AMC_OTP_RECEIVER_INSTRUCTION_2` | on phone number | amc_text.dart |
+| `AMC_OTP_REPORT_APPROVED` | Code verified. AMC report approved. | amc_text.dart |
+| `AMC_OTP_REPORT_SENT_FOR_REVIEW` | Code verified. AMC report sent for review. | amc_text.dart |
+| `AMC_OTP_RESENDING` | Resending... | amc_text.dart |
+| `AMC_OTP_RESEND_CODE` | Resend AMC Service completion code | amc_text.dart |
+| `AMC_OTP_RESEND_FAILED` | Failed to resend the AMC Service completion code. Please try again. | amc_text.dart |
+| `AMC_OTP_RESEND_SUCCESS` | AMC Service completion code resent successfully | amc_text.dart |
+| `AMC_OTP_SERVER_UNREACHABLE` | Unable to reach the server. Please try again later. | amc_text.dart |
+| `AMC_OTP_SUBMIT_FAILED` | Failed to submit the AMC report. Please try again. | amc_text.dart |
+| `AMC_OTP_VERIFY_SUCCESS` | AMC Service completion code verified successfully | amc_text.dart |
 | `AMC_REPORT_HOME_NEW_AMC_REPORT` | New AMC Report | amc_text.dart |
 | `AMC_SCHEDULE_COUNT` | {count} visits in the next {days} days | amc_text.dart |
 | `AMC_SCHEDULE_DOWNLOAD` | Download Excel | amc_text.dart |
@@ -119,30 +234,99 @@ Total: 73 keys.
 | `AMC_SELECT_FACILITY_NO_DELAYED_VISITS_FOUND` | No delayed visits found | amc_text.dart |
 | `AMC_SELECT_FACILITY_NO_VISITS_FOUND` | No visits found | amc_text.dart |
 | `AMC_SELECT_FACILITY_SUBMIT_FOR_APPROVAL` | Submit for Approval | amc_text.dart |
-| `COMMON_HOME` | Home | shell_text.dart |
+| `AMC_SYSTEM_STATUS_DESCRIPTION` | Answer these questions before filling the AMC report. | amc_text.dart |
+| `AMC_SYSTEM_STATUS_FUNCTIONAL_QUESTION` | Is the system functional? | amc_text.dart |
+| `AMC_SYSTEM_STATUS_FUNCTIONAL_SOLAR_ONLY` | Solar system only | amc_text.dart |
+| `AMC_SYSTEM_STATUS_IN_USE_QUESTION` | Is the end user using the system? | amc_text.dart |
+| `AMC_SYSTEM_STATUS_POC_NOTIFIED` | The Program POC has been notified that the system is not functional. | amc_text.dart |
+| `AMC_SYSTEM_STATUS_POC_NOTIFY_FAILED` | Could not notify the Program POC. You can continue with the report. | amc_text.dart |
+| `AMC_SYSTEM_STATUS_POC_NOTIFY_QUEUED` | You are offline. The Program POC will be notified when you are back online. | amc_text.dart |
+| `AMC_SYSTEM_STATUS_TITLE` | System Status | amc_text.dart |
+| `ASSET_COUNT_BATTERIES` | Batteries | solar_text.dart |
+| `ASSET_COUNT_INVERTERS` | Inverter/PCUs | solar_text.dart |
+| `ASSET_COUNT_PANELS` | Panels | solar_text.dart |
+| `ASSET_FLOW_ADD_ALL_IMAGES` | Add all images for | solar_text.dart |
+| `ASSET_FLOW_ASSET_TYPE` | Type | solar_text.dart |
+| `ASSET_FLOW_CAPACITY` | Capacity | solar_text.dart |
+| `ASSET_FLOW_DETAILS` | Details | solar_text.dart |
+| `ASSET_FLOW_IMAGES` | Images | solar_text.dart |
+| `ASSET_FLOW_SCAN` | Scan | solar_text.dart |
+| `ASSET_FLOW_SCAN_SERIAL_NUMBER` | Scan Serial Number | solar_text.dart |
+| `ASSET_FLOW_SERIAL_NUMBER` | Serial Number | solar_text.dart |
+| `ASSET_FLOW_SUPPORTING_PHOTO` | Supporting Photo | solar_text.dart |
+| `ASSET_FLOW_UPLOAD_IMAGES` | Upload Images | solar_text.dart |
+| `ASSET_FLOW_UPLOAD_VIDEOS` | Upload Videos | solar_text.dart |
+| `ASSET_FLOW_VIDEOS` | Videos | solar_text.dart |
+| `ASSET_FLOW_WARRANTY_DURATION` | Warranty Duration | solar_text.dart |
+| `ASSET_FLOW_WARRANTY_START_DATE` | Warranty Start Date | solar_text.dart |
+| `COMMON_HOME` | Home | shell_text.dart, solar_text.dart |
 | `COMMON_LOADING` | Loading | help_text.dart, home_text.dart, shell_text.dart |
 | `COMMON_LOGOUT` | Log out | shell_text.dart |
-| `COMMON_NO_MATCHING_FACILITIES_FOUND` | No matching end users found | amc_text.dart |
+| `COMMON_NO` | No | amc_text.dart, machine_text.dart |
+| `COMMON_NO_MATCHING_FACILITIES_FOUND` | No matching end users found | amc_text.dart, installations_text.dart |
+| `COMMON_OPTIONAL` | (Optional) | solar_text.dart |
 | `COMMON_POWERED_BY` | Powered by | shell_text.dart |
-| `COMMON_RETRY` | Retry | amc_text.dart, help_text.dart |
+| `COMMON_RETRY` | Retry | amc_text.dart, help_text.dart, installations_text.dart |
+| `COMMON_SELECT_AVAILABLE_OPTION` | Select an available option | report_text.dart, solar_text.dart |
+| `COMMON_YES` | Yes | amc_text.dart, machine_text.dart |
 | `CORE_COMMON_APPROVED_DATE` | Approved Date | amc_text.dart |
 | `CORE_COMMON_BACK` | Back | shell_text.dart |
 | `CORE_COMMON_BLOCK` | Block | amc_text.dart |
+| `CORE_COMMON_COULD_NOT_FETCH_LOCATION` | Could not fetch the location | report_text.dart |
 | `CORE_COMMON_DISTRICT` | District | amc_text.dart |
+| `CORE_COMMON_FORM_SCHEMA_MISSING` | This form isn't on the phone yet. Sync and try again. | report_text.dart |
+| `CORE_COMMON_IS_REQUIRED` | Required | amc_text.dart, solar_text.dart |
 | `CORE_COMMON_LOADING` | Loading | amc_text.dart |
 | `CORE_COMMON_NEWEST_FIRST` | Newest first | amc_text.dart |
 | `CORE_COMMON_OLDEST_FIRST` | Oldest first | amc_text.dart |
 | `CORE_COMMON_REJECTED_DATE` | Rejected Date | amc_text.dart |
+| `CORE_COMMON_RETRY` | Retry | solar_text.dart |
+| `CORE_COMMON_SAVE` | Save | solar_text.dart |
 | `CORE_COMMON_SORT` | Sort | amc_text.dart |
 | `CORE_COMMON_SORT_BY` | Sort by | amc_text.dart |
 | `CORE_COMMON_STATE` | State | amc_text.dart |
 | `CORE_COMMON_SUBMISSION_DATE` | Submission Date | amc_text.dart |
-| `HOME_APPROVED` | Approved | home_text.dart |
-| `HOME_ASSIGNED` | Assigned | home_text.dart |
-| `HOME_PENDING_APPROVAL` | Pending approval | home_text.dart |
+| `CORE_COMMON_SUBMIT` | Submit | amc_text.dart, solar_text.dart |
+| `DRAFT_PENDING_OTP_APPROVAL` | Pending OTP Approval | installations_text.dart |
+| `DRAFT_SYNC` | Sync | installations_text.dart |
+| `HOME_APPROVED` | Approved | home_text.dart, installations_text.dart |
+| `HOME_ASSIGNED` | Assigned | home_text.dart, installations_text.dart |
+| `HOME_INSTALLATION_REPORT` | Installation Report | installations_text.dart |
+| `HOME_PENDING_APPROVAL` | Pending approval | home_text.dart, installations_text.dart |
 | `HOME_RESUBMISSION_NEEDED` | Rejected | home_text.dart |
 | `INBOX_APPROVED` | Approved | home_text.dart |
 | `INBOX_REJECTED` | Rejected | home_text.dart |
+| `INSTALLATION_REPORT_BACK_TO_NEW_REPORTS` | Back to New Reports | solar_text.dart |
+| `INSTALLATION_REPORT_BOM_LOAD_WIRING` | BOM Load Wiring | solar_text.dart |
+| `INSTALLATION_REPORT_BOM_LUMINARIES` | BOM Luminaries | solar_text.dart |
+| `INSTALLATION_REPORT_BOM_RMS` | BOM RMS | solar_text.dart |
+| `INSTALLATION_REPORT_BOM_SOLAR_SYSTEM` | BOM Solar System | solar_text.dart |
+| `INSTALLATION_REPORT_COMPLETION_INSTRUCTIONS` | Please fill out all sections of the report or upload relevant documents. | solar_text.dart |
+| `INSTALLATION_REPORT_FILE_PICKER_ERROR` | Could not open the file picker. | solar_text.dart |
+| `INSTALLATION_REPORT_HOME_BLOCK` | Block | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_DISTRICT` | District | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_NEWEST_FIRST` | Newest First | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_NO_REPORTS_FOUND` | No reports found | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_OLDEST_FIRST` | Oldest First | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_PENDING_INSTALLATION` | Pending Installation | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_RESUBMISSION_NEEDED_SINGLE_LINE` | Resubmission Needed | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_RESUME_INSTALLATION_REPORT` | Resume Installation Report | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_SEARCH_HEALTH_FACILITY` | Search End Users | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_SORT_BY` | Sort By | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_START_DATE` | Start Date | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_START_INSTALLATION_REPORT` | Start Installation Report | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_STATE` | State | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_SUBMISSION_DATE` | Submission Date | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_VIEW_DETAILS` | View Details | installations_text.dart |
+| `INSTALLATION_REPORT_HOME_VIEW_SUMMARY` | View Summary | installations_text.dart |
+| `INSTALLATION_REPORT_INSTALLATION_COMPLETION_REPORT` | Installation Completion Report | solar_text.dart |
+| `INSTALLATION_REPORT_INSTALLATION_IMAGES` | Installation Images | solar_text.dart |
+| `INSTALLATION_REPORT_INVOICE_NUMBER` | Manufacturer Invoice Number | solar_text.dart |
+| `INSTALLATION_REPORT_REJECTION_REASONS` | Rejection reasons | amc_text.dart |
+| `INSTALLATION_REPORT_RESUBMIT` | Resubmit | solar_text.dart |
+| `INSTALLATION_REPORT_SECTION_SAVE_FAILED` | Unable to save section. Please try Submit again. | solar_text.dart |
+| `INSTALLATION_REPORT_SYSTEM_PARAMETERS` | System Parameters | solar_text.dart |
+| `INSTALLATION_REPORT_UPLOAD_PROMPT` | Upload the relevant document. | solar_text.dart |
 | `LOGIN_CONSENT_CONNECTOR` | and | shell_text.dart |
 | `LOGIN_CONSENT_PREFIX` | I agree to the | shell_text.dart |
 | `LOGIN_PASSWORD` | Password | shell_text.dart |
@@ -152,5 +336,38 @@ Total: 73 keys.
 | `LOGIN_TERMS_OF_USE` | Terms of Use | shell_text.dart |
 | `LOGIN_TITLE` | Log in | shell_text.dart |
 | `LOGIN_USER_ID` | User ID | shell_text.dart |
+| `MACHINE_FORM_DATA_SAVED_DESCRIPTION` | The installation report has been saved successfully. | solar_text.dart |
+| `MACHINE_FORM_DATA_SAVED_SUCCESSFULLY` | Data Saved Successfully | solar_text.dart |
+| `MACHINE_FORM_ENTER_OTP` | Enter OTP | solar_text.dart |
+| `MACHINE_FORM_GALLERY_PERMISSION_REQUIRED` | Gallery permission is needed to pick photos. | report_text.dart |
+| `MACHINE_FORM_MACHINE_REPORT_TITLE` | Installation Report for Machine | machine_text.dart |
+| `MACHINE_FORM_MEDIA_PICKER_ERROR` | Couldn't use this photo. Please try again. | report_text.dart, solar_text.dart |
+| `MACHINE_FORM_OTP_REQUEST_FAILED` | Failed to send OTP. Please try again. | solar_text.dart |
+| `MACHINE_FORM_OTP_REQUEST_SENT` | OTP sent to the end user contact | solar_text.dart |
+| `MACHINE_FORM_OTP_REQUIRED` | Enter an OTP before verification. | solar_text.dart |
+| `MACHINE_FORM_OTP_RESENT` | A new OTP has been requested. | solar_text.dart |
+| `MACHINE_FORM_OTP_VERIFIED` | OTP verified successfully. | solar_text.dart |
+| `MACHINE_FORM_REQUEST_OTP` | Request OTP | solar_text.dart |
+| `MACHINE_FORM_RESEND_OTP` | Resend OTP | solar_text.dart |
+| `MACHINE_FORM_SAVE_AS_DRAFT` | Save Draft | solar_text.dart |
+| `MACHINE_FORM_SUBMITTED_DESCRIPTION` | The installation report has been submitted successfully. | solar_text.dart |
+| `MACHINE_FORM_SUBMITTED_SUCCESSFULLY` | Submitted Successfully | solar_text.dart |
+| `MACHINE_FORM_VERIFY` | Verify | solar_text.dart |
+| `OTP_PLACEHOLDER` | Service completion code | amc_text.dart |
+| `OTP_PLACEHOLDER_IS_REQUIRED` | Service completion code is required | amc_text.dart |
 | `SHARED_CARDS_SUBMIT_FOR_APPROVAL` | Submit for Approval | amc_text.dart |
 | `SHARED_CARDS_VIEW_REPORT` | View Report | amc_text.dart |
+| `SYNC_LOADING_FAILED` | Submission failed | solar_text.dart |
+| `SYNC_LOADING_FAILURE_ASSETS` | Unable to submit the assets. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_ASSET_VERIFICATION` | Unable to verify the submitted assets. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_BOM` | Unable to submit the bill of materials. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_CLEANUP` | The report was submitted, but local cleanup could not be completed. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_GENERIC` | Unable to submit this report. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_MEDIA` | Unable to upload the required files. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_PREPARATION` | Unable to prepare the report for submission. | solar_text.dart |
+| `SYNC_LOADING_FAILURE_WORKFLOW` | Unable to complete the report submission. | solar_text.dart |
+| `SYNC_LOADING_PLEASE_WAIT` | Please wait while your report is being submitted. | solar_text.dart |
+| `SYNC_LOADING_PREPARING_SYNC` | Preparing submission… | solar_text.dart |
+| `SYNC_LOADING_PROGRESS_SAVED_RETRY` | Your progress has been saved. Please try again. | solar_text.dart |
+| `SYNC_LOADING_SUCCESSFUL` | Submission successful | solar_text.dart |
+| `SYNC_LOADING_SYNCING_REPORTS` | Submitting report… | solar_text.dart |

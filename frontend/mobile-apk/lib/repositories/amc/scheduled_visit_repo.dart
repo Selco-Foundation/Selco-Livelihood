@@ -24,10 +24,23 @@ class PaginatedScheduledVisits {
   final int totalCount;
   final bool fromCache;
 
+  /// The server answered with an error (not "no network"), so the phone's
+  /// copy is shown instead. With nothing saved the error is thrown, so the
+  /// list shows its failure state, not "no visits".
+  final bool serverFailed;
+
+  /// How many of [items] the server sent for this page. [items] can differ:
+  /// this phone's sent visits are added to Pending code and some server
+  /// ones are left out, so the next page starts after this many, not after
+  /// [items]' length. Null: [items]' length.
+  final int? serverItems;
+
   PaginatedScheduledVisits({
     required this.items,
     required this.totalCount,
     this.fromCache = false,
+    this.serverFailed = false,
+    this.serverItems,
   });
 }
 
@@ -246,6 +259,7 @@ class ScheduledVisitRepository {
       );
 
       var items = remoteResp.scheduledVisits;
+      final serverItems = items.length;
 
       final prefilledRepo = PrefilledScheduledVisitRepository(isar);
       final prefilledIds = await prefilledRepo.getPrefilledVisitIds();
@@ -270,6 +284,7 @@ class ScheduledVisitRepository {
         items: items,
         totalCount: remoteResp.totalCount,
         fromCache: false,
+        serverItems: serverItems,
       );
     } catch (e) {
       if (isAuthenticationFailure(e)) rethrow;
@@ -298,10 +313,13 @@ class ScheduledVisitRepository {
             .compareTo(b.scheduledDate ?? DateTime(1970));
         return sortDirection == 'ASC' ? order : -order;
       });
+      final serverFailed = !isAmcConnectivityError(e);
+      if (serverFailed && eligible.isEmpty) rethrow;
       return PaginatedScheduledVisits(
         items: eligible.skip(offset).take(limit).toList(),
         totalCount: eligible.length,
         fromCache: true,
+        serverFailed: serverFailed,
       );
     }
   }
@@ -348,6 +366,13 @@ class ScheduledVisitRepository {
   List<ScheduledVisit>? _scheduledList;
   String? _scheduledListKey;
 
+  /// A download of every SCHEDULED visit still on its way, shared by calls
+  /// for the same search text that come while it runs: Home asks for New AMC
+  /// Report and its Delayed count at once, which downloaded the visits twice.
+  /// A finished download is never reused, so a later reload is always fresh.
+  Future<List<ScheduledVisit>>? _downloading;
+  String? _downloadingFor;
+
   Future<PaginatedScheduledVisits> _fetchScheduledList({
     required String? facilityName,
     required String? sortDirection,
@@ -360,20 +385,21 @@ class ScheduledVisitRepository {
     final key = '${facilityName ?? ''}|${sortDirection ?? ''}|$delayedOnly';
     var list = offset > 0 && _scheduledListKey == key ? _scheduledList : null;
     var fromCache = false;
+    Object? serverError;
     final isar = await _isar;
     final prefilledRepo = PrefilledScheduledVisitRepository(isar);
 
     if (list == null) {
       List<ScheduledVisit> visits;
       try {
-        visits = await _remote.fetchAllScheduled(searchText: facilityName);
-        await _upsertCache(isar, visits);
+        visits = await _downloadScheduled(isar, facilityName);
       } catch (e) {
         if (isAuthenticationFailure(e)) rethrow;
         debugPrint(
           'Failed to fetch scheduled visits remotely, falling back to cache: $e',
         );
         fromCache = true;
+        if (!isAmcConnectivityError(e)) serverError = e;
         visits = (await _readCache(isar, statuses: statuses))
             .where((visit) =>
                 matchesFacilityName(visit.displayFacilityName, facilityName))
@@ -390,6 +416,7 @@ class ScheduledVisitRepository {
         sortDirection: sortDirection,
         now: now,
       );
+      if (serverError != null && list.isEmpty) throw serverError;
       _scheduledList = list;
       _scheduledListKey = fromCache ? null : key;
     }
@@ -398,7 +425,27 @@ class ScheduledVisitRepository {
       items: list.skip(offset).take(limit).toList(),
       totalCount: list.length,
       fromCache: fromCache,
+      serverFailed: serverError != null,
     );
+  }
+
+  Future<List<ScheduledVisit>> _downloadScheduled(Isar isar, String? facilityName) {
+    final key = facilityName ?? '';
+    final pending = _downloading;
+    if (pending != null && _downloadingFor == key) return pending;
+    final run = () async {
+      final visits = await _remote.fetchAllScheduled(searchText: facilityName);
+      await _upsertCache(isar, visits);
+      return visits;
+    }();
+    _downloading = run;
+    _downloadingFor = key;
+    void done() {
+      if (identical(_downloading, run)) _downloading = null;
+    }
+
+    run.then((_) => done(), onError: (_) => done());
+    return run;
   }
 
   Future<List<ScheduledVisit>> readEligibleCache(List<String> statuses) async {

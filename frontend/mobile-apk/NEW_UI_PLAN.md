@@ -109,20 +109,28 @@ differs and shapes this plan:
 
 Backend is Livelihood's own: no E4H endpoints are ported or shared (decided 2026-12-17).
 Shared with backend: **Livelihood new UI: backend API requirements**
-(https://claude.ai/artifact/39iVhx4Hig32G1tPjBwy2j). In short:
+(https://claude.ai/artifact/HGafxs2sXxKJjzKDecaRrh, recreated 2026-12-21; the
+first copy is no longer reachable). In short:
 
 | # | Ask | Blocks |
 | --- | --- | --- |
-| N1 | Installations list grouped by centre | P5 (dummy until then) |
-| N2 | Home installation counts in one call | P4 counts (fallback exists) |
-| N3 | Bulk download of approved reports | I9 |
-| C1 | Asset type code, name, spec line, serial on each activity | P5 cards (guessed until then) |
-| C2 | Search text, filters, sort on `_search` | P5 search / filters / sort |
+| N1 | Installations list grouped by centre (`totalCount` centres for paging, `assetTotal` for the line) | P5 (dummy until then) |
+| N2 | Home installation counts in one call, assets | P4 counts (fallback exists) |
+| N3 | District and block choices for the filter sheet, installations and AMC (`_filter-options`) | P5, A1 filters |
+| C1 | Asset type code, name, spec line on each activity (spec from the BOM; solar: "(<total kWp>), <system type>") | P5 cards (guessed until then) |
+| C2 | Search text, filters (asset, district, block, date), sort on `_search` | P5 search / filters / sort |
 | C3 | End user name + phone on the list | P5 card phone |
+| C4 | AMC `visit/_search`: sort by name and place, wider search text | A1 sort / search |
 
-Dropped (2026-12-17): filter-options API (filter lists come from loaded
-records, as E4H does today), forgot password (not built), lighter list reply,
-invoice file (invoice number only, as today).
+Dropped (2026-12-17 and 2026-12-21): forgot password, lighter list reply,
+invoice file (invoice number only, as today), bulk download of approved
+reports, Download on approved cards, Project filter (every list), Projects
+tile on Home (on hold), serial no. on cards (only known after the report),
+Help videos / FAQ content. Home and list counts are **assets**, not centres.
+
+**Design is a reference (2026-12-21).** What the old app has is built in the
+new style even when the design lacks it; what only the design has is not
+built until the user decides (list it in Status).
 
 ## Rules from E4H's bugs
 
@@ -196,6 +204,17 @@ below names the rules it must follow; check them when the part is reviewed.
 - Never await analytics or audit calls on the way to the next screen (B18).
 - Sort and filters on the phone cover only the loaded pages until the backend sorts and filters (B35): say so in the PR, and keep it behind `DUMMY-BACKEND`.
 
+
+**R10 From E4H bugs 37–52** (added 2026-12-22)
+- Busy flags: never clear a busy flag only when a new bloc state arrives (Bloc drops equal states). Emit a loading state first, or give the page its own bloc (#18).
+- App-wide blocs: every result state names the record it is for; screens wait for their own record (#6a).
+- Sort before paging with one comparator; reload when the sort key changes; offline, filter and sort every saved card (#37–39).
+- Page by what the server sent, not by what the list shows: lists that add the phone's own records page with the server's item count (#6b).
+- Camera: "how many may be picked" is separate from "how many shots" (#40).
+- One progress source: lists, cards and Home show what the hub shows (#48).
+- Share a download that is still running; never reuse a finished one for a reload (#5).
+- Request keys: check them against the server's criteria class before faking a call. The AMC server criteria already have `districts`, `blocks` and `delayed` (#49, #52): the AMC District / Block filter may not need N3 for the query itself, only for the choices.
+- Offline banner says the list may be partial; portrait lock if the user agrees (#50).
 ## Phase 1 – new UI
 
 Tick a part when it is merged. Each part leaves the app building.
@@ -256,54 +275,72 @@ and the multi-asset card add some back.
 
 ### Installations list
 
-- [ ] **P5 Installations list** (build 3 h · test 1 d) Rules: R1, R2, R3, R4.
-  - field_ui: multi-asset `FieldInstallationCard` (`tabs` default, `stacked` for 2–3 assets), asset pills, asset panel, Filled row; FilterPanel Asset category.
-  - `lib/features/installations/`: one screen, 4 tabs, search, sort, filter sheet, centre bookmarks (new local store, keyed by `facilityId`), Bookmarked page, empty states, only the open tab loads its list.
-  - Filter option lists built from the loaded records (no filter-options API).
-  - Grouping by `facilityId` on the phone (`DUMMY-BACKEND` until N1). Asset name, spec and serial from `resolveMachineAssetName` and the asset caches (`DUMMY-BACKEND` until C1).
-  - Card actions by asset status (design): Start Installation, Continue Installation, Open Report + Submit Now, View Summary (+ Download), Fix and resubmit. They open the old pages until I1–I8.
-  - Local pending records (`pendingSubmissionRepository`): unsent → "Waiting to sync" in Assigned with Submit Now (runs `SyncLoadingRoute`'s job until I6); waiting for the code → "In progress" on the Invoice and Send step.
-  - Replaces: new reports, pending approval, resubmission needed, approved reports pages.
+- [x] **P5 Installations list**: done 2026-12-22. New: `lib/features/installations/` (`installations_page.dart` route `FieldInstallationsRoute`, `installations_data.dart`, `installation_item.dart`, `installation_actions.dart`), texts `lib/features/i18n/installations_text.dart`, field_ui `FieldCentreCard` + `FieldAssetPanel` (in `installation_card.dart`). Tests: `test/features/installations_test.dart` (7); the login / bottom-bar tests in `test/amc_test.dart` now land here.
+  - Tabs = the four old pages, in Home's order: Assigned (new reports), Pending Approval, Resubmission Needed, Approved, on the same workflow statuses and repository call. Only the open tab loads; the other counts come from Home's counts bloc. Replies are checked against the newest request (R3).
+  - One card per centre (stacked layout from the user's screenshot), collapsed shows "N assets", expanded shows one panel per asset: name, spec line, status chip, details (State, Start Date on Assigned = `scheduledAt` else `activatedAt` (E4H's rule), Submission Date elsewhere), Filled bar for started reports, actions.
+  - Actions by status open the **old** pages (old logic, `openAssetReport`) until I1–I9: New → Start; In progress → Resume; Waiting for code / Waiting to sync → Open Report (+ Sync, which runs the old Sync page); Pending / Approved → View Summary; Rejected → View Details. Double taps open once.
+  - The phone's own reports (`pendingSubmissionRepository`) sit at the top of **Pending Approval**, as on the old Pending page and in Home's counts (the design puts them in Assigned; flagged). A record already on the server shows once.
+  - Search goes to the server (centre name, as today) and filters the phone's records; sort Newest / Oldest (the old options). District / Block filter: choices built from the loaded records and every page read when a filter is on (`DUMMY-BACKEND` until N3 / C2).
+  - `DUMMY-BACKEND`: grouping on the phone (N1), spec line from the BOM (`machine_1_make` + capacity; solar system type) (C1), filter choices (N3), filtering on the phone (C2), no end user phone (C3).
+  - Not built (design / E4H only, flagged in `DESIGN_VS_OLD_UI.md`): installation bookmarks and the Bookmarked page, Asset and Date filters, Name / Place sorts, the design's tab layout for multi-asset cards, "Fix and resubmit" (old: View Details).
+  - Home rows, Due card, View all and the bottom bar's Installations tab open this list. The old list pages are no longer opened from the new UI (X1 removes them).
 
 ### Solar report
 
-- [ ] **I1 Report hub** (build 1.5 h · test 0.5 d) Rules: R1 (locked rows, back saves), R5.
-  - `FieldReportHubScreen` for a solar asset: title centre name, subtitle asset name · place. Steps: Batteries, Inverter / PCU, Solar Panels, each BOM form in `draft.bomFormNames` (Luminaires, Load wiring, RMS, Solar system…), System Parameters, Photos, Invoice and Send.
-  - Step state from `SolarInstallationDraft` (`submittedSections`, asset counts, form answers, media). On open runs the old summary's setup (draft load, MDMS, asset sync).
-  - "Continue where you left" on Home: centre + asset, step N of 7, %.
-  - Replaces: overall asset summary (as hub).
-- [ ] **I2 Unit steps + scan** (build 2 h · test 1 d)
-  - E4H `unit_step_page` + `scan_serial_page`; new `unit_store` writing `SolarAssetDraft` (count, warranty, brand/type options, per-unit serial + photo with location, group images and videos) through `installationDraftRepository`.
-  - Replaces: asset count, select asset type, asset type detail, add new asset, media upload, asset summary, digit scanner page.
-- [ ] **I3 BOM + System Parameters on the form renderer** (build 2 h · test 1 d)
-  - E4H `form_step_page` + `form_schema`; new `form_store` on `dynamicFormAnswers` / `mergedBom` and the BOM repository (`bom/_search`, `_create`, `_update` stay in the submit job). Associated machine values (`associatedMachineValues`) kept.
-  - Replaces: dynamic BOM form.
-- [ ] **I4 Photos + completion report** (build 1.5 h · test 0.5 d)
-  - E4H `photo_step_page` on `installationMedia` (MDMS photo groups, geotag, replace, viewer) and `document_step_page` for the Installation Completion Report upload; `file_viewer_page` for images, videos, PDFs.
-  - Replaces: installation images, media viewer.
-- [ ] **I5 Invoice and Send + completion code** (build 2 h · test 0.5 d) Rules: R1 (no maybePop loop, double tap), R4.
-  - Invoice number (no invoice file: the design's upload card is left out); "Finish the other steps first" check; completion code with `FieldCodeInput`: Send code → 4 boxes → Verify and send, Resend after the server's wait, wrong-code message, online only. Uses `OtpRepository` and the same `markOtpRequested` / `markOtpVerified` records, then the old submit job.
-  - Replaces: summary footer, OTP widget, completion section.
+- [x] **I1 Report hub**: done 2026-12-22 (with I5). New: `lib/features/report/solar_report_hub_page.dart` (route `FieldSolarReportRoute`), `solar_report_data.dart`, texts `lib/features/i18n/solar_text.dart`. Tests: "report hub" group in `test/features/solar_report_test.dart`.
+  - Steps in the old summary's order: one per unit type (Batteries, Inverter/PCUs, Panels: old `ASSET_COUNT_*` keys; their old labels were untranslated), each BOM form in `draft.bomFormNames` (old button labels; Associated Machines view only, with the old "unavailable" message and a reload), Installation Images, Invoice and Send.
+  - Unit step: a sheet asks the count (the old row's stepper), then the **old** detail pages; a complete unit type opens its old summary. Form and image steps open the **old** pages. Their exits (BOM form save, the old "Saved" page's Next) now come back to the hub (`backToSolarHub`) instead of pushing a second old summary; without the hub they behave as before.
+  - States: unit done = `completeFor`, in progress once counted; forms done once their section is saved (only the two tracked forms, as before); photos done = `installationImagesComplete`. Invoice and Send is locked until the old `_canSubmit` holds; tapping it says which steps are open (R1). Stale dropdown answers and missing BOM configuration show as notices (old summary texts).
+  - On open: the old summary's resync (`hydrateSolar`). Double taps open a step once.
+  - Opens for new reports and reports waiting for their code; rejected (I8) and read-only (I9) reports keep the old summary.
+  - Not built yet: "Continue where you left" on Home (needs a resume store; design / E4H only, flagged).
+- [x] **I2 Unit steps**: done 2026-12-22. New: `lib/features/report/solar_unit_page.dart` (route `FieldSolarUnitRoute`). Tests: unit tests in the "report hub" group of `test/features/solar_report_test.dart`.
+  - One page per unit type in place of the old chain (count → details → units → media → summary → "Saved"): how many (stepper), warranty start (today) / make / capacity (read-only, from the BOM), warranty duration (MDMS options; a stale answer says "Select an available option"), battery type for batteries (applies to every unit), each unit's serial (scanned) and supporting photo, then the group photos (required) and videos (optional).
+  - Same draft fields, document types, ids (a removed supporting photo's id is reused by the next one), locations and caching as the old pages; progress steps recorded as before.
+  - Save checks on tap (R7): missing fields are marked and listed; when complete it saves and returns to the hub ("<unit> saved."). The hub now applies BOM-derived values only after a BOM form (as the old summary did).
+  - Scanning still opens the **old** scanner page (with its manual entry and gallery scan); the new scan screen is left for later (design / E4H only).
+  - Replaces: asset count, select asset type, asset type detail, add new asset, media upload, asset summary (old pages stay registered until X1; I9 may reuse the read-only summary).
+- [x] **I3 BOM + System Parameters on the form renderer** (solar part): done 2026-12-22. New: `lib/features/report/solar_form_page.dart` (route `FieldSolarFormRoute`), `lib/features/report/form_schema.dart` (copied from E4H: reads the transformed MDMS form; Livelihood changes: recording time as a time field, only `integer` fields stored as numbers). Tests: "BOM form" group in `test/features/solar_report_test.dart`.
+  - Every BOM form the hub lists opens here; all its pages show as cards on one screen (the old page went page by page). Values start from the merged BOM and the form's saved answers, plus the read-only unit defaults (old `_defaultsFor`); hidden fields are kept and saved, not drawn. Associated Machines shows read-only from its own values.
+  - Saved as before: into `dynamicFormAnswers[form]` and `mergedBom`, on the phone; System Parameters and Solar System also mark their section saved (old last page). Back keeps what was typed (old `_back` / pop). A section that can't be saved says so (old message) and stays.
+  - Checks on Save (R7): an answer no longer among the MDMS options ("Select an available option", shown at once, as the old validator did), required / rule / mobile checks from the schema (the live BOM forms have none). The hub applies BOM-derived values after the form, as before.
+  - [x] **I3b AMC form on the renderer** — done 2026-12-22. The renderer is now shared: `lib/features/report/form_page.dart` (`FieldFormView`: load / save / leave callbacks); the solar BOM forms and the AMC visit form both use it. `lib/features/amc/amc_form_page.dart` (route `FieldAmcFormRoute`) replaces the old multi-page `AmcDynamicFormPage`: all five pages as cards on one screen, conditional fields by the site's battery and system type (same expressions), the `format: custom` readings as their own field kinds (`decimal`: digits with one decimal point, kept as text; `photo`: one photo, kept as its path or filestore id, as the old reading fields did). Loaded and saved exactly as before (schema lookup, `buildInitialAmcValues`, form document + key/value map), so the hub's progress, the photo step and the sender see the same data. Read-only for Pending approval / Approved. Tests: "AMC form" group in `test/features/amc_report_test.dart`.
+  - Replaces: dynamic BOM form (old page stays registered until X1).
+- [x] **I4 Photos + completion report**: done 2026-12-22. New: `lib/features/report/solar_photos_page.dart` (route `FieldSolarPhotosRoute`). Tests: "installation images" group in `test/features/solar_report_test.dart`. The completion report upload went into Invoice and Send (I5), where the old summary had it.
+  - Installation Images from the same MDMS list and bloc as the old page (system type + solution; loading, error with Retry), one card per photo with the old description and "Required: n images" line; photos taken or picked with the shared report photo picker, stored with the old document type, id prefix, index, location and cache keys.
+  - Save checks the required counts (R7, the missing ones listed) and marks the installation-images section saved, as the old Submit did; then back to the hub. Tapping a photo opens the viewer.
+  - Replaces: installation images (old page stays registered until X1).
+- [x] **I5 Invoice and Send + completion code**: done 2026-12-22. New: `lib/features/report/solar_send_page.dart` (route `FieldSolarSendRoute`). Tests: "invoice and send" group in `test/features/solar_report_test.dart`.
+  - The old summary's bottom card as its own page: Installation Completion Report files (optional, PDF or image, same document type / id / location / caching as before), Manufacturer Invoice Number, end user code (Request OTP → field + Verify + Resend OTP; same `OtpRepository`, `markOtpRequested` / `markOtpVerified` records), Submit and Save Draft (old: the report waits under Pending approval; the old "Saved" page's Next returns to the hub).
+  - Verifying the code sends the report at once (old behaviour); Submit sends it again after a failure; both through the old submit job and `AssetSubmissionBloc`. Validated on tap (R7): empty or wrong code shows under the field; Submit before verifying says so. Double taps start once.
+  - Still old until I6: the progress overlay and the "Submitted" page.
+  - Differences from the design: the code is one number field (old: free length) instead of 4 boxes, until the code length is confirmed; no invoice file upload (dropped).
 
 ### Machine report (not in the design)
 
-- [ ] **I7 Machine report** (build 3 h · test 1 d)
-  - Hub with the solar hub pattern: title centre name, subtitle machine name. Steps from `machineFormSchema`: one step per form page (or section) for the non-media fields on the form renderer, one Photos step for the media fields (photo and video slots), Invoice and Send (I5's screen).
-  - Store on the `machine-draft` cache and `machineInstallationProgress` (same keys, so drafts on phones carry over); submit through `buildMachineSubmissionPayload` and the old job.
-  - Replaces: machine form, machine report success.
+- [x] **I7 Machine report** — done 2026-12-22. `lib/features/report/machine_report_page.dart` (route `FieldMachineReportRoute`), shared code card `lib/features/report/report_code_card.dart` (also used by I5 now), texts `lib/features/i18n/machine_text.dart`. Tests: `test/features/machine_report_test.dart`.
+  - One page, like the old form (the old form was one page, so no hub): the MDMS machine form's fields in two cards (details; photos and videos), the end user code card, Submit and Save Draft. Opens for new machine reports and ones waiting for their code; rejected (I8) and read-only (I9) ones keep the old form.
+  - Same `machine-draft` cache and keys, same BOM seeding (capacity never from the BOM), same document ids reused on replace, `machineInstallationProgress` for completeness, sent through `buildMachineSubmissionPayload` and the old job.
+  - Validated on tap (R7): Submit, Save Draft and Request code mark the missing fields and list them. The old form greyed the buttons out instead.
+  - Save Draft: "Data Saved Successfully" message and back to the list, in place of the old success page. Sent: `FieldReportSentRoute` (same as solar).
+  - Replaces: machine form (new reports), machine report success.
 
 ### Results, rejections, summary, download
 
-- [ ] **I6 Sending + results** (build 1.5 h · test 0.5 d) Rules: R1 (fresh exits), R4 (non-retryable failures).
-  - E4H `send_progress_page` + field_ui `outcome.dart`: Sending (ring + 4-part timeline from `OperationProgress` stages), Sent (Back to reports / Next installation), Not sent (reason, Try again, Submit later), Waiting for network. Solar and machine.
-  - Replaces: sync loading, data save success, submitted save success, machine report success, operation progress overlay.
-- [ ] **I8 Rejected + fixes** (build 1.5 h · test 0.5 d)
-  - Red "Rejected on <date>" banner, reviewer notes per step, flagged steps "Needs fix" from `sectionLabel` / `assetType` (BATTERY / INVERTER / PANEL → unit steps, installation image codes → Photos, BOM sections → their form, machine sections → their step, anything else → last step), Re-Submit when every flagged step is saved again. E4H `rejection.dart` + `FixTracker`, keyed per asset.
+- [x] **I6 Sending + results** — done 2026-12-22 (solar, machine and bulk Sync). New: `lib/features/report/send_result.dart` (`FieldSendingView`, route `FieldReportSentRoute`). Tests: "sending and result" group in `test/features/solar_report_test.dart`.
+  - Sending covers Invoice and Send (old overlay's job): ring with the percentage, the current stage (old stage labels), back held. Failure: "Submission failed", the old message for the failed stage, the server's reason, "Your progress has been saved. Please try again.", Back / Retry (old onRetry).
+  - Sent: "Submitted Successfully" with Back to New Reports (Home → Installations on Assigned) and Home, both fresh; phone back = Back to New Reports. The old success page sent the new UI to the **old** lists (bug-fix item 1a); this fixes it for solar reports.
+  - Save Draft: a "Data Saved Successfully" message and back to the hub, in place of the old "Saved" page.
+  - Bulk Sync: `FieldSyncPage` (route `FieldSyncRoute`) replaces the old sync page: sends every waiting report, ring + stage + "x of y reports completed", back held, returns to the list when done. With nothing waiting it now goes back at once (the old page stayed open forever).
+- [x] **I8 Rejected + fixes** — done 2026-12-22. Rejected solar reports open the new hub, rejected machine reports the new machine page. Shared widgets `lib/features/report/report_reasons.dart` (`ReportRejectedBanner`, `ReportReasons`, `ReportDocuments`). Tests: "rejected report" group in `test/features/solar_report_test.dart`, last test in `test/features/machine_report_test.dart`.
+  - Built as the old app does it (design is reference only): "Rejected on <date>" note; the reviewer's reasons where the old summary put them: per unit type on its step (and at the top of the unit page), installation photo reasons on the Photos step and on each photo, the rest at the top. Every step stays editable; the send button says Resubmit. Machine: all reasons and the report documents at the top, fields brought back from the asset registry (old `_loadDraft`), Resubmit.
+  - A code from an earlier attempt of a rejected report is dropped with its queued payload and job (old `_restorePendingState`), now in the shared code card.
+  - Not built (E4H/design only, in `DESIGN_VS_OLD_UI.md`): "Needs fix" step states, the fix tracker and Re-Submit only after every flagged step is saved again; field-level fixes.
+  - The new file viewer now opens PDFs and videos too (old image / video / PDF viewers), so machine videos, completion reports and report documents open.
   - Replaces: resubmission mode of the overall summary and the machine form.
-- [ ] **I9 View summary + Download** (build 2 h · test 0.5 d) Rules: R3 (cached choices first), R4.
-  - Read-only summary for Pending approval / Approved / waiting-to-sync assets (E4H `review_page` read-only part), solar and machine. Approved card Download saves and opens the asset's report PDF.
-  - Download Reports from the Approved tab (date, project, district, asset), `DUMMY-BACKEND` until N3.
-  - Replaces: read-only modes of the overall summary and machine form.
+- [x] **I9 View summary** — done 2026-12-22. Sent reports (Pending approval, Approved, sent but waiting on this phone) open the same new pages read-only: the solar hub (every step "View", no send step, report documents on top; unit pages, BOM forms and photos view-only with Back) and the machine page (`readOnly`: server's data, not the phone copy, as the old form; fields and photos view-only, report documents, Back; no code or send). Tests: "sent report (view only)" group in `test/features/solar_report_test.dart`, last test in `test/features/machine_report_test.dart`.
+  - The new UI no longer opens the old overall summary, the old machine form or their success pages.
+  - No Download button and no Download Reports (dropped 2026-12-21).
 
 ### AMC (not in the design beyond the Home counts)
 
@@ -318,19 +355,36 @@ and the multi-asset card add some back.
   - Same data and rules as the old page: 10 / 20 / 30 days (30 first), not-started visits due from today, the phone's copy with a notice when offline, a fresh server read on every open and period change (stale replies dropped), the same Excel file and name. Old `AMC_SCHEDULE_*` keys.
   - Changes: cards on field_ui (end user, "Due <date>" chip, phone, state, district, block, date); the period choice is a tab row; "Saved to …" is a box with Open / Close instead of a snackbar; Download shows only when there is something to download (old: a disabled button); pull to refresh.
   - Replaces: AMC view schedule (old page stays registered until X1).
-- [ ] **A2 AMC visit report** (build 2.5 h · test 0.75 d)
-  - AMC hub: System status (new step: "Is the end user using the system?", "Is the system functional?" for solar only, same save and queued send as `AmcSystemStatusPage`), AMC form on the renderer with visibility conditions, Images, Send for approval → end user code.
-  - Follow the AMC API contract (16 Nov 2026): form keys exactly as `visitReport.responses.<key>`; one document type per photo, `AMC_VERIFICATION_PHOTO` required; final submit disabled before `submissionWindowOpensAt` ("Submission opens on {date}"), form fillable early; `AMC_PROGRAM_POC_EMAIL_NOT_CONFIGURED` → "Could not notify"; report PDF from `additionalDetails.reportPdf`. Form schema `common-masters.AMCFormSchema` on tenant `livelihood` (not loaded in MDMS yet).
-  - Replaces: AMC system status, AMC dynamic form, AMC media upload, AMC OTP.
-- [ ] **A3 AMC send + rework + drafts** (build 1 h · test 0.25 d) Rules: R1 (code page back), R4.
-  - E4H `amc_send_page`, rejected visits with reasons, Send again for failed sends, read-only summary, drafts.
-  - Replaces: AMC draft, the view-only AMC pages.
+- [x] **A2 AMC visit report**: done 2026-12-22. New: `lib/features/amc/amc_report_hub_page.dart` (hub), `amc_status_page.dart`, `amc_photos_page.dart`, `amc_report_data.dart`; shared `lib/features/report/report_photo.dart`, `file_viewer_page.dart` (route `FieldFileViewerRoute`), `lib/features/i18n/report_text.dart`. Tests: `test/features/amc_report_test.dart` (11) and the AMC list's Start test in `test/amc_test.dart`.
+  - Hub steps: System Status → AMC Form (locked until status is saved) → Verification Photograph → Submit for Approval (locked until the three are done; after a failed send it stays open so the visit can be sent again, as on the old photo page). Start, Continue and the rework origins on the AMC list open the hub; read-only origins (Pending approval, Approved) show every step as View with no send.
+  - System status: same questions, save and queued POC send as `AmcSystemStatusPage` ("Is the system functional?" for solar only); validated on tap (R7).
+  - AMC form: still the **old** `AmcDynamicFormPage` (`common-masters.AMCReportFormSchema`), opened from the hub with `returnToHub: true`, so its last page goes back to the hub instead of the old photo page. It moves onto the new form renderer with I3, which needs the same renderer.
+  - Photos: same cache and filestore flow as `AmcMediaUploadPage`, at least one photo required, location saved with them (waits 10 s, then saves without and warns). A rework starts from the server's photos.
+  - Send: from the hub, through the old `ScheduleVisitSubmitBloc` (same background send). Double taps are blocked until the code screen closes; a failure shows a message and the failed-send notice. The code step is still the **old** `AmcOtpPage` until A3.
+  - Rework: the rejection note and the reviewer's reasons (one per line) on the hub.
+  - Also fixed: `backToAmcHome` now returns to Home → AMC list in the new UI (it went to the old AMC home).
+  - Not built (not in the old app; flag to the user): "Submission opens on {date}" before `submissionWindowOpensAt` (the old app only hides visits outside the window, as A1a does), and the report PDF from `additionalDetails.reportPdf`.
+  - Texts: the old pages' keys are reused (`AMC_SYSTEM_STATUS_*`, `AMC_MEDIA_UPLOAD_*`, `COMMON_YES/NO`, `CORE_COMMON_IS_REQUIRED`, `CORE_COMMON_COULD_NOT_FETCH_LOCATION`, `INSTALLATION_REPORT_REJECTION_REASONS`, `MACHINE_FORM_*` picker texts); hub, step and viewer texts are new `NEW_UI_*` keys. All are listed in NEW_UI_LOCALISATION.md. The English fallbacks of the reused keys were written from the old pages' usage, not from the server: check them at X1.
+  - Replaces: AMC system status, AMC media upload (the old pages stay registered until X1). Still old: AMC dynamic form (→ I3), AMC OTP (→ A3).
+- [x] **A3 AMC send + rework + drafts**: done 2026-12-22. New: `lib/features/amc/amc_code_page.dart` (route `FieldAmcCodeRoute`). Tests: "end user code" group in `test/features/amc_report_test.dart` (8).
+  - End user code (old `AmcOtpPage`, same `AmcOtpBloc`): who the code went to (end user name, phone as XXXXXX + last 4), 4 boxes, Resend, the no-network note, Submit. Validated on tap (R7); a wrong code shows under the boxes; other errors as a toast (offline and server-unreachable stay separate, R4). Double taps send once.
+  - Opened right after a send from the hub, from the list's Pending code card, and from an In progress card's Submit for Approval (as the old lists did).
+  - Done: the old message (approved / sent for review / verified), then Home → AMC list on Approved or Pending approval (R1). Back: to the list when opened from it; after a send, Home → AMC list on Pending code, never back to the sent report.
+  - Rework (reasons on the hub), Send again after a failed send (the hub's Submit), the read-only report (hub in View mode) and the old draft lists (Pending code / Pending approval tabs, A1a) were done in A1a and A2.
+  - English fallbacks of the reused AMC keys now come from the Livelihood prod localisation collection (`postman/livelihood_prod_remember_me_amc_localization…`), A2's included.
+  - Not built (only in the design / E4H, not in the old app; flag to the user): the "Report sent" result screen with a timeline and "Next visit"; "Save and Get Code Later" (Back does the same: the visit waits under Pending code); a 30-second wait before Resend.
+  - Replaces: AMC OTP, AMC draft (old pages stay registered until X1). The only old AMC page the new UI still opens is the AMC dynamic form (→ I3).
 
 ### Switch-over
 
 - [ ] **X1 Switch-over** (build 2 h · test 1 d)
   - Localisation: upload `NEW_UI_LOCALISATION.md` (Postman collection) to every environment, check its reused old keys exist there, then remove the fallback: drop `kNewUiTextFallback` and the `FALLBACK-L10N` branch in `context.ui` (`lib/features/i18n/ui_text.dart`), and `AppLocalizations.lookupCached` if nothing else uses it. Update `test/features/ui_text_test.dart` to expect the raw key.
   - New UI for every role; old pages, routes, old widgets and the global DIGIT theme removed; `MaterialApp` on `buildFieldTheme()`; tests for the new routes; full pass on a phone.
+  - **Prepared 2026-12-22, not run** (waits for the key upload and a phone pass; deleting the old pages also deletes uncommitted work in them, so commit first). Checked: no new-UI page opens an old route any more except the two below.
+    - Keep (the new UI still uses them): `AndroidCameraCaptureRoute` (`utils/photo_capture.dart`, every "Take photo"), `DigitScannerRoute` (serial scan, `openDigitScanner`). Both are old-styled full-screen camera pages: restyle or keep as they are (decide at X1).
+    - Remove (34 routes, their pages in `lib/pages/` and `lib/pages/amc/`, and the old widgets only they use): AddNewAsset, AmcDraft, AmcDynamicForm, AmcHome, AmcInbox, AmcMediaUpload, AmcOtp, AmcReportHome, AmcSelectFacility, AmcSystemStatus, AmcViewSchedule, ApprovedReports, AssetCount, AssetSummary, AssetTypeDetail, DataSaveSuccess, DynamicBomForm, Home, ImageViewer, InstallationImages, InstallationReportHome, Login, MachineForm, MachineReportSuccess, MediaUpload, NewReportFacilities, OverallAssetSummary, PdfViewer, PendingApproval, ResubmissionNeeded, RoleSelection, SelectAssetType, SubmittedSaveSuccess, SyncLoading, VideoViewer, Welcome.
+    - Also: `backToAmcHome` in `utils/amc/amc_utils.dart` (only old pages call it); old-page tests in `test/amc_test.dart`, `test/app_test.dart` and the page-level tests of the other `test/*.dart` files (their model/repository tests stay); `digit_forms_engine` once nothing imports it.
+    - Order: commit → upload keys → phone pass → remove fallback (`kNewUiTextFallback`, `FALLBACK-L10N`) → remove the list above → `MaterialApp` on `buildFieldTheme()` → suite + analyzer + phone pass again.
 
 ### Phase 1 totals
 
@@ -368,13 +422,14 @@ E4H's phase 2 work where it lands first.
 
 ## Open questions
 
-- Home tiles and "N installations": centres or assets?
 - Machine report hub: confirm the step split (form pages, Photos, Invoice and Send) with the designer.
 - Does a machine report need the invoice number and the completion code, as solar does?
-- Help: toll-free number, walkthrough videos, FAQ, and where the app reads them from.
+- Card Start Date: E4H uses `scheduledAt`, else `activatedAt` (suggested, not confirmed).
 
 ## Status
 
 Update this line at the end of each session.
 
 - 2026-12-17: Design compared with the current app and with E4H; plan written; backend asks doc ready (to share after the design call). App copied to `frontend/mobile-apk` (as in E4H); P0 setup and P1 brand done there; E4H bug list turned into rules R1–R5 (route observer and log cap already added) on branch `new-ui` (not committed). P4a (splash + login), P4b (Home + side menu), P4c (bottom bar), L1 (Help, Privacy, Terms) and A1a (AMC list) and A1b (View Schedule) done; E4H tester round (bugs 17–36) checked: login fixes applied, the rest are rules R6–R9. Next: P5 (centre card, after the design call) or A2 (AMC visit report). P5 (centre card) waits for the design call.
+- 2026-12-21/22: API doc rebuilt (N1–N3, C1–C4) after the user's decisions (assets not centres; no Project filter, Projects tile, serial or downloads; District/Block filters on both lists; spec line kept). A2 (AMC visit report) and A3 (end user code) done; AMC Phase 1 is complete except its form, which moves to the new renderer with I3. Stopped before I1: the I-parts are opened from P5's cards and replace the old summary together (I1 hub + I5 Invoice and Send), so they start after the design call settles P5. AMC District / Block filters also wait (with P5's filter sheet, N3 and `districts` / `blocks` in the visit search criteria). E4H bug list checked (`E4H_BUG_AUDIT.md`); fixes half done and paused, resume from `BUG_FIX_PROGRESS.md` after P5 and I1–I9. Design vs old app vs E4H list for the user: `DESIGN_VS_OLD_UI.md`. Run order set by the user (2026-12-22): P5 → I1–I9 → X1 (switch-over, tested) → then the paused bug fixes in `BUG_FIX_PROGRESS.md`. Design-only items are still flagged, not built.
+- 2026-12-22 (overnight run): P5 (Installations list), I1 (solar hub), I5 (Invoice and Send), I2 (unit pages), I3 (solar BOM forms on the new renderer), I4 (Installation Images) and I6 (solar sending + result) done; full suite, field_ui tests and analyzer (52, unchanged) pass after each. Not committed. Then I7 (machine report) and the rest of I6 (bulk Sync) done; suite +454, analyzer 52. Then I8, I9 and I3b done (suite +463, field_ui +34, analyzer 52). X1 prepared, not run (see X1). Bug fixes resumed: 1a, 6b, 5, 48 (card), 9 (test) done (suite +467); R10 added. Left: 48 (count), 50 and 46 (need the user).

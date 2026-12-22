@@ -60,11 +60,14 @@ class AmcOtpBloc extends Bloc<AmcOtpEvent, AmcOtpState> {
     AmcOtpEventResend event,
     Emitter<AmcOtpState> emit,
   ) async {
+    // Loading first, also when offline: Bloc drops a state equal to the
+    // current one, so a second offline tap would otherwise get no reply and
+    // leave the page waiting.
+    emit(const AmcOtpState.resendLoading());
     if (!await _isOnline()) {
       emit(AmcOtpState.failure(i18.amcOtp.offline));
       return;
     }
-    emit(const AmcOtpState.resendLoading());
     try {
       await scheduledVisitRepo.resendVisitOtp(visitId: event.visitId);
       emit(const AmcOtpState.resendSuccess());
@@ -78,11 +81,12 @@ class AmcOtpBloc extends Bloc<AmcOtpEvent, AmcOtpState> {
     AmcOtpEventSubmit event,
     Emitter<AmcOtpState> emit,
   ) async {
+    // Loading first, also when offline (see resend).
+    emit(const AmcOtpState.submitLoading());
     if (!await _isOnline()) {
       emit(AmcOtpState.failure(i18.amcOtp.offline));
       return;
     }
-    emit(const AmcOtpState.submitLoading());
     final ScheduledVisit? updated;
     try {
       updated = await scheduledVisitRepo.updateVisitWorkflow(

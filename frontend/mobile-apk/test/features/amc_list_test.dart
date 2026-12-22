@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livelihood/features/amc/amc_data.dart';
 import 'package:livelihood/features/amc/amc_item.dart';
+import 'package:livelihood/features/amc/amc_report_data.dart';
 import 'package:livelihood/features/home/home_counts.dart';
 import 'package:livelihood/model/amc/scheduled_visit.dart';
 import 'package:livelihood/repositories/amc/scheduled_visit_repo.dart';
@@ -109,6 +110,62 @@ void main() {
       await m;
       expect(d.items.map((f) => f.id), ['1', '2', '3']);
       expect(d.hasMore, isFalse);
+    });
+
+    test("Pending code: this phone's sent visits do not push the next page past a server visit", () async {
+      final d = data(AmcTab.pendingCode);
+      final r = d.reload(const AmcQuery());
+      // The server sent 10; the repository added 2 sent from this phone.
+      replies[1]!.complete(PaginatedScheduledVisits(
+        items: [for (var i = 0; i < 10; i++) visit('s$i'), visit('phone1'), visit('phone2')],
+        totalCount: 15,
+        serverItems: 10,
+      ));
+      await r;
+      expect(d.hasMore, isTrue);
+      final m = d.loadMore(const AmcQuery());
+      expect(calls.last.offset, 10, reason: 'after the 10 server visits, not the 12 cards');
+      replies[2]!.complete(PaginatedScheduledVisits(
+          items: [for (var i = 10; i < 15; i++) visit('s$i')], totalCount: 15, serverItems: 5));
+      await m;
+      expect(d.items.where((f) => f.id.startsWith('s')), hasLength(15));
+      expect(d.hasMore, isFalse);
+    });
+
+    test('a server error with a saved copy is told apart from no network; with nothing saved the list fails',
+        () async {
+      final d = data(AmcTab.approved);
+      final r = d.reload(const AmcQuery());
+      replies[1]!.complete(PaginatedScheduledVisits(
+          items: [visit('a')], totalCount: 1, fromCache: true, serverFailed: true));
+      await r;
+      expect(d.fromCache, isTrue);
+      expect(d.serverFailed, isTrue);
+      expect(d.failed, isFalse);
+
+      final r2 = d.reload(const AmcQuery());
+      replies[2]!.completeError(Exception('500'));
+      await r2;
+      expect(d.failed, isTrue, reason: 'failure state with Retry, not "No AMC visits"');
+    });
+
+    test("New AMC Report: a visit with any hub step saved is In progress, as the hub shows it", () async {
+      final previous = amcReportProgress;
+      addTearDown(() => amcReportProgress = previous);
+      amcReportProgress = (v) async => switch (v.id) {
+            'status' => const AmcReportProgress(status: true),
+            'photos' => const AmcReportProgress(photos: true),
+            'failed' => const AmcReportProgress(failedSend: true),
+            _ => const AmcReportProgress(),
+          };
+      final d = AmcTabData(
+        tab: AmcTab.assigned,
+        fetch: ({required statuses, facilityName, sortDirection, delayedOnly = false, limit = 10, offset = 0}) async =>
+            page(['status', 'photos', 'failed', 'new'], 4),
+      );
+      await d.reload(const AmcQuery());
+      expect(d.started, {'status', 'photos'});
+      expect(d.failedSend, {'failed'});
     });
 
     test('a closed tab only counts, with one record', () async {

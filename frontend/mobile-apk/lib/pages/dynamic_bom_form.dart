@@ -13,6 +13,7 @@ import 'package:reactive_forms/reactive_forms.dart';
 import '../model/solar_installation_draft.dart';
 import '../repositories/asset_mdms_repository.dart';
 import '../repositories/installation_draft_repository.dart';
+import '../features/report/solar_report_data.dart';
 import '../router/app_router.dart';
 import '../utils/dynamic_form_schema.dart';
 import '../utils/form_date_value.dart';
@@ -291,7 +292,10 @@ class _DynamicBomFormPageState extends State<DynamicBomFormPage> {
       }
     }
     if (!mounted) return;
-    context.router.popUntilRouteWithName(OverallAssetSummaryRoute.name);
+    // The new report hub when it opened this form, else the old summary.
+    if (!backToSolarHub(context.router)) {
+      context.router.popUntilRouteWithName(OverallAssetSummaryRoute.name);
+    }
   }
 
   void _back() {

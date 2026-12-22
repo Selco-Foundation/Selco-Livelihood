@@ -51,9 +51,9 @@ Future<AmcCounts> fetchAmcCounts({ScheduledVisitRepository? repository}) async {
     }
   }
 
-  // Assigned and Delayed each fetch the not-started visits (the
-  // repository filters them on the phone). A summary API would make this
-  // one call; until then the six run side by side.
+  // Assigned and Delayed both come from the not-started visits, filtered
+  // on the phone; they share one repository, which downloads them once
+  // (N2 would make all six one call).
   final r = await Future.wait([
     count(AmcHomeStatuses.assigned),
     count(AmcHomeStatuses.assigned, delayedOnly: true),

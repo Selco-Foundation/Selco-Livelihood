@@ -583,7 +583,11 @@ String normalizeFriendlyNetworkErrorMessage(
 /// on top of it, so Back from AMC Home does not reopen a submitted report.
 void backToAmcHome(BuildContext context) {
   final router = context.router;
-  if (router.stack.any((route) => route.name == AmcHomeRoute.name)) {
+  // New UI: a finished report goes back to a fresh Home + AMC list (R1),
+  // never to the old AMC home the new UI no longer opens.
+  if (router.stack.any((route) => route.name == FieldAmcRoute.name)) {
+    router.replaceAll([const FieldHomeRoute(), FieldAmcRoute()]);
+  } else if (router.stack.any((route) => route.name == AmcHomeRoute.name)) {
     router.popUntilRouteWithName(AmcHomeRoute.name);
   } else {
     router.replaceAll([const AmcHomeRoute()]);

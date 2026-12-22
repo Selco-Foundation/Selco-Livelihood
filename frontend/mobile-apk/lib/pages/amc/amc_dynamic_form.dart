@@ -42,6 +42,10 @@ class AmcDynamicFormPage extends StatefulWidget {
   final String? uniqueIdentifier;
   final ScheduledVisit scheduledVisit;
   final FormOrigin origin;
+
+  /// Opened from the new AMC report hub (A2): the last page goes back to
+  /// the hub instead of opening the old photo page.
+  final bool returnToHub;
   const AmcDynamicFormPage({
     super.key,
     @PathParam() required this.pageName,
@@ -49,6 +53,7 @@ class AmcDynamicFormPage extends StatefulWidget {
     this.uniqueIdentifier,
     required this.scheduledVisit,
     required this.origin,
+    this.returnToHub = false,
   });
 
   @override
@@ -197,6 +202,10 @@ class _AmcDynamicFormPageState extends State<AmcDynamicFormPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;
+      if (widget.returnToHub) {
+        context.router.popUntilRouteWithName(FieldAmcReportRoute.name);
+        return;
+      }
       context.router.push(const AmcMediaUploadRoute());
     });
   }
@@ -572,6 +581,7 @@ class _AmcDynamicFormPageState extends State<AmcDynamicFormPage> {
                                 scheduledVisit: widget.scheduledVisit,
                                 schemaName: currentKey,
                                 origin: widget.origin,
+                                returnToHub: widget.returnToHub,
                               ));
                             }
                             return;

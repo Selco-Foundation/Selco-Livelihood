@@ -96,8 +96,9 @@ class ScheduleVisitSubmitBloc
             scheduledVisitId: event.scheduledVisitId);
       } catch (_) {}
       emit(
-        const ScheduleVisitSubmitState.failure(
+        ScheduleVisitSubmitState.failure(
           'Failed to submit visit. Please try again.',
+          scheduledVisitId: event.scheduledVisitId,
         ),
       );
     }
@@ -111,7 +112,7 @@ class ScheduleVisitSubmitBloc
       await _scheduledVisitRepository.removeFailedScheduledVisitFromCache(
           scheduledVisitId: event.scheduledVisitId);
     } catch (_) {}
-    emit(const ScheduleVisitSubmitState.success());
+    emit(ScheduleVisitSubmitState.success(scheduledVisitId: event.scheduledVisitId));
   }
 
   Future<void> _onBgError(
@@ -124,7 +125,8 @@ class ScheduleVisitSubmitBloc
     } catch (_) {}
     emit(
       ScheduleVisitSubmitState.failure(
-          _normalizeErrorMessage(event.message ?? 'Failed to submit visit.')),
+          _normalizeErrorMessage(event.message ?? 'Failed to submit visit.'),
+          scheduledVisitId: event.scheduledVisitId),
     );
   }
 }
@@ -150,6 +152,8 @@ class ScheduleVisitSubmitEvent with _$ScheduleVisitSubmitEvent {
 class ScheduleVisitSubmitState with _$ScheduleVisitSubmitState {
   const factory ScheduleVisitSubmitState.initial() = _Initial;
   const factory ScheduleVisitSubmitState.loading() = _Loading;
-  const factory ScheduleVisitSubmitState.success() = _Success;
-  const factory ScheduleVisitSubmitState.failure(String message) = _Failure;
+  /// [scheduledVisitId]: the visit this answer is for, so a screen waiting
+  /// on one visit ignores another visit's result (the bloc is app-wide).
+  const factory ScheduleVisitSubmitState.success({String? scheduledVisitId}) = _Success;
+  const factory ScheduleVisitSubmitState.failure(String message, {String? scheduledVisitId}) = _Failure;
 }

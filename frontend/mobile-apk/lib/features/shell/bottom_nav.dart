@@ -41,10 +41,8 @@ Widget appBottomNav(BuildContext context, AppNavTab? selected) {
           return;
         case AppNavTab.home:
           unawaited(context.router.navigate(const FieldHomeRoute()));
-        // Installations: the old hub (same as Home's "View all") until the
-        // new list exists (P5).
         case AppNavTab.installations:
-          unawaited(openInstallations(context, const InstallationReportHomeRoute()));
+          unawaited(openInstallations(context, FieldInstallationsRoute()));
         case AppNavTab.amc:
           unawaited(openAmc(context, FieldAmcRoute()));
       }
@@ -56,7 +54,9 @@ Widget appBottomNav(BuildContext context, AppNavTab? selected) {
 /// to installation field staff first.
 Future<void> openInstallations(BuildContext context, PageRouteInfo route) async {
   selectUserTypeFor(context, UserModules.of(context), amc: false);
-  await context.router.push(route);
+  // navigate: the list already open (bottom bar) is reused on the asked
+  // tab instead of stacking a second one, as for AMC.
+  await context.router.navigate(route);
 }
 
 bool _openingAmc = false;

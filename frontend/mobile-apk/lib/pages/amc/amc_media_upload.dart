@@ -305,8 +305,8 @@ class _AmcMediaUploadPageState extends State<AmcMediaUploadPage> {
         BlocListener<ScheduleVisitSubmitBloc, ScheduleVisitSubmitState>(
           listener: (context, state) {
             state.maybeWhen(
-              success: () => context.router.push(const AmcOtpRoute()),
-              failure: (error) {
+              success: (_) => context.router.push(const AmcOtpRoute()),
+              failure: (error, _) {
                 if (isSessionExpiredMessage(error)) {
                   handleSessionExpired(context);
                   return;

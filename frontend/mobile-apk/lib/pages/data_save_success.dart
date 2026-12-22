@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../utils/extensions.dart';
 import '../utils/i18_key_constants.dart' as i18;
 import '../model/solar_installation_draft.dart';
+import '../features/report/solar_report_data.dart';
 import '../router/app_router.dart';
 import '../widgets/solar_workflow_widgets.dart';
 
@@ -50,12 +51,16 @@ class DataSaveSuccessPage extends StatelessWidget {
                   label: context.translate(i18.common.next),
                   type: DigitButtonType.primary,
                   size: DigitButtonSize.large,
-                  onPressed: () => context.router.push(
-                    OverallAssetSummaryRoute(
-                      draft: draft,
-                      pickMedia: pickMedia,
-                    ),
-                  ),
+                  // Back to the new report hub when it is open, else the
+                  // old summary as before.
+                  onPressed: () => backToSolarHub(context.router)
+                      ? null
+                      : context.router.push(
+                          OverallAssetSummaryRoute(
+                            draft: draft,
+                            pickMedia: pickMedia,
+                          ),
+                        ),
                 ),
               ],
             ),

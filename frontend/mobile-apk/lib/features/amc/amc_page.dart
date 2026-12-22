@@ -226,7 +226,9 @@ class _FieldAmcPageState extends State<FieldAmcPage> with AutoRouteAwareStateMix
       onLoadMore: () => d.loadMore(_q),
       onRefresh: () => d.reload(_q),
       countText: waiting ? null : _countText(d.total ?? items.length),
-      notice: d.fromCache ? FieldNotice(context.ui(AmcText.offline), tone: FieldTone.warning) : null,
+      notice: d.fromCache
+          ? FieldNotice(context.ui(d.serverFailed ? AmcText.serverCopy : AmcText.offline), tone: FieldTone.warning)
+          : null,
       empty: d.failed
           ? FieldEmptyState(
               key: const ValueKey('amc-failed'),

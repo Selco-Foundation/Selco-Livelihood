@@ -24,6 +24,8 @@ import 'package:livelihood/blocs/amc_otp/amc_otp.dart';
 import 'package:livelihood/features/shell/login_page.dart';
 import 'package:livelihood/features/home/home_counts.dart';
 import 'package:livelihood/features/amc/amc_page.dart';
+import 'package:livelihood/features/amc/amc_report_data.dart';
+import 'package:livelihood/features/amc/amc_report_hub_page.dart';
 import 'package:livelihood/features/amc/amc_schedule_page.dart';
 import 'package:livelihood/features/i18n/amc_text.dart';
 import 'package:livelihood/features/amc/amc_data.dart';
@@ -37,9 +39,7 @@ import 'package:livelihood/model/amc/scheduled_visit.dart';
 import 'package:livelihood/model/appconfig/mdmsResponse.dart' show Language;
 import 'package:livelihood/model/login/loginModel.dart';
 import 'package:livelihood/model/response/responsemodel.dart';
-import 'package:livelihood/pages/amc/amc_system_status.dart';
-import 'package:livelihood/pages/installation_report_home_page.dart';
-import 'package:livelihood/pages/installation_report_list_pages.dart';
+import 'package:livelihood/features/installations/installations_page.dart';
 import 'package:livelihood/pages/role_selection.dart';
 import 'fixtures/amc_report_form_schema.dart';
 import 'package:livelihood/repositories/amc/amc_remote_data_source.dart';
@@ -786,6 +786,18 @@ void main() {
       online = true;
       cached = [];
       cleared = [];
+    });
+
+    test('offline twice: each Submit gets an answer (loading, then offline)', () async {
+      online = false;
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      expect(await submit(bloc), AmcOtpState.failure(i18.amcOtp.offline));
+      final states = <AmcOtpState>[];
+      final sub = bloc.stream.listen(states.add);
+      expect(await submit(bloc), AmcOtpState.failure(i18.amcOtp.offline));
+      await sub.cancel();
+      expect(states.first, const AmcOtpState.submitLoading());
     });
 
     test('needs connectivity: offline does not call the server', () async {
@@ -2042,7 +2054,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
 
-      expect(find.byType(NewReportFacilitiesPage), findsOneWidget);
+      final page = tester.widget<FieldInstallationsPage>(find.byType(FieldInstallationsPage));
+      expect(page.initialTab, 'assigned');
     });
 
     List<AppNavTab?> navTabs(WidgetTester tester) => tester
@@ -2069,7 +2082,7 @@ void main() {
       expect(navTabs(tester), [AppNavTab.home, AppNavTab.amc]);
     });
 
-    testWidgets('bottom bar: Installations opens the installation hub, Back returns Home',
+    testWidgets('bottom bar: Installations opens the installations list, Back returns Home',
         (tester) async {
       await loginAs(tester,
           [installationReportPartAEditorRoleCode, amcFieldStaffRoleCode]);
@@ -2077,14 +2090,14 @@ void main() {
           [AppNavTab.home, AppNavTab.installations, AppNavTab.amc]);
 
       await tapNav(tester, 1);
-      expect(find.byType(InstallationReportHomePage), findsOneWidget);
+      expect(find.byType(FieldInstallationsPage), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(find.byType(FieldHomePage), findsOneWidget);
-      expect(find.byType(InstallationReportHomePage), findsNothing);
+      expect(find.byType(FieldInstallationsPage), findsNothing);
     });
 
     testWidgets('bottom bar: AMC loads the form, then opens the AMC list',
@@ -2182,8 +2195,11 @@ void main() {
         ]);
       });
 
-      testWidgets('Start opens the old AMC report with the visit; Back returns to the list',
+      testWidgets('Start opens the AMC report hub with the visit; Back returns to the list',
           (tester) async {
+        final previousProgress = amcReportProgress;
+        amcReportProgress = (_) async => const AmcReportProgress();
+        addTearDown(() => amcReportProgress = previousProgress);
         await openFromHome(tester, 'home-due-amcs');
 
         // Actions show on the opened card.
@@ -2195,8 +2211,8 @@ void main() {
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
-        final page = tester.widget<AmcSystemStatusPage>(find.byType(AmcSystemStatusPage));
-        expect(page.scheduledVisit.id, 'v-new');
+        final page = tester.widget<FieldAmcReportPage>(find.byType(FieldAmcReportPage));
+        expect(page.visit.id, 'v-new');
         expect(page.origin, FormOrigin.overallSummary);
 
         await tester.binding.handlePopRoute();

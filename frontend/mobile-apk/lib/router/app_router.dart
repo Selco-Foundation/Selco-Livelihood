@@ -8,6 +8,20 @@ import '../model/amc/scheduled_visit.dart';
 import '../model/solar_installation_draft.dart';
 import '../data/secure_storage/secureStore.dart';
 import '../features/amc/amc_page.dart';
+import '../features/amc/amc_code_page.dart';
+import '../features/installations/installations_page.dart';
+import '../features/amc/amc_photos_page.dart';
+import '../features/report/file_viewer_page.dart';
+import '../features/report/solar_report_hub_page.dart';
+import '../features/report/solar_send_page.dart';
+import '../features/report/solar_unit_page.dart';
+import '../features/report/solar_form_page.dart';
+import '../features/report/solar_photos_page.dart';
+import '../features/report/machine_report_page.dart';
+import '../features/amc/amc_form_page.dart';
+import '../features/report/send_result.dart';
+import '../features/amc/amc_report_hub_page.dart';
+import '../features/amc/amc_status_page.dart';
 import '../features/amc/amc_schedule_page.dart';
 import '../features/home/home_page.dart';
 import '../features/shell/help_page.dart';
@@ -24,6 +38,7 @@ import '../pages/amc/amc_report_home.dart';
 import '../pages/amc/amc_select_facility.dart';
 import '../pages/amc/amc_system_status.dart';
 import '../pages/amc/amc_view_schedule.dart';
+import '../repositories/amc/amc_system_status_repo.dart';
 import '../repositories/amc/scheduled_visit_repo.dart';
 import '../pages/asset_flow_pages.dart';
 import '../pages/authenticated.dart';
@@ -93,6 +108,21 @@ class AppRouter extends _$AppRouter {
             AutoRoute(page: FieldLegalRoute.page, path: Routes.fieldLegal),
             AutoRoute(page: FieldAmcRoute.page, path: Routes.fieldAmc),
             AutoRoute(page: FieldAmcScheduleRoute.page, path: Routes.fieldAmcSchedule),
+            AutoRoute(page: FieldAmcReportRoute.page, path: Routes.fieldAmcReport),
+            AutoRoute(page: FieldAmcStatusRoute.page, path: Routes.fieldAmcStatus),
+            AutoRoute(page: FieldAmcPhotosRoute.page, path: Routes.fieldAmcPhotos),
+            AutoRoute(page: FieldAmcCodeRoute.page, path: Routes.fieldAmcCode),
+            AutoRoute(page: FieldInstallationsRoute.page, path: Routes.fieldInstallations),
+            AutoRoute(page: FieldSolarReportRoute.page, path: Routes.fieldSolarReport),
+            AutoRoute(page: FieldSolarSendRoute.page, path: Routes.fieldSolarSend),
+            AutoRoute(page: FieldSolarUnitRoute.page, path: Routes.fieldSolarUnit),
+            AutoRoute(page: FieldSolarFormRoute.page, path: Routes.fieldSolarForm),
+            AutoRoute(page: FieldSolarPhotosRoute.page, path: Routes.fieldSolarPhotos),
+            AutoRoute(page: FieldMachineReportRoute.page, path: Routes.fieldMachineReport),
+            AutoRoute(page: FieldSyncRoute.page, path: Routes.fieldSync),
+            AutoRoute(page: FieldAmcFormRoute.page, path: Routes.fieldAmcForm),
+            AutoRoute(page: FieldReportSentRoute.page, path: Routes.fieldReportSent),
+            AutoRoute(page: FieldFileViewerRoute.page, path: Routes.fieldFileViewer, fullscreenDialog: true),
             AutoRoute(page: HomeRoute.page, path: Routes.home),
             AutoRoute(
               page: InstallationReportHomeRoute.page,

@@ -17,6 +17,7 @@ import '../shell/bottom_nav.dart';
 import '../shell/side_menu.dart';
 import '../shell/user_modules.dart';
 import '../amc/amc_item.dart';
+import '../installations/installation_item.dart';
 import 'home_counts.dart';
 
 enum HomeTab { installation, amc }
@@ -99,17 +100,17 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
           tone: tone,
           onTap: () => _openInstallations(route),
         );
-    // Projects (needs the summary API) and Bookmarked (installation
-    // bookmarks come with the new list) join when their data exists.
+    // Projects is on hold and installation bookmarks are not built (both
+    // design-only, waiting for the user's decision).
     return [
       row('home-inst-assigned', HomeText.assigned, FieldIcons.stAssigned, pick((a, _, __, ___) => a),
-          FieldStatusTone.primary, const NewReportFacilitiesRoute()),
+          FieldStatusTone.primary, FieldInstallationsRoute(initialTab: InstallationTab.assigned.name)),
       row('home-inst-approved', HomeText.approved, FieldIcons.stApproved, pick((_, __, ___, ap) => ap),
-          FieldStatusTone.success, const ApprovedReportsRoute()),
+          FieldStatusTone.success, FieldInstallationsRoute(initialTab: InstallationTab.approved.name)),
       row('home-inst-pending', HomeText.pendingApproval, FieldIcons.stPending, pick((_, p, __, ___) => p),
-          FieldStatusTone.warning, const PendingApprovalRoute()),
+          FieldStatusTone.warning, FieldInstallationsRoute(initialTab: InstallationTab.pending.name)),
       row('home-inst-rejected', HomeText.resubmission, FieldIcons.stRejected, pick((_, __, r, ___) => r),
-          FieldStatusTone.error, const ResubmissionNeededRoute()),
+          FieldStatusTone.error, FieldInstallationsRoute(initialTab: InstallationTab.rejected.name)),
     ];
   }
 
@@ -166,7 +167,7 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
             icon: FieldIcons.wrench,
             count: dueInstallations,
             full: !m.both,
-            onTap: () => _openInstallations(const NewReportFacilitiesRoute()),
+            onTap: () => _openInstallations(FieldInstallationsRoute(initialTab: InstallationTab.assigned.name)),
           ),
         if (m.amc)
           FieldDueCard(
@@ -194,10 +195,9 @@ class _FieldHomePageState extends State<FieldHomePage> with AutoRouteAwareStateM
           : null,
       attentionTitle: context.ui(HomeText.needsAttention),
       viewAllLabel: context.ui(HomeText.viewAll),
-      // Installations: the old hub until the new list exists (P5).
       onViewAll: _tab == HomeTab.amc
           ? () => _openAmc(FieldAmcRoute())
-          : () => _openInstallations(const InstallationReportHomeRoute()),
+          : () => _openInstallations(FieldInstallationsRoute()),
       statusCards: _tab == HomeTab.amc ? _amcRows() : _installationRows(counts),
       onRefresh: _refresh,
       bottomNav: appBottomNav(context, AppNavTab.home),

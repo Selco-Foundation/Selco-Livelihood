@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../../model/amc/scheduled_visit.dart';
-import '../../repositories/amc/amc_dynamic_form_repo.dart';
 import '../../repositories/amc/scheduled_visit_repo.dart';
-import '../../utils/amc/amc_utils.dart';
 import 'amc_item.dart';
+import 'amc_report_data.dart' show amcReportProgress;
 
 /// One page of visits (the old lists' repository call; tests pass a fake).
 typedef AmcFetch = Future<PaginatedScheduledVisits> Function({
@@ -72,9 +71,17 @@ class AmcTabData extends ChangeNotifier {
   bool loadingMore = false;
   bool hasMore = false;
   bool fromCache = false;
+
+  /// [fromCache] because the server answered with an error, not because
+  /// there is no network (R4: the two are told apart).
+  bool serverFailed = false;
   bool failed = false;
   int? total;
   int _gen = 0;
+
+  /// Where the next server page starts: the server items received so far
+  /// (the list can hold more or fewer, see `PaginatedScheduledVisits.serverItems`).
+  int _serverOffset = 0;
   bool _disposed = false;
 
   List<AmcFacts> get items => [for (final v in _items) AmcFacts(v)];
@@ -136,6 +143,7 @@ class AmcTabData extends ChangeNotifier {
     final gen = ++_gen;
     loaded = true;
     _items.clear();
+    _serverOffset = 0;
     loading = true;
     loadingMore = false;
     failed = false;
@@ -148,7 +156,7 @@ class AmcTabData extends ChangeNotifier {
     if (!loaded || loading || loadingMore || !hasMore) return;
     loadingMore = true;
     _notify();
-    await _load(q, _gen, offset: _items.length);
+    await _load(q, _gen, offset: _serverOffset);
   }
 
   Future<void> _load(AmcQuery q, int gen, {required int offset}) async {
@@ -156,6 +164,8 @@ class AmcTabData extends ChangeNotifier {
       final List<ScheduledVisit> page;
       final int count;
       final bool cached;
+      var serverDown = false;
+      int? fromServer;
       if (_sortOf(q) == AmcSort.bookmarked) {
         page = await _bookmarksFor(q);
         count = page.length;
@@ -172,6 +182,8 @@ class AmcTabData extends ChangeNotifier {
         page = r.items;
         count = r.totalCount;
         cached = r.fromCache;
+        serverDown = r.serverFailed;
+        fromServer = r.serverItems;
       }
       final (s, f) = await _readLocal(page);
       // Stale: a newer request owns the tab now (R3).
@@ -181,8 +193,11 @@ class AmcTabData extends ChangeNotifier {
       started = {...started, ...s};
       failedSend = {...failedSend, ...f};
       fromCache = cached;
+      serverFailed = serverDown;
       total = count;
-      hasMore = _sortOf(q) != AmcSort.bookmarked && page.isNotEmpty && _items.length < count;
+      final received = fromServer ?? page.length;
+      _serverOffset = offset + received;
+      hasMore = _sortOf(q) != AmcSort.bookmarked && received > 0 && _serverOffset < count;
     } catch (_) {
       if (gen != _gen) return;
       failed = _items.isEmpty;
@@ -205,21 +220,28 @@ class AmcTabData extends ChangeNotifier {
     ];
   }
 
-  /// New AMC Report only: which visits have a form saved on the phone, and
-  /// which failed to send.
+  /// New AMC Report only: which visits are started on the phone and which
+  /// failed to send. Started is what the report hub shows: System Status,
+  /// the form or a photo saved (the card said New while the hub had steps
+  /// done).
   Future<(Set<String>, Set<String>)> _readLocal(List<ScheduledVisit> page) async {
     if (tab != AmcTab.assigned) return (<String>{}, <String>{});
-    final formSaved = _local.formSaved ??
-        (id) => AmcDynamicFormRepository().hasFormForSchema(scheduledVisitId: id, schemaKey: amcFormSchemaKey);
-    final sendFailed = _local.sendFailed ?? (id) => _repo.isFailedScheduledVisitInCache(scheduledVisitId: id);
     final s = <String>{};
     final f = <String>{};
     for (final v in page) {
       final id = (v.id ?? '').trim();
       if (id.isEmpty) continue;
       try {
-        if (await formSaved(id)) s.add(id);
-        if (await sendFailed(id)) f.add(id);
+        final formSaved = _local.formSaved;
+        final sendFailed = _local.sendFailed;
+        if (formSaved != null || sendFailed != null) {
+          if (await (formSaved?.call(id) ?? Future.value(false))) s.add(id);
+          if (await (sendFailed?.call(id) ?? Future.value(false))) f.add(id);
+          continue;
+        }
+        final p = await amcReportProgress(v);
+        if (p.status || p.form || p.photos) s.add(id);
+        if (p.failedSend) f.add(id);
       } catch (_) {
         // A phone read failing leaves the card as New with Submit off.
       }

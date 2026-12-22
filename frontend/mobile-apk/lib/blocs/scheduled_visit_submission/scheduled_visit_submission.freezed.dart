@@ -589,24 +589,24 @@ mixin _$ScheduleVisitSubmitState {
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function() success,
-    required TResult Function(String message) failure,
+    required TResult Function(String? scheduledVisitId) success,
+    required TResult Function(String message, String? scheduledVisitId) failure,
   }) =>
       throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function()? success,
-    TResult? Function(String message)? failure,
+    TResult? Function(String? scheduledVisitId)? success,
+    TResult? Function(String message, String? scheduledVisitId)? failure,
   }) =>
       throw _privateConstructorUsedError;
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function()? success,
-    TResult Function(String message)? failure,
+    TResult Function(String? scheduledVisitId)? success,
+    TResult Function(String message, String? scheduledVisitId)? failure,
     required TResult orElse(),
   }) =>
       throw _privateConstructorUsedError;
@@ -703,8 +703,8 @@ class _$InitialImpl with DiagnosticableTreeMixin implements _Initial {
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function() success,
-    required TResult Function(String message) failure,
+    required TResult Function(String? scheduledVisitId) success,
+    required TResult Function(String message, String? scheduledVisitId) failure,
   }) {
     return initial();
   }
@@ -714,8 +714,8 @@ class _$InitialImpl with DiagnosticableTreeMixin implements _Initial {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function()? success,
-    TResult? Function(String message)? failure,
+    TResult? Function(String? scheduledVisitId)? success,
+    TResult? Function(String message, String? scheduledVisitId)? failure,
   }) {
     return initial?.call();
   }
@@ -725,8 +725,8 @@ class _$InitialImpl with DiagnosticableTreeMixin implements _Initial {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function()? success,
-    TResult Function(String message)? failure,
+    TResult Function(String? scheduledVisitId)? success,
+    TResult Function(String message, String? scheduledVisitId)? failure,
     required TResult orElse(),
   }) {
     if (initial != null) {
@@ -824,8 +824,8 @@ class _$LoadingImpl with DiagnosticableTreeMixin implements _Loading {
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function() success,
-    required TResult Function(String message) failure,
+    required TResult Function(String? scheduledVisitId) success,
+    required TResult Function(String message, String? scheduledVisitId) failure,
   }) {
     return loading();
   }
@@ -835,8 +835,8 @@ class _$LoadingImpl with DiagnosticableTreeMixin implements _Loading {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function()? success,
-    TResult? Function(String message)? failure,
+    TResult? Function(String? scheduledVisitId)? success,
+    TResult? Function(String message, String? scheduledVisitId)? failure,
   }) {
     return loading?.call();
   }
@@ -846,8 +846,8 @@ class _$LoadingImpl with DiagnosticableTreeMixin implements _Loading {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function()? success,
-    TResult Function(String message)? failure,
+    TResult Function(String? scheduledVisitId)? success,
+    TResult Function(String message, String? scheduledVisitId)? failure,
     required TResult orElse(),
   }) {
     if (loading != null) {
@@ -903,6 +903,8 @@ abstract class _$$SuccessImplCopyWith<$Res> {
   factory _$$SuccessImplCopyWith(
           _$SuccessImpl value, $Res Function(_$SuccessImpl) then) =
       __$$SuccessImplCopyWithImpl<$Res>;
+  @useResult
+  $Res call({String? scheduledVisitId});
 }
 
 /// @nodoc
@@ -912,43 +914,69 @@ class __$$SuccessImplCopyWithImpl<$Res>
   __$$SuccessImplCopyWithImpl(
       _$SuccessImpl _value, $Res Function(_$SuccessImpl) _then)
       : super(_value, _then);
+
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? scheduledVisitId = freezed,
+  }) {
+    return _then(_$SuccessImpl(
+      scheduledVisitId: freezed == scheduledVisitId
+          ? _value.scheduledVisitId
+          : scheduledVisitId // ignore: cast_nullable_to_non_nullable
+              as String?,
+    ));
+  }
 }
 
 /// @nodoc
 
 class _$SuccessImpl with DiagnosticableTreeMixin implements _Success {
-  const _$SuccessImpl();
+  const _$SuccessImpl({this.scheduledVisitId});
+
+  @override
+  final String? scheduledVisitId;
 
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) {
-    return 'ScheduleVisitSubmitState.success()';
+    return 'ScheduleVisitSubmitState.success(scheduledVisitId: $scheduledVisitId)';
   }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-        .add(DiagnosticsProperty('type', 'ScheduleVisitSubmitState.success'));
+      ..add(DiagnosticsProperty('type', 'ScheduleVisitSubmitState.success'))
+      ..add(DiagnosticsProperty('scheduledVisitId', scheduledVisitId));
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _$SuccessImpl);
+        (other.runtimeType == runtimeType &&
+            other is _$SuccessImpl &&
+            (identical(other.scheduledVisitId, scheduledVisitId) ||
+                other.scheduledVisitId == scheduledVisitId));
   }
 
   @override
-  int get hashCode => runtimeType.hashCode;
+  int get hashCode => Object.hash(runtimeType, scheduledVisitId);
+
+  @JsonKey(ignore: true)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$SuccessImplCopyWith<_$SuccessImpl> get copyWith =>
+      __$$SuccessImplCopyWithImpl<_$SuccessImpl>(this, _$identity);
 
   @override
   @optionalTypeArgs
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function() success,
-    required TResult Function(String message) failure,
+    required TResult Function(String? scheduledVisitId) success,
+    required TResult Function(String message, String? scheduledVisitId) failure,
   }) {
-    return success();
+    return success(scheduledVisitId);
   }
 
   @override
@@ -956,10 +984,10 @@ class _$SuccessImpl with DiagnosticableTreeMixin implements _Success {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function()? success,
-    TResult? Function(String message)? failure,
+    TResult? Function(String? scheduledVisitId)? success,
+    TResult? Function(String message, String? scheduledVisitId)? failure,
   }) {
-    return success?.call();
+    return success?.call(scheduledVisitId);
   }
 
   @override
@@ -967,12 +995,12 @@ class _$SuccessImpl with DiagnosticableTreeMixin implements _Success {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function()? success,
-    TResult Function(String message)? failure,
+    TResult Function(String? scheduledVisitId)? success,
+    TResult Function(String message, String? scheduledVisitId)? failure,
     required TResult orElse(),
   }) {
     if (success != null) {
-      return success();
+      return success(scheduledVisitId);
     }
     return orElse();
   }
@@ -1016,7 +1044,12 @@ class _$SuccessImpl with DiagnosticableTreeMixin implements _Success {
 }
 
 abstract class _Success implements ScheduleVisitSubmitState {
-  const factory _Success() = _$SuccessImpl;
+  const factory _Success({final String? scheduledVisitId}) = _$SuccessImpl;
+
+  String? get scheduledVisitId;
+  @JsonKey(ignore: true)
+  _$$SuccessImplCopyWith<_$SuccessImpl> get copyWith =>
+      throw _privateConstructorUsedError;
 }
 
 /// @nodoc
@@ -1025,7 +1058,7 @@ abstract class _$$FailureImplCopyWith<$Res> {
           _$FailureImpl value, $Res Function(_$FailureImpl) then) =
       __$$FailureImplCopyWithImpl<$Res>;
   @useResult
-  $Res call({String message});
+  $Res call({String message, String? scheduledVisitId});
 }
 
 /// @nodoc
@@ -1040,12 +1073,17 @@ class __$$FailureImplCopyWithImpl<$Res>
   @override
   $Res call({
     Object? message = null,
+    Object? scheduledVisitId = freezed,
   }) {
     return _then(_$FailureImpl(
       null == message
           ? _value.message
           : message // ignore: cast_nullable_to_non_nullable
               as String,
+      scheduledVisitId: freezed == scheduledVisitId
+          ? _value.scheduledVisitId
+          : scheduledVisitId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -1053,14 +1091,16 @@ class __$$FailureImplCopyWithImpl<$Res>
 /// @nodoc
 
 class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
-  const _$FailureImpl(this.message);
+  const _$FailureImpl(this.message, {this.scheduledVisitId});
 
   @override
   final String message;
+  @override
+  final String? scheduledVisitId;
 
   @override
   String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) {
-    return 'ScheduleVisitSubmitState.failure(message: $message)';
+    return 'ScheduleVisitSubmitState.failure(message: $message, scheduledVisitId: $scheduledVisitId)';
   }
 
   @override
@@ -1068,7 +1108,8 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
     super.debugFillProperties(properties);
     properties
       ..add(DiagnosticsProperty('type', 'ScheduleVisitSubmitState.failure'))
-      ..add(DiagnosticsProperty('message', message));
+      ..add(DiagnosticsProperty('message', message))
+      ..add(DiagnosticsProperty('scheduledVisitId', scheduledVisitId));
   }
 
   @override
@@ -1076,11 +1117,13 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$FailureImpl &&
-            (identical(other.message, message) || other.message == message));
+            (identical(other.message, message) || other.message == message) &&
+            (identical(other.scheduledVisitId, scheduledVisitId) ||
+                other.scheduledVisitId == scheduledVisitId));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message);
+  int get hashCode => Object.hash(runtimeType, message, scheduledVisitId);
 
   @JsonKey(ignore: true)
   @override
@@ -1093,10 +1136,10 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
   TResult when<TResult extends Object?>({
     required TResult Function() initial,
     required TResult Function() loading,
-    required TResult Function() success,
-    required TResult Function(String message) failure,
+    required TResult Function(String? scheduledVisitId) success,
+    required TResult Function(String message, String? scheduledVisitId) failure,
   }) {
-    return failure(message);
+    return failure(message, scheduledVisitId);
   }
 
   @override
@@ -1104,10 +1147,10 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
   TResult? whenOrNull<TResult extends Object?>({
     TResult? Function()? initial,
     TResult? Function()? loading,
-    TResult? Function()? success,
-    TResult? Function(String message)? failure,
+    TResult? Function(String? scheduledVisitId)? success,
+    TResult? Function(String message, String? scheduledVisitId)? failure,
   }) {
-    return failure?.call(message);
+    return failure?.call(message, scheduledVisitId);
   }
 
   @override
@@ -1115,12 +1158,12 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
   TResult maybeWhen<TResult extends Object?>({
     TResult Function()? initial,
     TResult Function()? loading,
-    TResult Function()? success,
-    TResult Function(String message)? failure,
+    TResult Function(String? scheduledVisitId)? success,
+    TResult Function(String message, String? scheduledVisitId)? failure,
     required TResult orElse(),
   }) {
     if (failure != null) {
-      return failure(message);
+      return failure(message, scheduledVisitId);
     }
     return orElse();
   }
@@ -1164,9 +1207,11 @@ class _$FailureImpl with DiagnosticableTreeMixin implements _Failure {
 }
 
 abstract class _Failure implements ScheduleVisitSubmitState {
-  const factory _Failure(final String message) = _$FailureImpl;
+  const factory _Failure(final String message,
+      {final String? scheduledVisitId}) = _$FailureImpl;
 
   String get message;
+  String? get scheduledVisitId;
   @JsonKey(ignore: true)
   _$$FailureImplCopyWith<_$FailureImpl> get copyWith =>
       throw _privateConstructorUsedError;

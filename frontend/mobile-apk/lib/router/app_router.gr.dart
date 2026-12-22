@@ -45,6 +45,7 @@ abstract class _$AppRouter extends RootStackRouter {
           uniqueIdentifier: args.uniqueIdentifier,
           scheduledVisit: args.scheduledVisit,
           origin: args.origin,
+          returnToHub: args.returnToHub,
         ),
       );
     },
@@ -205,6 +206,27 @@ abstract class _$AppRouter extends RootStackRouter {
         ),
       );
     },
+    FieldAmcCodeRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcCodeRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcCodePage(
+          key: args.key,
+          visit: args.visit,
+        ),
+      );
+    },
+    FieldAmcFormRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcFormRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcFormPage(
+          key: args.key,
+          visit: args.visit,
+          origin: args.origin,
+        ),
+      );
+    },
     FieldAmcRoute.name: (routeData) {
       final queryParams = routeData.queryParams;
       final args = routeData.argsAs<FieldAmcRouteArgs>(
@@ -224,6 +246,28 @@ abstract class _$AppRouter extends RootStackRouter {
         ),
       );
     },
+    FieldAmcPhotosRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcPhotosRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcPhotosPage(
+          key: args.key,
+          visit: args.visit,
+          origin: args.origin,
+        ),
+      );
+    },
+    FieldAmcReportRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcReportRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcReportPage(
+          key: args.key,
+          visit: args.visit,
+          origin: args.origin,
+        ),
+      );
+    },
     FieldAmcScheduleRoute.name: (routeData) {
       final args = routeData.argsAs<FieldAmcScheduleRouteArgs>(
           orElse: () => const FieldAmcScheduleRouteArgs());
@@ -231,6 +275,18 @@ abstract class _$AppRouter extends RootStackRouter {
         routeData: routeData,
         child: FieldAmcSchedulePage(
           key: args.key,
+          repository: args.repository,
+        ),
+      );
+    },
+    FieldAmcStatusRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldAmcStatusRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldAmcStatusPage(
+          key: args.key,
+          visit: args.visit,
+          origin: args.origin,
           repository: args.repository,
         ),
       );
@@ -245,6 +301,19 @@ abstract class _$AppRouter extends RootStackRouter {
       return AutoRoutePage<dynamic>(
         routeData: routeData,
         child: const FieldHomePage(),
+      );
+    },
+    FieldInstallationsRoute.name: (routeData) {
+      final queryParams = routeData.queryParams;
+      final args = routeData.argsAs<FieldInstallationsRouteArgs>(
+          orElse: () => FieldInstallationsRouteArgs(
+              initialTab: queryParams.optString('tab')));
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldInstallationsPage(
+          key: args.key,
+          initialTab: args.initialTab,
+        ),
       );
     },
     FieldLegalRoute.name: (routeData) {
@@ -268,10 +337,100 @@ abstract class _$AppRouter extends RootStackRouter {
         ),
       );
     },
+    FieldMachineReportRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldMachineReportRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldMachineReportPage(
+          key: args.key,
+          workflow: args.workflow,
+          readOnly: args.readOnly,
+        ),
+      );
+    },
+    FieldReportSentRoute.name: (routeData) {
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: const FieldReportSentPage(),
+      );
+    },
+    FieldSolarFormRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldSolarFormRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldSolarFormPage(
+          key: args.key,
+          draft: args.draft,
+          schemaName: args.schemaName,
+          readOnly: args.readOnly,
+        ),
+      );
+    },
+    FieldSolarPhotosRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldSolarPhotosRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldSolarPhotosPage(
+          key: args.key,
+          draft: args.draft,
+          readOnly: args.readOnly,
+        ),
+      );
+    },
+    FieldSolarReportRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldSolarReportRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldSolarReportPage(
+          key: args.key,
+          draft: args.draft,
+          pickMedia: args.pickMedia,
+        ),
+      );
+    },
+    FieldSolarSendRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldSolarSendRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldSolarSendPage(
+          key: args.key,
+          draft: args.draft,
+        ),
+      );
+    },
+    FieldSolarUnitRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldSolarUnitRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FieldSolarUnitPage(
+          key: args.key,
+          draft: args.draft,
+          type: args.type,
+        ),
+      );
+    },
     FieldSplashRoute.name: (routeData) {
       return AutoRoutePage<dynamic>(
         routeData: routeData,
         child: const FieldSplashPage(),
+      );
+    },
+    FieldSyncRoute.name: (routeData) {
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: const FieldSyncPage(),
+      );
+    },
+    FieldFileViewerRoute.name: (routeData) {
+      final args = routeData.argsAs<FieldFileViewerRouteArgs>();
+      return AutoRoutePage<dynamic>(
+        routeData: routeData,
+        child: FileViewerPage(
+          key: args.key,
+          path: args.path,
+          name: args.name,
+          kind: args.kind,
+        ),
       );
     },
     HomeRoute.name: (routeData) {
@@ -528,6 +687,7 @@ class AmcDynamicFormRoute extends PageRouteInfo<AmcDynamicFormRouteArgs> {
     String? uniqueIdentifier,
     required ScheduledVisit scheduledVisit,
     required FormOrigin origin,
+    bool returnToHub = false,
     List<PageRouteInfo>? children,
   }) : super(
           AmcDynamicFormRoute.name,
@@ -538,6 +698,7 @@ class AmcDynamicFormRoute extends PageRouteInfo<AmcDynamicFormRouteArgs> {
             uniqueIdentifier: uniqueIdentifier,
             scheduledVisit: scheduledVisit,
             origin: origin,
+            returnToHub: returnToHub,
           ),
           rawPathParams: {'pageName': pageName},
           initialChildren: children,
@@ -557,6 +718,7 @@ class AmcDynamicFormRouteArgs {
     this.uniqueIdentifier,
     required this.scheduledVisit,
     required this.origin,
+    this.returnToHub = false,
   });
 
   final Key? key;
@@ -571,9 +733,11 @@ class AmcDynamicFormRouteArgs {
 
   final FormOrigin origin;
 
+  final bool returnToHub;
+
   @override
   String toString() {
-    return 'AmcDynamicFormRouteArgs{key: $key, pageName: $pageName, schemaName: $schemaName, uniqueIdentifier: $uniqueIdentifier, scheduledVisit: $scheduledVisit, origin: $origin}';
+    return 'AmcDynamicFormRouteArgs{key: $key, pageName: $pageName, schemaName: $schemaName, uniqueIdentifier: $uniqueIdentifier, scheduledVisit: $scheduledVisit, origin: $origin, returnToHub: $returnToHub}';
   }
 }
 
@@ -1136,6 +1300,87 @@ class DynamicBomFormRouteArgs {
 }
 
 /// generated route for
+/// [FieldAmcCodePage]
+class FieldAmcCodeRoute extends PageRouteInfo<FieldAmcCodeRouteArgs> {
+  FieldAmcCodeRoute({
+    Key? key,
+    required ScheduledVisit visit,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcCodeRoute.name,
+          args: FieldAmcCodeRouteArgs(
+            key: key,
+            visit: visit,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcCodeRoute';
+
+  static const PageInfo<FieldAmcCodeRouteArgs> page =
+      PageInfo<FieldAmcCodeRouteArgs>(name);
+}
+
+class FieldAmcCodeRouteArgs {
+  const FieldAmcCodeRouteArgs({
+    this.key,
+    required this.visit,
+  });
+
+  final Key? key;
+
+  final ScheduledVisit visit;
+
+  @override
+  String toString() {
+    return 'FieldAmcCodeRouteArgs{key: $key, visit: $visit}';
+  }
+}
+
+/// generated route for
+/// [FieldAmcFormPage]
+class FieldAmcFormRoute extends PageRouteInfo<FieldAmcFormRouteArgs> {
+  FieldAmcFormRoute({
+    Key? key,
+    required ScheduledVisit visit,
+    required FormOrigin origin,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcFormRoute.name,
+          args: FieldAmcFormRouteArgs(
+            key: key,
+            visit: visit,
+            origin: origin,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcFormRoute';
+
+  static const PageInfo<FieldAmcFormRouteArgs> page =
+      PageInfo<FieldAmcFormRouteArgs>(name);
+}
+
+class FieldAmcFormRouteArgs {
+  const FieldAmcFormRouteArgs({
+    this.key,
+    required this.visit,
+    required this.origin,
+  });
+
+  final Key? key;
+
+  final ScheduledVisit visit;
+
+  final FormOrigin origin;
+
+  @override
+  String toString() {
+    return 'FieldAmcFormRouteArgs{key: $key, visit: $visit, origin: $origin}';
+  }
+}
+
+/// generated route for
 /// [FieldAmcPage]
 class FieldAmcRoute extends PageRouteInfo<FieldAmcRouteArgs> {
   FieldAmcRoute({
@@ -1183,6 +1428,92 @@ class FieldAmcRouteArgs {
 }
 
 /// generated route for
+/// [FieldAmcPhotosPage]
+class FieldAmcPhotosRoute extends PageRouteInfo<FieldAmcPhotosRouteArgs> {
+  FieldAmcPhotosRoute({
+    Key? key,
+    required ScheduledVisit visit,
+    required FormOrigin origin,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcPhotosRoute.name,
+          args: FieldAmcPhotosRouteArgs(
+            key: key,
+            visit: visit,
+            origin: origin,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcPhotosRoute';
+
+  static const PageInfo<FieldAmcPhotosRouteArgs> page =
+      PageInfo<FieldAmcPhotosRouteArgs>(name);
+}
+
+class FieldAmcPhotosRouteArgs {
+  const FieldAmcPhotosRouteArgs({
+    this.key,
+    required this.visit,
+    required this.origin,
+  });
+
+  final Key? key;
+
+  final ScheduledVisit visit;
+
+  final FormOrigin origin;
+
+  @override
+  String toString() {
+    return 'FieldAmcPhotosRouteArgs{key: $key, visit: $visit, origin: $origin}';
+  }
+}
+
+/// generated route for
+/// [FieldAmcReportPage]
+class FieldAmcReportRoute extends PageRouteInfo<FieldAmcReportRouteArgs> {
+  FieldAmcReportRoute({
+    Key? key,
+    required ScheduledVisit visit,
+    required FormOrigin origin,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcReportRoute.name,
+          args: FieldAmcReportRouteArgs(
+            key: key,
+            visit: visit,
+            origin: origin,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcReportRoute';
+
+  static const PageInfo<FieldAmcReportRouteArgs> page =
+      PageInfo<FieldAmcReportRouteArgs>(name);
+}
+
+class FieldAmcReportRouteArgs {
+  const FieldAmcReportRouteArgs({
+    this.key,
+    required this.visit,
+    required this.origin,
+  });
+
+  final Key? key;
+
+  final ScheduledVisit visit;
+
+  final FormOrigin origin;
+
+  @override
+  String toString() {
+    return 'FieldAmcReportRouteArgs{key: $key, visit: $visit, origin: $origin}';
+  }
+}
+
+/// generated route for
 /// [FieldAmcSchedulePage]
 class FieldAmcScheduleRoute extends PageRouteInfo<FieldAmcScheduleRouteArgs> {
   FieldAmcScheduleRoute({
@@ -1221,6 +1552,54 @@ class FieldAmcScheduleRouteArgs {
 }
 
 /// generated route for
+/// [FieldAmcStatusPage]
+class FieldAmcStatusRoute extends PageRouteInfo<FieldAmcStatusRouteArgs> {
+  FieldAmcStatusRoute({
+    Key? key,
+    required ScheduledVisit visit,
+    required FormOrigin origin,
+    AmcSystemStatusRepository? repository,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldAmcStatusRoute.name,
+          args: FieldAmcStatusRouteArgs(
+            key: key,
+            visit: visit,
+            origin: origin,
+            repository: repository,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldAmcStatusRoute';
+
+  static const PageInfo<FieldAmcStatusRouteArgs> page =
+      PageInfo<FieldAmcStatusRouteArgs>(name);
+}
+
+class FieldAmcStatusRouteArgs {
+  const FieldAmcStatusRouteArgs({
+    this.key,
+    required this.visit,
+    required this.origin,
+    this.repository,
+  });
+
+  final Key? key;
+
+  final ScheduledVisit visit;
+
+  final FormOrigin origin;
+
+  final AmcSystemStatusRepository? repository;
+
+  @override
+  String toString() {
+    return 'FieldAmcStatusRouteArgs{key: $key, visit: $visit, origin: $origin, repository: $repository}';
+  }
+}
+
+/// generated route for
 /// [FieldHelpPage]
 class FieldHelpRoute extends PageRouteInfo<void> {
   const FieldHelpRoute({List<PageRouteInfo>? children})
@@ -1246,6 +1625,46 @@ class FieldHomeRoute extends PageRouteInfo<void> {
   static const String name = 'FieldHomeRoute';
 
   static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FieldInstallationsPage]
+class FieldInstallationsRoute
+    extends PageRouteInfo<FieldInstallationsRouteArgs> {
+  FieldInstallationsRoute({
+    Key? key,
+    String? initialTab,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldInstallationsRoute.name,
+          args: FieldInstallationsRouteArgs(
+            key: key,
+            initialTab: initialTab,
+          ),
+          rawQueryParams: {'tab': initialTab},
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldInstallationsRoute';
+
+  static const PageInfo<FieldInstallationsRouteArgs> page =
+      PageInfo<FieldInstallationsRouteArgs>(name);
+}
+
+class FieldInstallationsRouteArgs {
+  const FieldInstallationsRouteArgs({
+    this.key,
+    this.initialTab,
+  });
+
+  final Key? key;
+
+  final String? initialTab;
+
+  @override
+  String toString() {
+    return 'FieldInstallationsRouteArgs{key: $key, initialTab: $initialTab}';
+  }
 }
 
 /// generated route for
@@ -1325,6 +1744,285 @@ class FieldLoginRouteArgs {
 }
 
 /// generated route for
+/// [FieldMachineReportPage]
+class FieldMachineReportRoute
+    extends PageRouteInfo<FieldMachineReportRouteArgs> {
+  FieldMachineReportRoute({
+    Key? key,
+    required ActivityFacilityWorkflow workflow,
+    bool readOnly = false,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldMachineReportRoute.name,
+          args: FieldMachineReportRouteArgs(
+            key: key,
+            workflow: workflow,
+            readOnly: readOnly,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldMachineReportRoute';
+
+  static const PageInfo<FieldMachineReportRouteArgs> page =
+      PageInfo<FieldMachineReportRouteArgs>(name);
+}
+
+class FieldMachineReportRouteArgs {
+  const FieldMachineReportRouteArgs({
+    this.key,
+    required this.workflow,
+    this.readOnly = false,
+  });
+
+  final Key? key;
+
+  final ActivityFacilityWorkflow workflow;
+
+  final bool readOnly;
+
+  @override
+  String toString() {
+    return 'FieldMachineReportRouteArgs{key: $key, workflow: $workflow, readOnly: $readOnly}';
+  }
+}
+
+/// generated route for
+/// [FieldReportSentPage]
+class FieldReportSentRoute extends PageRouteInfo<void> {
+  const FieldReportSentRoute({List<PageRouteInfo>? children})
+      : super(
+          FieldReportSentRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldReportSentRoute';
+
+  static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FieldSolarFormPage]
+class FieldSolarFormRoute extends PageRouteInfo<FieldSolarFormRouteArgs> {
+  FieldSolarFormRoute({
+    Key? key,
+    required SolarInstallationDraft draft,
+    required String schemaName,
+    bool readOnly = false,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldSolarFormRoute.name,
+          args: FieldSolarFormRouteArgs(
+            key: key,
+            draft: draft,
+            schemaName: schemaName,
+            readOnly: readOnly,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSolarFormRoute';
+
+  static const PageInfo<FieldSolarFormRouteArgs> page =
+      PageInfo<FieldSolarFormRouteArgs>(name);
+}
+
+class FieldSolarFormRouteArgs {
+  const FieldSolarFormRouteArgs({
+    this.key,
+    required this.draft,
+    required this.schemaName,
+    this.readOnly = false,
+  });
+
+  final Key? key;
+
+  final SolarInstallationDraft draft;
+
+  final String schemaName;
+
+  final bool readOnly;
+
+  @override
+  String toString() {
+    return 'FieldSolarFormRouteArgs{key: $key, draft: $draft, schemaName: $schemaName, readOnly: $readOnly}';
+  }
+}
+
+/// generated route for
+/// [FieldSolarPhotosPage]
+class FieldSolarPhotosRoute extends PageRouteInfo<FieldSolarPhotosRouteArgs> {
+  FieldSolarPhotosRoute({
+    Key? key,
+    required SolarInstallationDraft draft,
+    bool readOnly = false,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldSolarPhotosRoute.name,
+          args: FieldSolarPhotosRouteArgs(
+            key: key,
+            draft: draft,
+            readOnly: readOnly,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSolarPhotosRoute';
+
+  static const PageInfo<FieldSolarPhotosRouteArgs> page =
+      PageInfo<FieldSolarPhotosRouteArgs>(name);
+}
+
+class FieldSolarPhotosRouteArgs {
+  const FieldSolarPhotosRouteArgs({
+    this.key,
+    required this.draft,
+    this.readOnly = false,
+  });
+
+  final Key? key;
+
+  final SolarInstallationDraft draft;
+
+  final bool readOnly;
+
+  @override
+  String toString() {
+    return 'FieldSolarPhotosRouteArgs{key: $key, draft: $draft, readOnly: $readOnly}';
+  }
+}
+
+/// generated route for
+/// [FieldSolarReportPage]
+class FieldSolarReportRoute extends PageRouteInfo<FieldSolarReportRouteArgs> {
+  FieldSolarReportRoute({
+    Key? key,
+    required SolarInstallationDraft draft,
+    Future<XFile?> Function(
+      SolarFileKind,
+      ImageSource,
+    )? pickMedia,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldSolarReportRoute.name,
+          args: FieldSolarReportRouteArgs(
+            key: key,
+            draft: draft,
+            pickMedia: pickMedia,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSolarReportRoute';
+
+  static const PageInfo<FieldSolarReportRouteArgs> page =
+      PageInfo<FieldSolarReportRouteArgs>(name);
+}
+
+class FieldSolarReportRouteArgs {
+  const FieldSolarReportRouteArgs({
+    this.key,
+    required this.draft,
+    this.pickMedia,
+  });
+
+  final Key? key;
+
+  final SolarInstallationDraft draft;
+
+  final Future<XFile?> Function(
+    SolarFileKind,
+    ImageSource,
+  )? pickMedia;
+
+  @override
+  String toString() {
+    return 'FieldSolarReportRouteArgs{key: $key, draft: $draft, pickMedia: $pickMedia}';
+  }
+}
+
+/// generated route for
+/// [FieldSolarSendPage]
+class FieldSolarSendRoute extends PageRouteInfo<FieldSolarSendRouteArgs> {
+  FieldSolarSendRoute({
+    Key? key,
+    required SolarInstallationDraft draft,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldSolarSendRoute.name,
+          args: FieldSolarSendRouteArgs(
+            key: key,
+            draft: draft,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSolarSendRoute';
+
+  static const PageInfo<FieldSolarSendRouteArgs> page =
+      PageInfo<FieldSolarSendRouteArgs>(name);
+}
+
+class FieldSolarSendRouteArgs {
+  const FieldSolarSendRouteArgs({
+    this.key,
+    required this.draft,
+  });
+
+  final Key? key;
+
+  final SolarInstallationDraft draft;
+
+  @override
+  String toString() {
+    return 'FieldSolarSendRouteArgs{key: $key, draft: $draft}';
+  }
+}
+
+/// generated route for
+/// [FieldSolarUnitPage]
+class FieldSolarUnitRoute extends PageRouteInfo<FieldSolarUnitRouteArgs> {
+  FieldSolarUnitRoute({
+    Key? key,
+    required SolarInstallationDraft draft,
+    required SolarAssetType type,
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldSolarUnitRoute.name,
+          args: FieldSolarUnitRouteArgs(
+            key: key,
+            draft: draft,
+            type: type,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSolarUnitRoute';
+
+  static const PageInfo<FieldSolarUnitRouteArgs> page =
+      PageInfo<FieldSolarUnitRouteArgs>(name);
+}
+
+class FieldSolarUnitRouteArgs {
+  const FieldSolarUnitRouteArgs({
+    this.key,
+    required this.draft,
+    required this.type,
+  });
+
+  final Key? key;
+
+  final SolarInstallationDraft draft;
+
+  final SolarAssetType type;
+
+  @override
+  String toString() {
+    return 'FieldSolarUnitRouteArgs{key: $key, draft: $draft, type: $type}';
+  }
+}
+
+/// generated route for
 /// [FieldSplashPage]
 class FieldSplashRoute extends PageRouteInfo<void> {
   const FieldSplashRoute({List<PageRouteInfo>? children})
@@ -1336,6 +2034,68 @@ class FieldSplashRoute extends PageRouteInfo<void> {
   static const String name = 'FieldSplashRoute';
 
   static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FieldSyncPage]
+class FieldSyncRoute extends PageRouteInfo<void> {
+  const FieldSyncRoute({List<PageRouteInfo>? children})
+      : super(
+          FieldSyncRoute.name,
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldSyncRoute';
+
+  static const PageInfo<void> page = PageInfo<void>(name);
+}
+
+/// generated route for
+/// [FileViewerPage]
+class FieldFileViewerRoute extends PageRouteInfo<FieldFileViewerRouteArgs> {
+  FieldFileViewerRoute({
+    Key? key,
+    required String path,
+    required String name,
+    String kind = 'image',
+    List<PageRouteInfo>? children,
+  }) : super(
+          FieldFileViewerRoute.name,
+          args: FieldFileViewerRouteArgs(
+            key: key,
+            path: path,
+            name: name,
+            kind: kind,
+          ),
+          initialChildren: children,
+        );
+
+  static const String name = 'FieldFileViewerRoute';
+
+  static const PageInfo<FieldFileViewerRouteArgs> page =
+      PageInfo<FieldFileViewerRouteArgs>(name);
+}
+
+class FieldFileViewerRouteArgs {
+  const FieldFileViewerRouteArgs({
+    this.key,
+    required this.path,
+    required this.name,
+    this.kind = 'image',
+  });
+
+  final Key? key;
+
+  final String path;
+
+  final String name;
+
+  final String kind;
+
+  @override
+  String toString() {
+    return 'FieldFileViewerRouteArgs{key: $key, path: $path, name: $name, kind: $kind}';
+  }
 }
 
 /// generated route for

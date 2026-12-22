@@ -10,14 +10,15 @@ import '../../router/app_router.dart';
 import '../../utils/amc/amc_utils.dart';
 import 'amc_item.dart';
 
-/// Opens a visit in the old AMC screens (until A2 / A3), setting the same
-/// blocs each old list set before its push.
+/// Opens a visit's report: the new AMC report hub (A2) in the old screens'
+/// mode, or the end user code screen (A3). Sets the same blocs each old list set
+/// before its push (the old form and code screens still read them).
 Future<void> openAmcVisit(BuildContext context, ScheduledVisit visit, AmcCardStatus status) async {
   context.read<SelectedScheduledVisitBloc?>()?.add(SelectedScheduledVisitEvent.select(visit));
   void origin(FormOrigin o) => context.read<SelectedAmcOriginBloc?>()?.add(SelectedAmcOriginEvent.select(o));
   Future<void> systemStatus(FormOrigin o) {
     origin(o);
-    return context.router.push(AmcSystemStatusRoute(scheduledVisit: visit, origin: o));
+    return context.router.push(FieldAmcReportRoute(visit: visit, origin: o));
   }
 
   void inbox(int type) {
@@ -37,7 +38,7 @@ Future<void> openAmcVisit(BuildContext context, ScheduledVisit visit, AmcCardSta
       if (visit.status == WORKFLOW_STATUS_AMC_FIELD_STAFF.SCHEDULED.name) {
         await systemStatus(FormOrigin.overallSummary);
       } else {
-        await context.router.push(const AmcOtpRoute());
+        await context.router.push(FieldAmcCodeRoute(visit: visit));
       }
     case AmcCardStatus.pending:
       await systemStatus(FormOrigin.submitted);
@@ -51,9 +52,9 @@ Future<void> openAmcVisit(BuildContext context, ScheduledVisit visit, AmcCardSta
 }
 
 /// New AMC Report "Submit for Approval" (a form saved on the phone): the
-/// end user's code screen.
+/// end user's code screen (A3).
 Future<void> submitAmcVisit(BuildContext context, ScheduledVisit visit) async {
   context.read<SelectedScheduledVisitBloc?>()?.add(SelectedScheduledVisitEvent.select(visit));
   context.read<SelectedAmcOriginBloc?>()?.add(const SelectedAmcOriginEvent.select(FormOrigin.overallSummary));
-  await context.router.push(const AmcOtpRoute());
+  await context.router.push(FieldAmcCodeRoute(visit: visit));
 }
