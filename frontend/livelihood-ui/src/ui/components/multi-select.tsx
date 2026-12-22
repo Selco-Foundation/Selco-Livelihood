@@ -156,7 +156,7 @@ export function MultiSelect<TOption extends MultiSelectOption>({
           {selectedOptions.map((option) => (
             <span
               key={option.code}
-              className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+              className="inline-flex h-6 items-center gap-1 rounded-2xl bg-chip-success px-2 py-0.5 text-xs font-medium text-chip-success-foreground"
             >
               {option.name}
               {isLocked(option.code) ? (

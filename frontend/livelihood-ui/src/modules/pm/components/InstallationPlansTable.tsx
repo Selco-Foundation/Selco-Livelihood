@@ -79,7 +79,7 @@ export function InstallationPlansTable({ plans, isLoading }: Readonly<Installati
                     </Link>
                   </td>
                   <td>
-                    <Badge variant="secondary" className="bg-accent text-primary">
+                    <Badge variant="success">
                       {translateOr(t, "ES_PM_INSTALLATION", "Installation")}
                     </Badge>
                   </td>

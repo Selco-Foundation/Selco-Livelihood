@@ -35,7 +35,7 @@ export function SelectedGroup({
           {items.map((item) => (
             <span
               key={item.code}
-              className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+              className="inline-flex h-6 items-center gap-1 rounded-2xl bg-chip-success px-2 py-0.5 text-xs font-medium text-chip-success-foreground"
             >
               {item.name}
               {!disabled && locked?.has(item.code) ? <LockedMark reason={locked.get(item.code)} /> : null}

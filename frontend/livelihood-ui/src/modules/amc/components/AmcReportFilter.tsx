@@ -1,15 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import {
-  Checkbox,
-  cn,
-  Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  ScrollArea,
-  SearchInput,
-  FilterSplitTrigger,
-} from "@/ui";
+import { Checkbox, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import type { AmcReportStatus, AmcReportTab } from "../types/amc-report";
@@ -124,7 +114,7 @@ export function AmcReportFilter({
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
-              <div className="w-44 shrink-0 border-r border-border py-2">
+              <div className="livelihood-filter-tabs w-44">
                 {categories.map((category) => (
                   <button
                     key={category.key}
@@ -133,12 +123,8 @@ export function AmcReportFilter({
                       setActiveCategory(category.key);
                       setCategorySearch("");
                     }}
-                    className={cn(
-                      "block w-full border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                      active.key === category.key
-                        ? "border-primary font-semibold text-primary"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
+                    className="livelihood-filter-tab"
+                    data-active={active.key === category.key}
                   >
                     {category.label}
                   </button>

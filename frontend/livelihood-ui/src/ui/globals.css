@@ -49,8 +49,6 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-sla: var(--sla);
-  --color-sla-foreground: var(--sla-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-warning: var(--warning);
@@ -114,8 +112,6 @@
   --input: #d1d1d6; /* Neutral_300: input and checkbox borders */
   --ring: #134738;
   /* SLA badge: unchanged until C3 is decided */
-  --sla: hsl(140 40% 90%);
-  --sla-foreground: hsl(163 58% 18%);
   /* Stat tile — Total Tickets */
   --info: #ebf4fa;
   --info-foreground: #3291d1;
@@ -189,8 +185,6 @@
   --border: hsl(160 12% 20%);
   --input: hsl(160 12% 20%);
   --ring: hsl(163 50% 38%);
-  --sla: hsl(152 25% 18%);
-  --sla-foreground: hsl(140 45% 72%);
   --info: hsl(205 45% 20%);
   --info-foreground: hsl(205 70% 70%);
   --warning: hsl(38 45% 20%);
@@ -276,6 +270,18 @@
     @apply text-lg font-semibold text-ink-950;
   }
 
+  /* Filter popup category tabs (Livelihood Handoff > Open filters): the column has 16px padding and
+     8px between tabs, so the selected bar sits inside the panel, not on its edge. Tab padding 4/12,
+     left bar 2px (Figma 1.5px, which browsers draw as 1px at 100% zoom); selected 14/21 SemiBold Primary_700 with a Primary_700 bar, others 14/21 Medium
+     Neutral_500. */
+  .livelihood-filter-tabs {
+    @apply shrink-0 space-y-2 border-r border-border p-4;
+  }
+
+  .livelihood-filter-tab {
+    @apply block w-full cursor-pointer border-l-2 border-transparent px-3 py-1 text-left text-sm font-medium text-neutral-500 transition-colors hover:text-ink-950 data-[active=true]:border-primary-700 data-[active=true]:font-semibold data-[active=true]:text-primary-700;
+  }
+
   /* Style guide table (C7), from Livelihood Handoff > All Tickets: header and body cells 40px high (padding 11px, since 12 + 18 + 12 = 42),
      Figma padding 12/20, Poppins 12/18 (header Medium, body Regular) in Neutral_950, no row borders,
      rows striped Primary_25 starting with the first row. The card around it adds padding 24/16
@@ -345,21 +351,22 @@
     background-image: radial-gradient(circle, hsl(163 58% 18%) 40%, transparent 45%);
   }
 
-  /* Number chips (M4): at least two digits wide, with equal-width digits, so 1 and 13 are the same
-     size and 100+ grows. Colours are C3 (on hold), except urgent, which is the C2 Failed red. */
+  /* Number chips (SLA days, counts): the style guide Chip (24px, radius 16, padding 2/8, 12/18 Medium)
+     in the same four colours as every other chip. At least two digits wide with equal-width digits
+     (M4), so 1 and 13 are the same size and 100+ grows. */
   .livelihood-sla-badge {
-    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-sla px-2.5 py-0.5 text-sm font-medium text-sla-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-success text-chip-success-foreground;
   }
 
   .livelihood-sla-badge-urgent {
-    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-chip-failed px-2.5 py-0.5 text-sm font-medium text-chip-failed-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-failed text-chip-failed-foreground;
   }
 
   .livelihood-sla-badge-warning {
-    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-warning px-2.5 py-0.5 text-sm font-medium text-warning-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-chip-warning text-chip-warning-foreground;
   }
 
   .livelihood-sla-badge-muted {
-    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-muted px-2.5 py-0.5 text-sm text-muted-foreground;
+    @apply inline-flex h-6 min-w-[calc(2ch+16px)] items-center justify-center rounded-2xl px-2 py-0.5 text-xs font-medium tabular-nums bg-neutral-100 text-neutral-500;
   }
 }

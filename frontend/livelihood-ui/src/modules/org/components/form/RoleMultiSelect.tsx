@@ -84,7 +84,7 @@ export function RoleMultiSelect({ label, groups, selected, isLoading, error, onC
       {selected.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {selected.map((id) => (
-            <Badge key={id} variant="secondary" className="gap-1">
+            <Badge key={id} variant="neutral" className="gap-1">
               {nameOf(id)}
               <button
                 type="button"

@@ -313,9 +313,9 @@ export function EditAmcPage() {
                           <td>{row.district}</td>
                           <td>{row.block}</td>
                           <td>
-                            <span className="inline-flex items-center rounded-md bg-accent px-2 py-1 text-xs font-medium text-primary">
+                            <Badge variant="success">
                               {translateOr(t, "ES_PM_ASSET_SOLAR", "Solar")}
-                            </span>
+                            </Badge>
                           </td>
                           <td className="whitespace-nowrap">
                             {row.installedOn ? (

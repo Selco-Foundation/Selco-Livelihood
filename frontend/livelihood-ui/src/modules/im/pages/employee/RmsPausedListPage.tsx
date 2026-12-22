@@ -130,7 +130,7 @@ export function RmsPausedListPage() {
                     <td>{item.facilityId}</td>
                     <td>{boundaryName(districtCode)}</td>
                     <td>
-                      <Badge variant="outline">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
+                      <Badge variant="neutral">{until ? formatEpochToDate(until.getTime()) : "-"}</Badge>
                     </td>
                     <td>{item.pausedBy || "-"}</td>
                     <td>{item.reason || "-"}</td>

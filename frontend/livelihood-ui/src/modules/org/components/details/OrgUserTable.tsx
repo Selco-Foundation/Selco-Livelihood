@@ -76,7 +76,7 @@ export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEd
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
                             {groups.map((group) => (
-                              <Badge key={roleGroupId(group)} variant="secondary">
+                              <Badge key={roleGroupId(group)} variant="neutral">
                                 {group.name}
                               </Badge>
                             ))}

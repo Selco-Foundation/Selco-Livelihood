@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, cn, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { useBoundaryTree } from "../hooks/use-boundary-tree";
 import type { ProjectListFilters } from "../types/project";
@@ -77,7 +77,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto rounded-lg p-0">
             <div className="flex">
-              <div className="w-40 shrink-0 border-r border-border py-2">
+              <div className="livelihood-filter-tabs w-40">
                 {categories.map((item) => (
                   <button
                     key={item.key}
@@ -86,12 +86,8 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
                       setCategory(item.key);
                       setSearch("");
                     }}
-                    className={cn(
-                      "block w-full border-l-2 px-4 py-2 text-left text-sm transition-colors",
-                      category === item.key
-                        ? "border-primary font-semibold text-primary"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
+                    className="livelihood-filter-tab"
+                    data-active={category === item.key}
                   >
                     {item.label}
                   </button>

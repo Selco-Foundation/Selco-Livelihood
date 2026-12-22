@@ -90,7 +90,7 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
                   <td>{formatDate(project.startDate)}</td>
                   <td>{formatDate(project.endDate)}</td>
                   <td>
-                    <Badge variant="neutral">{formatStatusLabel(t, status)}</Badge>
+                    <Badge variant={isDraft ? "neutral" : "success"}>{formatStatusLabel(t, status)}</Badge>
                   </td>
                   <td>
                     {isDraft && project.id ? (
