@@ -345,19 +345,21 @@
     background-image: radial-gradient(circle, hsl(163 58% 18%) 40%, transparent 45%);
   }
 
+  /* Number chips (M4): at least two digits wide, with equal-width digits, so 1 and 13 are the same
+     size and 100+ grows. Colours are C3 (on hold), except urgent, which is the C2 Failed red. */
   .livelihood-sla-badge {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-sla px-2.5 py-0.5 text-sm font-medium text-sla-foreground;
+    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-sla px-2.5 py-0.5 text-sm font-medium text-sla-foreground;
   }
 
   .livelihood-sla-badge-urgent {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-chip-failed px-2.5 py-0.5 text-sm font-medium text-chip-failed-foreground;
+    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-chip-failed px-2.5 py-0.5 text-sm font-medium text-chip-failed-foreground;
   }
 
   .livelihood-sla-badge-warning {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-warning px-2.5 py-0.5 text-sm font-medium text-warning-foreground;
+    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-warning px-2.5 py-0.5 text-sm font-medium text-warning-foreground;
   }
 
   .livelihood-sla-badge-muted {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-muted px-2.5 py-0.5 text-sm text-muted-foreground;
+    @apply inline-flex min-w-[calc(2ch+20px)] items-center justify-center rounded-full tabular-nums bg-muted px-2.5 py-0.5 text-sm text-muted-foreground;
   }
 }
