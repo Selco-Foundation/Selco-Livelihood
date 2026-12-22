@@ -9,7 +9,7 @@ import {
   useTranslate,
   type BoundarySelection,
 } from "@/shared";
-import { BoundaryMultiPicker, Button, Card, CardContent, TopBar, toast } from "@/ui";
+import { BoundaryMultiPicker, Button, Card, CardContent, Notice, TopBar, toast } from "@/ui";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { FileUploadZone } from "../../components/upload/FileUploadZone";
@@ -172,15 +172,17 @@ export function BulkAddFacilitiesPage() {
             </div>
           ) : null}
           {result?.status === "error" ? (
-            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <p>
-                {result.errorCount} {translateOr(t, "HEALTH_FACILITIES_VALIDATION_FAILED", "rows failed validation")}
-              </p>
-              <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
-                <Download className="size-4" />
-                {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
-              </Button>
-            </div>
+            <Notice variant="error">
+              <div className="space-y-2">
+                <p>
+                  {result.errorCount} {translateOr(t, "HEALTH_FACILITIES_VALIDATION_FAILED", "rows failed validation")}
+                </p>
+                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                  <Download className="size-4" />
+                  {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
+                </Button>
+              </div>
+            </Notice>
           ) : null}
         </CardContent>
       </Card>

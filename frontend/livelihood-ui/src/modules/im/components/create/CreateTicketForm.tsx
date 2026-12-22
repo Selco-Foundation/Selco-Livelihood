@@ -1,4 +1,4 @@
-import { Button, SearchableSelect } from "@/ui";
+import { Button, Notice, SearchableSelect } from "@/ui";
 import {
   Ban,
   Camera,
@@ -255,9 +255,9 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
         </FormSectionCard>
 
         {submitError ? (
-          <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive wrap-anywhere">
-            {submitError}
-          </p>
+          <Notice variant="error" role="alert">
+            <p className="wrap-anywhere">{submitError}</p>
+          </Notice>
         ) : null}
 
         {existingTicket ? <ExistingTicketNotice ticket={existingTicket} /> : null}

@@ -7,7 +7,7 @@ import {
   useAuthStore,
   useTranslate,
 } from "@/shared";
-import { Button, SearchableSelect, toast, RequiredMark } from "@/ui";
+import { Button, Notice, SearchableSelect, toast, RequiredMark } from "@/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Files, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -538,9 +538,9 @@ export function ComplaintActionDialog({
                 )}
               </p>
               {amc.isActive && vendorOrgId && vendorOrgId !== amc.vendorOrgId ? (
-                <p role="note" className="rounded-lg bg-warning p-3 text-sm text-foreground">
+                <Notice role="note">
                   {amcVendorChangeWarning(t)}
-                </p>
+                </Notice>
               ) : null}
             </div>
           ) : null}
@@ -580,9 +580,9 @@ export function ComplaintActionDialog({
           {error ? <p className="text-sm text-destructive wrap-anywhere">{error}</p> : null}
 
           {outOfWarrantyHelperText ? (
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <Notice>
               {outOfWarrantyHelperText}
-            </p>
+            </Notice>
           ) : null}
         </div>
 

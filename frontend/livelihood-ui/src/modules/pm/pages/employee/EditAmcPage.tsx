@@ -1,7 +1,7 @@
 import { amcErrorText, amcFieldStaffChangeText, employeeHomePath, translateOr, useTranslate } from "@/shared";
-import { Button, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
+import { Button, Notice, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Info, ListChecks, Plus, Power, Sun } from "lucide-react";
+import { ListChecks, Plus, Power, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AddAmcDialog } from "../../components/AddAmcDialog";
 import { AmcCompletionDialog } from "../../components/AmcCompletionDialog";
@@ -229,42 +229,41 @@ export function EditAmcPage() {
             </Button>
           </div>
 
-          <output className="flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm text-foreground">
-            <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-            <span>
-              {translateOr(
-                t,
-                "ES_PM_EDIT_AMC_INFO",
-                "End-user details are for reference and cannot be edited. The AMC start date can be set once the end user's installation is complete. Save becomes active once you change a value. The assigned vendor is changed from the Admin module.",
-              )}
-            </span>
-          </output>
+          <Notice variant="info" asOutput>
+            {translateOr(
+              t,
+              "ES_PM_EDIT_AMC_INFO",
+              "End-user details are for reference and cannot be edited. The AMC start date can be set once the end user's installation is complete. Save becomes active once you change a value. The assigned vendor is changed from the Admin module.",
+            )}
+          </Notice>
 
           {errors.length > 0 ? (
-            <div role="alert" className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">
-                {translateOr(
-                  t,
-                  "ES_PM_AMC_SCHEDULE_INVALID",
-                  "Nothing was saved. Fix these rows and try again:",
-                )}
-              </p>
-              <ul className="list-disc pl-5 text-foreground">
-                {errors.map((error) => (
-                  <li key={error.id}>
-                    {error.endUserName}:{" "}
-                    {[
-                      ...(error.missing.length > 0
-                        ? [
-                            `${error.missing.map((field) => fieldLabels[field]).join(", ")} ${translateOr(t, "ES_PM_AMC_IS_REQUIRED", "is required")}`,
-                          ]
-                        : []),
-                      ...error.problems.map(problemText),
-                    ].join("; ")}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Notice variant="error" role="alert">
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {translateOr(
+                    t,
+                    "ES_PM_AMC_SCHEDULE_INVALID",
+                    "Nothing was saved. Fix these rows and try again:",
+                  )}
+                </p>
+                <ul className="list-disc pl-5">
+                  {errors.map((error) => (
+                    <li key={error.id}>
+                      {error.endUserName}:{" "}
+                      {[
+                        ...(error.missing.length > 0
+                          ? [
+                              `${error.missing.map((field) => fieldLabels[field]).join(", ")} ${translateOr(t, "ES_PM_AMC_IS_REQUIRED", "is required")}`,
+                            ]
+                          : []),
+                        ...error.problems.map(problemText),
+                      ].join("; ")}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Notice>
           ) : null}
 
           {planNotFound ? (

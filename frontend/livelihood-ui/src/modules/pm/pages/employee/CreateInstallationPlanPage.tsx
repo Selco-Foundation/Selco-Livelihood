@@ -7,7 +7,7 @@ import {
   useTranslate,
   type AmcErrorRow,
 } from "@/shared";
-import { Button, toast, TopBar } from "@/ui";
+import { Button, Notice, toast, TopBar } from "@/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
@@ -529,13 +529,13 @@ export function CreateInstallationPlanPage() {
       />
 
       {isPublished ? (
-        <div className="livelihood-card border border-primary/30 bg-primary/5 p-4 text-sm text-foreground">
+        <Notice variant="info">
           {translateOr(
             t,
             "ES_PM_PLAN_PUBLISHED_GEOGRAPHY_ONLY",
             "This installation plan has been published. Only places and sectors with no end-user site in its scope can still be removed.",
           )}
-        </div>
+        </Notice>
       ) : null}
 
       <WizardStepper

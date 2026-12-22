@@ -1,5 +1,5 @@
 import { employeeHomePath, extractApiErrorMessage, translateOr, useAuthStore, useTranslate } from "@/shared";
-import { Button, Card, CardContent, TopBar, toast } from "@/ui";
+import { Button, Card, CardContent, Notice, TopBar, toast } from "@/ui";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { FileUploadZone } from "../../components/upload/FileUploadZone";
@@ -146,21 +146,23 @@ export function UploadBoundaryPage() {
             </div>
           ) : null}
           {result?.status === "error" ? (
-            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <p>
-                {result.errorCount} {translateOr(t, "FA_BOUNDARY_VALIDATION_FAILED", "rows failed validation")}
-              </p>
-              {result.duplicateCount > 0 ? (
+            <Notice variant="error">
+              <div className="space-y-2">
                 <p>
-                  {result.duplicateCount}{" "}
-                  {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
+                  {result.errorCount} {translateOr(t, "FA_BOUNDARY_VALIDATION_FAILED", "rows failed validation")}
                 </p>
-              ) : null}
-              <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
-                <Download className="size-4" />
-                {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
-              </Button>
-            </div>
+                {result.duplicateCount > 0 ? (
+                  <p>
+                    {result.duplicateCount}{" "}
+                    {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
+                  </p>
+                ) : null}
+                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                  <Download className="size-4" />
+                  {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
+                </Button>
+              </div>
+            </Notice>
           ) : null}
         </CardContent>
       </Card>
