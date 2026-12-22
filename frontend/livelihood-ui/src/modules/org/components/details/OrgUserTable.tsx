@@ -14,7 +14,6 @@ interface OrgUserTableProps {
   onDelete: (user: OrgUser) => void;
 }
 
-const HEADER_CELL = "px-5 py-3 text-left text-sm font-semibold text-ink-950";
 
 export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEdit, onDelete }: OrgUserTableProps) {
   const { t } = useTranslate();
@@ -47,32 +46,31 @@ export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEd
           {translateOr(t, "CS_NO_ORG_USERS_FOUND", "No users have been added to this organisation yet")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[960px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_USER_NAME", "Name")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_USER_USERNAME", "Username")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_USER_CONTACT", "Contact")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_USER_EMAIL", "Email")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_USER_ROLES", "Roles")}</th>
-                  <th className={`${HEADER_CELL} text-right`}>{translateOr(t, "ORG_USER_ACTIONS", "Actions")}</th>
+                <tr>
+                  <th>{translateOr(t, "ORG_USER_NAME", "Name")}</th>
+                  <th>{translateOr(t, "ORG_USER_USERNAME", "Username")}</th>
+                  <th>{translateOr(t, "ORG_USER_CONTACT", "Contact")}</th>
+                  <th>{translateOr(t, "ORG_USER_EMAIL", "Email")}</th>
+                  <th>{translateOr(t, "ORG_USER_ROLES", "Roles")}</th>
+                  <th className="text-right">{translateOr(t, "ORG_USER_ACTIONS", "Actions")}</th>
                 </tr>
               </thead>
               <tbody>
-                {pageUsers.map((user, index) => {
+                {pageUsers.map((user) => {
                   const groups = groupsForRoleCodes(user.roleCodes);
                   return (
                     <tr
                       key={user.orgUserId}
-                      className={"border-b border-border/70 " + (index % 2 === 1 ? "bg-accent" : "")}
                     >
-                      <td className="px-5 py-4 font-semibold text-foreground">{user.name || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{user.userName || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{user.mobileNumber || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">{user.emailId || "-"}</td>
-                      <td className="px-5 py-4">
+                      <td>{user.name || "-"}</td>
+                      <td>{user.userName || "-"}</td>
+                      <td>{user.mobileNumber || "-"}</td>
+                      <td>{user.emailId || "-"}</td>
+                      <td>
                         {groups.length === 0 ? (
                           <span className="text-muted-foreground">-</span>
                         ) : (
@@ -85,7 +83,7 @@ export function OrgUserTable({ users, isLoading, groupsForRoleCodes, onAdd, onEd
                           </div>
                         )}
                       </td>
-                      <td className="px-5 py-4">
+                      <td>
                         <div className="flex justify-end gap-1">
                           <Tooltip>
                             <TooltipTrigger asChild>

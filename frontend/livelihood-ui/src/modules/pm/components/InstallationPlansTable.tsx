@@ -51,46 +51,46 @@ export function InstallationPlansTable({ plans, isLoading }: Readonly<Installati
   }
 
   return (
-    <div className="livelihood-card overflow-hidden">
+    <div className="livelihood-card livelihood-table-card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] border-collapse text-sm">
+        <table className="livelihood-table min-w-[1000px]">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {columns.map((column) => (
-                <th key={column} className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <th key={column}>
                   {column}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {plans.map(({ plan, status }, index) => {
+            {plans.map(({ plan, status }) => {
               const siteCount = (plan.id ? facilityCounts[plan.id] : undefined) ?? 0;
 
               return (
                 <tr
                   key={plan.id}
-                  className={"border-b border-border/70 hover:bg-muted/40" + (index % 2 === 1 ? " bg-accent" : "")}
+                  className="hover:bg-muted/40"
                 >
-                  <td className="px-5 py-4">
+                  <td>
                     <Link
                       to={pmCreateInstallationPlanPath()}
                       search={{ projectId: plan.projectId, planId: plan.id, step: 1 }}
-                      className="font-semibold text-primary hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {plan.name ?? "-"}
                     </Link>
                   </td>
-                  <td className="px-5 py-4">
+                  <td>
                     <Badge variant="secondary" className="bg-accent text-primary">
                       {translateOr(t, "ES_PM_INSTALLATION", "Installation")}
                     </Badge>
                   </td>
-                  <td className="px-5 py-4 text-foreground">{sectorNames(plan.additionalDetails?.sectorCodes)}</td>
-                  <td className="px-5 py-4 text-foreground">{formatDate(plan.startDate)}</td>
-                  <td className="px-5 py-4 text-foreground">{formatDate(plan.endDate)}</td>
-                  <td className="px-5 py-4 text-foreground">{siteCount}</td>
-                  <td className="px-5 py-4 text-foreground">{formatStatusLabel(t, status)}</td>
+                  <td>{sectorNames(plan.additionalDetails?.sectorCodes)}</td>
+                  <td>{formatDate(plan.startDate)}</td>
+                  <td>{formatDate(plan.endDate)}</td>
+                  <td>{siteCount}</td>
+                  <td>{formatStatusLabel(t, status)}</td>
                 </tr>
               );
             })}

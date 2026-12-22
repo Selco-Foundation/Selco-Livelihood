@@ -39,15 +39,14 @@ export function InstallationPlanTable({ plans, isLoading }: InstallationPlanTabl
   }
 
   return (
-    <div className="livelihood-card overflow-hidden">
+    <div className="livelihood-card livelihood-table-card overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] border-collapse text-sm">
+        <table className="livelihood-table min-w-[1100px]">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="px-5 py-3 text-left text-sm font-semibold text-ink-950"
                 >
                   {column.label}
                 </th>
@@ -55,36 +54,33 @@ export function InstallationPlanTable({ plans, isLoading }: InstallationPlanTabl
             </tr>
           </thead>
           <tbody>
-            {plans.map((plan, index) => {
+            {plans.map((plan) => {
               const entriesPath = irActivitiesPath(plan.planId);
 
               return (
                 <tr
                   key={plan.planId}
-                  className={
-                    "cursor-pointer border-b border-border/70 hover:bg-muted/40" +
-                    (index % 2 === 1 ? " bg-accent" : "")
-                  }
+                  className="cursor-pointer hover:bg-muted/40"
                   onClick={() => {
                     navigate({ to: entriesPath }).catch(() => {});
                   }}
                 >
-                  <td className="px-5 py-4">
+                  <td>
                     <Link
                       to={entriesPath}
-                      className="font-semibold text-foreground hover:text-primary hover:underline"
+                      className="text-foreground hover:text-primary hover:underline"
                       onClick={(event) => event.stopPropagation()}
                     >
                       {plan.planName}
                     </Link>
                   </td>
-                  <td className="px-5 py-4 text-foreground">{plan.totalFacilities}</td>
-                  <td className="px-5 py-4 text-foreground">{plan.startDate}</td>
-                  <td className="px-5 py-4 text-foreground">{plan.endDate}</td>
-                  <td className="px-5 py-4">
+                  <td>{plan.totalFacilities}</td>
+                  <td>{plan.startDate}</td>
+                  <td>{plan.endDate}</td>
+                  <td>
                     <span className="livelihood-sla-badge">{plan.pendingReviewCount}</span>
                   </td>
-                  <td className="px-5 py-4 text-foreground">{plan.completionRate}%</td>
+                  <td>{plan.completionRate}%</td>
                 </tr>
               );
             })}

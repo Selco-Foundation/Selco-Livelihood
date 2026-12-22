@@ -140,7 +140,7 @@ export function ActivityFilter({
     );
 
   return (
-    <div className="lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-5 lg:shadow-default">
+    <div className="lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4 lg:shadow-default">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-5">
           <div className="hidden lg:block">

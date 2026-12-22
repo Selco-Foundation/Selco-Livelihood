@@ -235,8 +235,34 @@
     @apply relative -mb-0.5 inline-flex min-w-[67px] shrink-0 cursor-pointer items-center justify-center gap-1.5 border-b-2 border-transparent px-4 py-1 text-sm font-medium whitespace-nowrap text-ink-400 transition-colors outline-none hover:text-primary-700 focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary-700 data-[state=active]:font-semibold data-[state=active]:text-primary-700;
   }
 
+  /* Style guide cards (M2): 12px radius, Shadow/Default. The 1px border stays (UI/UX decision). */
   .livelihood-card {
-    @apply rounded-lg border border-border bg-card shadow-default;
+    @apply rounded-xl border border-border bg-card shadow-default;
+  }
+
+  /* Style guide table (C7), from Livelihood Handoff > All Tickets: header and body cells 40px high (padding 11px, since 12 + 18 + 12 = 42),
+     Figma padding 12/20, Poppins 12/18 (header Medium, body Regular) in Neutral_950, no row borders,
+     rows striped Primary_25 starting with the first row. The card around it adds padding 24/16
+     (.livelihood-table-card); tables nested in a form section card leave it out. data-striped="false"
+     turns the stripes off (row-spanning tables). */
+  .livelihood-table-card {
+    @apply px-4 py-6;
+  }
+
+  .livelihood-table {
+    @apply w-full border-collapse text-xs text-ink-950;
+  }
+
+  .livelihood-table th {
+    @apply h-10 px-5 py-[11px] text-left align-middle text-xs font-medium text-ink-950;
+  }
+
+  .livelihood-table td {
+    @apply h-10 px-5 py-[11px] align-middle text-xs font-normal text-ink-950;
+  }
+
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:nth-child(odd) {
+    @apply bg-accent;
   }
 
   /* Style guide "Input Field" states (Style Guidelines > Inputs). Box: radius 4px, 1px Neutral_300

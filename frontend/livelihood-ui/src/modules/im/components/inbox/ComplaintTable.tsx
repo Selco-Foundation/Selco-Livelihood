@@ -1,5 +1,4 @@
 import { contextPath, translateOr, useAuthStore, useTranslate } from "@/shared";
-import { cn } from "@/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   OWNER_UNAVAILABLE_MARKER,
@@ -52,13 +51,12 @@ export function ComplaintTable({ data }: ComplaintTableProps) {
   return (
     <div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse text-sm">
+        <table className="livelihood-table min-w-[960px]">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="px-5 py-3 text-left text-sm font-semibold text-ink-950"
                 >
                   {column.label}
                 </th>
@@ -66,25 +64,22 @@ export function ComplaintTable({ data }: ComplaintTableProps) {
             </tr>
           </thead>
           <tbody>
-            {data.map((row, index) => {
+            {data.map((row) => {
               const detailsPath = `${basePath}/complaint/details/${row.incidentId}/${row.tenantId}`;
 
               return (
                 <tr
                   key={`${row.incidentId}-${row.tenantId}`}
-                  className={cn(
-                    "cursor-pointer border-b border-border/70 hover:bg-muted/40",
-                    index % 2 === 1 && "bg-accent",
-                  )}
+                  className="cursor-pointer hover:bg-muted/40"
                   onClick={() => {
                     navigate({ to: detailsPath }).catch(() => {});
                   }}
                 >
-                  <td className="px-5 py-4">
+                  <td>
                     <div>
                       <Link
                         to={detailsPath}
-                        className="font-semibold text-foreground hover:text-primary hover:underline"
+                        className="text-foreground hover:text-primary hover:underline"
                         onClick={(event) => event.stopPropagation()}
                       >
                         {row.incidentId}
@@ -96,18 +91,18 @@ export function ComplaintTable({ data }: ComplaintTableProps) {
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-5 py-4 text-foreground">{row.endUser}</td>
-                  <td className="px-5 py-4 text-foreground">
+                  <td>{row.endUser}</td>
+                  <td>
                     {translateDetailValue(row.assetLabel, t)}
                   </td>
-                  <td className="px-5 py-4 text-foreground">
+                  <td>
                     {translateOr(
                       t,
                       `SERVICEDEFS.${row.incidentType.toUpperCase()}`,
                       row.incidentType,
                     )}
                   </td>
-                  <td className="px-5 py-4 text-foreground">
+                  <td>
                     <span
                       className="block max-w-[180px] truncate"
                       title={translateOr(t, `CS_COMMON_${row.status}`, statusFallbackLabel(row.status))}
@@ -115,10 +110,10 @@ export function ComplaintTable({ data }: ComplaintTableProps) {
                       {translateOr(t, `CS_COMMON_${row.status}`, statusFallbackLabel(row.status))}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-foreground">
+                  <td>
                     {ownerLabels[row.taskOwner] ?? row.taskOwner}
                   </td>
-                  <td className="px-5 py-4">
+                  <td>
                     <SlaBadge value={row.sla} urgent={row.slaUrgent} overdueLabel={overdueLabel} />
                   </td>
                 </tr>

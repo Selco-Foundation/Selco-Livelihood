@@ -62,7 +62,7 @@ export function EndUserAssetsList({ assets, isLoading }: EndUserAssetsListProps)
       <h3 className="text-[20px] leading-[30px] font-semibold text-ink-950">
         {translateOr(t, "ES_IM_MY_REGISTERED_ASSETS", "My Registered Assets")}
       </h3>
-      <div className="flex flex-col items-stretch gap-3 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4 lg:py-5 lg:shadow-default">
+      <div className="flex flex-col items-stretch gap-3 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-4 lg:py-5 lg:shadow-default">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">
             {translateOr(t, "CS_COMMON_LOADING", "Loading...")}

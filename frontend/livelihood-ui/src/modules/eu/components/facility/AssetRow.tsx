@@ -13,14 +13,13 @@ import { AmcFieldStaffDialog } from "./AmcFieldStaffDialog";
 
 interface AssetRowProps {
   asset: FacilityAsset;
-  isAlternate: boolean;
   assetTypeName: (assetType: string) => string;
   onView: (asset: FacilityAsset) => void;
   /** The asset's running AMC, if any: a vendor change then also asks for its new field staff. */
   amc?: AssetAmc;
 }
 
-export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Readonly<AssetRowProps>) {
+export function AssetRow({ asset, assetTypeName, onView, amc }: Readonly<AssetRowProps>) {
   const { t } = useTranslate();
   const [selectedOrgId, setSelectedOrgId] = useState(asset.vendor?.organisationId ?? "");
   const [draftVendorUserId, setDraftVendorUserId] = useState<string | undefined>(undefined);
@@ -94,16 +93,16 @@ export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Rea
   }
 
   return (
-    <tr className={isAlternate ? "border-b border-border/70 bg-accent" : "border-b border-border/70"}>
-      <td className="truncate px-5 py-4 text-foreground">{typeName || "-"}</td>
-      <td className="truncate px-5 py-4 text-foreground">{asset.serialNumber || "-"}</td>
-      <td className="truncate px-5 py-4 text-foreground">{asset.installationDate || "-"}</td>
-      <td className="truncate px-5 py-4 text-foreground">
+    <tr>
+      <td className="truncate">{typeName || "-"}</td>
+      <td className="truncate">{asset.serialNumber || "-"}</td>
+      <td className="truncate">{asset.installationDate || "-"}</td>
+      <td className="truncate">
         {asset.isOperational
           ? translateOr(t, "OPERATIONAL", "Operational")
           : translateOr(t, "NOT_OPERATIONAL", "Not Operational")}
       </td>
-      <td className="px-5 py-4">
+      <td>
         <PaginatedSearchableSelect
           ariaLabel={`${translateOr(t, "ASSET_VENDOR_ORGANIZATION", "Vendor Organization")}, ${rowLabel}`}
           value={selectedOrgId}
@@ -113,7 +112,7 @@ export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Rea
           onChange={(option) => handleOrganizationChange(option?.code ?? "")}
         />
       </td>
-      <td className="px-5 py-4">
+      <td>
         <PaginatedSearchableSelect
           key={selectedOrgId}
           ariaLabel={`${translateOr(t, "ASSET_VENDOR", "Vendor")}, ${rowLabel}`}
@@ -127,7 +126,7 @@ export function AssetRow({ asset, isAlternate, assetTypeName, onView, amc }: Rea
           onChange={(option) => setDraftVendorUserId(option?.code ?? "")}
         />
       </td>
-      <td className="px-5 py-4">
+      <td>
         <div className="flex gap-1">
           <Button
             type="button"

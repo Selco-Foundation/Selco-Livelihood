@@ -46,47 +46,44 @@ export function FacilityTable({
           {translateOr(t, "CS_NO_END_USER_SITES_FOUND", "No end user sites found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[900px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                <tr>
+                  <th>
                     {translateOr(t, "CS_END_USER_SITE_ID", "End User Site ID")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "FACILITY_END_USER_NAME", "End User Name")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "FACILITY_END_USER_PHONE", "End User Phone")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_STATE", "State")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_DISTRICT", "District")}
                   </th>
-                  <th className="px-5 py-3 text-left text-sm font-semibold text-ink-950">
+                  <th>
                     {translateOr(t, "CS_BLOCK", "Block")}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {facilities.map((facility, index) => {
+                {facilities.map((facility) => {
                   const detailPath = euFacilityDetailPath(facility.id);
                   return (
                     <tr
                       key={facility.id}
-                      className={
-                        "cursor-pointer " +
-                        (index % 2 === 1 ? "border-b border-border/70 bg-accent" : "border-b border-border/70")
-                      }
+                      className="cursor-pointer"
                       onClick={() => {
                         navigate({ to: detailPath }).catch(() => {});
                       }}
                     >
-                      <td className="px-5 py-4 text-foreground">{facility.id || "-"}</td>
-                      <td className="px-5 py-4 font-semibold text-foreground">
+                      <td>{facility.id || "-"}</td>
+                      <td>
                         <Link
                           to={detailPath}
                           className="hover:underline"
@@ -95,14 +92,14 @@ export function FacilityTable({
                           {facility.facilityName || facility.pocName || "-"}
                         </Link>
                       </td>
-                      <td className="px-5 py-4 text-foreground">{facility.pocPhone || "-"}</td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>{facility.pocPhone || "-"}</td>
+                      <td>
                         {facility.stateCode ? boundaryDisplayName(facility.stateCode, t) : "-"}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {facility.districtCode ? boundaryDisplayName(facility.districtCode, t) : "-"}
                       </td>
-                      <td className="px-5 py-4 text-foreground">
+                      <td>
                         {facility.blockCode ? boundaryDisplayName(facility.blockCode, t) : "-"}
                       </td>
                     </tr>

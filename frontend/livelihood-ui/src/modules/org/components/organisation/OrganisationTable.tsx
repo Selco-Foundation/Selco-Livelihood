@@ -18,7 +18,6 @@ interface OrganisationTableProps {
   onPageSizeChange: (size: number) => void;
 }
 
-const HEADER_CELL = "px-5 py-3 text-left text-sm font-semibold text-ink-950";
 
 export function OrganisationTable({
   organisations,
@@ -52,31 +51,29 @@ export function OrganisationTable({
             : translateOr(t, "CS_NO_ORGANIZATIONS_FOUND", "No organisations found")}
         </div>
       ) : (
-        <div className="livelihood-card overflow-hidden">
+        <div className="livelihood-card livelihood-table-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-sm">
+            <table className="livelihood-table min-w-[720px]">
               <thead>
-                <tr className="border-b border-border">
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_NAME", "Organisation Name")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_CODE", "Organisation Code")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_STATUS", "Status")}</th>
-                  <th className={HEADER_CELL}>{translateOr(t, "ORG_POC_NAME", "PoC Name")}</th>
+                <tr>
+                  <th>{translateOr(t, "ORG_NAME", "Organisation Name")}</th>
+                  <th>{translateOr(t, "ORG_CODE", "Organisation Code")}</th>
+                  <th>{translateOr(t, "ORG_STATUS", "Status")}</th>
+                  <th>{translateOr(t, "ORG_POC_NAME", "PoC Name")}</th>
                 </tr>
               </thead>
               <tbody>
-                {organisations.map((organisation, index) => {
+                {organisations.map((organisation) => {
                   const detailPath = orgDetailPath(organisation.id);
                   return (
                     <tr
                       key={organisation.id}
-                      className={
-                        "cursor-pointer border-b border-border/70 " + (index % 2 === 1 ? "bg-accent" : "")
-                      }
+                      className="cursor-pointer"
                       onClick={() => {
                         navigate({ to: detailPath }).catch(() => {});
                       }}
                     >
-                      <td className="px-5 py-4 font-semibold text-foreground">
+                      <td>
                         <Link
                           to={detailPath}
                           className="hover:underline"
@@ -85,11 +82,11 @@ export function OrganisationTable({
                           {organisation.name || "-"}
                         </Link>
                       </td>
-                      <td className="px-5 py-4 text-foreground">{organisation.code || "-"}</td>
-                      <td className="px-5 py-4">
+                      <td>{organisation.code || "-"}</td>
+                      <td>
                         <OrgStatusBadge status={organisation.status} />
                       </td>
-                      <td className="px-5 py-4 text-foreground">{organisation.pocName || "-"}</td>
+                      <td>{organisation.pocName || "-"}</td>
                     </tr>
                   );
                 })}
