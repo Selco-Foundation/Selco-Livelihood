@@ -62,6 +62,33 @@ public class ActivityFacilitySearchCriteria {
     @JsonProperty("sort_direction")
     private String sortDirection = null;
 
+    /** Case-insensitive part of the end user (= centre) name or of the address. */
+    @JsonProperty("searchText")
+    private String searchText;
+
+    /** District boundary codes, e.g. INDIA_KARNATAKA_MYSURU; matches every facility under them. */
+    @JsonProperty("districtCodes")
+    private @Valid List<String> districtCodes;
+
+    /** Block boundary codes, e.g. INDIA_KARNATAKA_MYSURU_HUNSUR; matches every facility under them. */
+    @JsonProperty("blockCodes")
+    private @Valid List<String> blockCodes;
+
+    /** Asset names as stored on the BOM (billOfMaterial.name), e.g. "Solar". */
+    @JsonProperty("assetNames")
+    private @Valid List<String> assetNames;
+
+    /** Start Date (scheduledAt) window, epoch millis, both ends included. */
+    @JsonProperty("startDateFrom")
+    private Long startDateFrom;
+
+    @JsonProperty("startDateTo")
+    private Long startDateTo;
+
+    /** LAST_MODIFIED (default), START_DATE, NAME or PLACE; direction from sort_direction. */
+    @JsonProperty("sortBy")
+    private String sortBy;
+
     private String tenantId;
 
     private boolean isActive;

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import static org.egov.activity.util.ActivityConstants.*;
@@ -23,7 +24,7 @@ public class ActivityQueryBuilder {
 
     private static final String FETCH_ACTIVITY_DATA_NAME = "SELECT act.id, act.name, act.code, act.sequence_order, act.tenant_id FROM activities act ";
 
-    private static final String FETCH_ACTIVITY_QUERY = "SELECT fa.id as fa_facilityActivityId, fa.tenant_id as fa_tenantId, fa.facility_id as fa_facilityId, fa.activity_id as fa_activityId, " +
+    private static final String FETCH_ACTIVITY_COLUMNS = "SELECT fa.id as fa_facilityActivityId, fa.tenant_id as fa_tenantId, fa.facility_id as fa_facilityId, fa.activity_id as fa_activityId, " +
             "fa.field_plan_id as fa_fieldPlanId, fa.status as fa_status, fa.conditions_met as fa_conditionsMet, fa.assigned_user as fa_assignedUser, " +
             "fa.additional_details as fa_additionalDetails, fa.scheduled_at as fa_scheduledAt, fa.activated_at as fa_activatedAt, fa.completed_at as fa_completedAt, fa.created_time as fa_createdTime, " +
             "fa.component_type as fa_componentType, fa.component_sequence as fa_componentSequence, fa.solution_id as fa_solutionId, " +
@@ -31,19 +32,22 @@ public class ActivityQueryBuilder {
             "fac.facility_subtype AS fac_facilitySubtype, fac.facility_name AS fac_facilityName, fac.facility_ownership AS fac_facilityOwnership, fac.facility_region AS fac_facilityRegion, " +
             "fac.addressid, fac.facility_details AS fac_facilityDetails, fac.wf_status AS fac_status, fac.is_active AS fac_isActive, fac.additional_details AS fac_additionalDetails, fac.created_by AS fac_createdBy, " +
             "fac.created_at, fac.updated_by, fac.updated_at, fac.boundary_code AS fac_boundaryCode, ac.name AS activity_type, " +
-            "COALESCE(afu.users, ARRAY[]::text[]) AS fa_linkedUsers " +
-            " " +
-            "from facility_activities fa LEFT JOIN public.facility AS fac ON fa.facility_id = fac.id LEFT JOIN public.activities AS ac ON fa.activity_id = ac.id " +
-            "LEFT JOIN (SELECT activityfacilityid, array_agg(DISTINCT userid) AS users FROM activity_facility_users WHERE isdeleted = false GROUP BY activityfacilityid) afu ON afu.activityfacilityid = fa.id";
+            "COALESCE(afu.users, ARRAY[]::text[]) AS fa_linkedUsers";
+
+    /** FROM part shared by every activity facility search query; each query only differs in its SELECT. */
+    private static final String ACTIVITY_FROM = " FROM facility_activities fa LEFT JOIN public.facility AS fac ON fa.facility_id = fac.id LEFT JOIN public.activities AS ac ON fa.activity_id = ac.id";
+
+    private static final String FETCH_ACTIVITY_QUERY = FETCH_ACTIVITY_COLUMNS + ACTIVITY_FROM +
+            " LEFT JOIN (SELECT activityfacilityid, array_agg(DISTINCT userid) AS users FROM activity_facility_users WHERE isdeleted = false GROUP BY activityfacilityid) afu ON afu.activityfacilityid = fa.id";
 
     private static final String STATUS_COUNT_QUERY = "SELECT status, COUNT(*) AS occurrences " +
             "FROM facility_activities fa where fa.status is not null AND fa.isdeleted = false ";
     private static final String FACILITY_ACTIVITY_COUNT_QUERY = "SELECT COUNT(*) " +
             "FROM facility_activities fa where fa.isdeleted = false ";
-    private static final String ACTIVITY_COUNT_QUERY = "SELECT COUNT(*) FROM facility_activities fa LEFT JOIN public.facility AS fac ON fa.facility_id = fac.id LEFT JOIN public.activities AS ac ON fa.activity_id = ac.id";
+    private static final String ACTIVITY_COUNT_QUERY = "SELECT COUNT(*)" + ACTIVITY_FROM;
 
     private static final String PAGINATION_WRAPPER_TEMPLATE = "SELECT * FROM " +
-            "(SELECT *, DENSE_RANK() OVER (ORDER BY fa_lastModifiedTime %s , fa_facilityactivityid) offset_ FROM " +
+            "(SELECT *, DENSE_RANK() OVER (ORDER BY %s %s , fa_facilityactivityid) offset_ FROM " +
             "({})" +
             " result) result_offset " +
             "WHERE offset_ > ? AND offset_ <= ?";
@@ -75,10 +79,21 @@ public class ActivityQueryBuilder {
     }
 
     public String getActivityFacilitySearchQuery(ActivityFacilitySearchRequest request, URLParams urlParams, List<Object> preparedStmtList) {
-        //This uses a ternary operator to choose between FIELDPLANS_COUNT_QUERY or FETCH_FIELDPLAN_QUERY based on the value of isCountQuery.
         ActivityFacilitySearchCriteria criteria = request.getCriteria();
-        String query = criteria.isCountQuery() ? ACTIVITY_COUNT_QUERY : FETCH_ACTIVITY_QUERY;
-        StringBuilder queryBuilder = new StringBuilder(query);
+        if (criteria.isCountQuery()) {
+            return filteredQuery(ACTIVITY_COUNT_QUERY, request, urlParams, preparedStmtList);
+        }
+        String query = filteredQuery(FETCH_ACTIVITY_QUERY, request, urlParams, preparedStmtList);
+        return addPaginationWrapper(query, preparedStmtList, urlParams.getLimit(), urlParams.getOffset(), criteria);
+    }
+
+    /**
+     * {@code select} (a SELECT ... FROM ... prefix) followed by the caller's scope and every search criterion.
+     * All activity facility searches go through here, so they filter and scope rows the same way.
+     */
+    private String filteredQuery(String select, ActivityFacilitySearchRequest request, URLParams urlParams, List<Object> preparedStmtList) {
+        ActivityFacilitySearchCriteria criteria = request.getCriteria();
+        StringBuilder queryBuilder = new StringBuilder(select);
 
         // Get user info
         var userInfo = request.getRequestInfo().getUserInfo();
@@ -104,13 +119,7 @@ public class ActivityQueryBuilder {
 
         // Add clause if includeDeleted is true in request parameter
         addIsDeletedCondition(preparedStmtList, queryBuilder, urlParams.getIncludeDeleted());
-
-        if (criteria.isCountQuery()) {
-            return queryBuilder.toString();
-        }
-
-        //Wrap constructed SQL query with where criteria in pagination query
-        return addPaginationWrapper(queryBuilder.toString(), preparedStmtList, urlParams.getLimit(), urlParams.getOffset(), criteria.getSortDirection());
+        return queryBuilder.toString();
     }
 
     private void extracted(Long lastChangedSince, List<Object> preparedStmtList, ActivityFacilitySearchCriteria activityFacility, StringBuilder queryBuilder, String userUuid, boolean isProjectManager, boolean isEndUserAdmin, boolean isOrgPlatformAdmin, boolean isInstallationQcApprover) {
@@ -176,6 +185,39 @@ public class ActivityQueryBuilder {
             preparedStmtList.addAll(activityFacility.getBoundaryCodes());
         }
 
+        // Search box: end user (= centre) name or the address the client gave ("Village, Block, District, State").
+        if (StringUtils.isNotBlank(activityFacility.getSearchText())) {
+            String text = "%" + activityFacility.getSearchText().trim().toLowerCase() + "%";
+            addClauseIfRequired(preparedStmtList, queryBuilder);
+            queryBuilder.append(" ( LOWER(fac.facility_name) LIKE ? OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = fac.addressid AND LOWER(fadr.addressline1) LIKE ?) ) ");
+            preparedStmtList.add(text);
+            preparedStmtList.add(text);
+        }
+
+        // District / block filters: a district or block code is a prefix of the facility's own boundary code.
+        addBoundaryPrefixFilter(activityFacility.getDistrictCodes(), preparedStmtList, queryBuilder);
+        addBoundaryPrefixFilter(activityFacility.getBlockCodes(), preparedStmtList, queryBuilder);
+
+        // Asset filter: the asset name stored on the row's BOM (bom is 1:1 with facility_activities).
+        if (!CollectionUtils.isEmpty(activityFacility.getAssetNames())) {
+            addClauseIfRequired(preparedStmtList, queryBuilder);
+            queryBuilder.append(" EXISTS (SELECT 1 FROM bom b WHERE b.activity_facility_id = fa.id AND b.name IN (")
+                    .append(createQuery(activityFacility.getAssetNames())).append(")) ");
+            preparedStmtList.addAll(activityFacility.getAssetNames());
+        }
+
+        // Start Date = scheduled_at (the field plan start).
+        if (activityFacility.getStartDateFrom() != null) {
+            addClauseIfRequired(preparedStmtList, queryBuilder);
+            queryBuilder.append(" fa.scheduled_at >= ? ");
+            preparedStmtList.add(activityFacility.getStartDateFrom());
+        }
+        if (activityFacility.getStartDateTo() != null) {
+            addClauseIfRequired(preparedStmtList, queryBuilder);
+            queryBuilder.append(" fa.scheduled_at <= ? ");
+            preparedStmtList.add(activityFacility.getStartDateTo());
+        }
+
         // Check if not project manager or facility admin role
         if (!isProjectManager && !isEndUserAdmin && !isOrgPlatformAdmin && !isInstallationQcApprover && StringUtils.isNotBlank(userUuid)) {
             addClauseIfRequired(preparedStmtList, queryBuilder);
@@ -214,11 +256,24 @@ public class ActivityQueryBuilder {
         }
     }
 
-    private String addPaginationWrapper(String query, List<Object> preparedStmtList, Integer limitParam, Integer offsetParam, String sortDirection) {
+    /*
+     * "(starts_with(fac.boundary_code, ?) OR ...)": the facility is under any of the given boundaries. starts_with,
+     * not LIKE, because boundary codes use '_' as the level separator and LIKE reads '_' as a wildcard.
+     */
+    private static void addBoundaryPrefixFilter(List<String> boundaryCodes, List<Object> preparedStmtList, StringBuilder queryBuilder) {
+        if (CollectionUtils.isEmpty(boundaryCodes)) {
+            return;
+        }
+        addClauseIfRequired(preparedStmtList, queryBuilder);
+        queryBuilder.append(" (").append(String.join(" OR ", Collections.nCopies(boundaryCodes.size(), "starts_with(fac.boundary_code, ?)"))).append(") ");
+        boundaryCodes.forEach(code -> preparedStmtList.add(code + "_"));
+    }
+
+    private String addPaginationWrapper(String query, List<Object> preparedStmtList, Integer limitParam, Integer offsetParam, ActivityFacilitySearchCriteria criteria) {
         int limit = config.getDefaultLimit();
         int offset = config.getDefaultOffset();
-        String direction = "ASC".equalsIgnoreCase(sortDirection) ? "ASC" : "DESC";
-        String finalQuery = String.format(PAGINATION_WRAPPER_TEMPLATE, direction).replace("{}", query);
+        ActivitySort sort = ActivitySort.of(criteria.getSortBy());
+        String finalQuery = String.format(PAGINATION_WRAPPER_TEMPLATE, sort.getRowColumn(), sort.direction(criteria.getSortDirection())).replace("{}", query);
 
         if (limitParam != null) {
             if (limitParam <= config.getMaxLimit())

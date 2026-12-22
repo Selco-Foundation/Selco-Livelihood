@@ -545,7 +545,11 @@ public class ActivityValidator {
                 && (activityFacility.getBoundaryCodes()==null || activityFacility.getBoundaryCodes().isEmpty())
                 && (activityFacility.getFacilityId()==null || activityFacility.getFacilityId().isEmpty())
                 && (activityFacility.getActivityCodes()==null || activityFacility.getActivityCodes().isEmpty())
-                && StringUtils.isBlank(activityFacility.getFacilityName()))
+                && StringUtils.isBlank(activityFacility.getFacilityName())
+                && StringUtils.isBlank(activityFacility.getSearchText())
+                && CollectionUtils.isEmpty(activityFacility.getDistrictCodes())
+                && CollectionUtils.isEmpty(activityFacility.getBlockCodes())
+                && CollectionUtils.isEmpty(activityFacility.getAssetNames()))
         {
             log.error("Any one Activity search field is required for FieldPlan Search");
             throw new CustomException("ACTIVITY_SEARCH_FIELDS", "Any one activity search field is required");
