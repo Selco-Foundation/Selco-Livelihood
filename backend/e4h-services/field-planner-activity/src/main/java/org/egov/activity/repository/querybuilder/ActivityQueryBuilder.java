@@ -185,13 +185,19 @@ public class ActivityQueryBuilder {
             preparedStmtList.addAll(activityFacility.getBoundaryCodes());
         }
 
-        // Search box: end user (= centre) name or the address the client gave ("Village, Block, District, State").
+        // Search box: end user (= centre) name, the address the client gave ("Village, Block, District, State"),
+        // or the end user's phone (compared in its stored, encrypted form).
         if (StringUtils.isNotBlank(activityFacility.getSearchText())) {
             String text = "%" + activityFacility.getSearchText().trim().toLowerCase() + "%";
             addClauseIfRequired(preparedStmtList, queryBuilder);
-            queryBuilder.append(" ( LOWER(fac.facility_name) LIKE ? OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = fac.addressid AND LOWER(fadr.addressline1) LIKE ?) ) ");
+            queryBuilder.append(" ( LOWER(fac.facility_name) LIKE ? OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = fac.addressid AND LOWER(fadr.addressline1) LIKE ?)");
             preparedStmtList.add(text);
             preparedStmtList.add(text);
+            if (StringUtils.isNotBlank(activityFacility.getSearchPhoneCipher())) {
+                queryBuilder.append(" OR fac.facility_poc_phone = ?");
+                preparedStmtList.add(activityFacility.getSearchPhoneCipher());
+            }
+            queryBuilder.append(" ) ");
         }
 
         // District / block filters: a district or block code is a prefix of the facility's own boundary code.

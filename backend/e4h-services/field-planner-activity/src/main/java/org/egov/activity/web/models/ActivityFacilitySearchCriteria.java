@@ -1,5 +1,6 @@
 package org.egov.activity.web.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -62,9 +63,13 @@ public class ActivityFacilitySearchCriteria {
     @JsonProperty("sort_direction")
     private String sortDirection = null;
 
-    /** Case-insensitive part of the end user (= centre) name or of the address. */
+    /** Case-insensitive part of the end user (= centre) name or of the address, or the end user's phone. */
     @JsonProperty("searchText")
     private String searchText;
+
+    /** Set by the service, never by clients: searchText as a stored (encrypted) phone, when it is a phone. */
+    @JsonIgnore
+    private String searchPhoneCipher;
 
     /** District boundary codes, e.g. INDIA_KARNATAKA_MYSURU; matches every facility under them. */
     @JsonProperty("districtCodes")

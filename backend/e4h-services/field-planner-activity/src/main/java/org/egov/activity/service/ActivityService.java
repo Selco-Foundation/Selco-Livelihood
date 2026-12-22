@@ -8,6 +8,7 @@ import org.egov.activity.repository.ActivityAssignmentRepository;
 import org.egov.activity.repository.BomRepository;
 import org.egov.activity.util.ActivityServiceUtil;
 import org.egov.activity.util.BoundaryUtil;
+import org.egov.activity.util.PhoneCipherUtil;
 import org.egov.common.contract.models.AuditDetails;
 import org.egov.common.contract.request.RequestInfo;
 import org.egov.common.contract.request.Role;
@@ -65,13 +66,15 @@ public class ActivityService {
 
     private final BomPdfService bomPdfService;
 
+    private final PhoneCipherUtil phoneCipherUtil;
+
     @Qualifier("objectMapper")
     private final ObjectMapper mapper;
 
     @Autowired
     public ActivityService(
             ActivityFacilityRepository activityFacilityRepository, ActivityEnrichment activityEnrichment, ActivityConfiguration activityConfiguration, ActivityValidator activityValidator,
-            Producer producer, FacilityWorkflowService workflowService, ActivityServiceUtil activityServiceUtil, ServiceRequestRepository serviceRequest, JdbcTemplate jdbcTemplate, ActivityFacilityUsersService facilityUsersService, @Qualifier("objectMapper") ObjectMapper mapper, ActivityAssignmentRepository activityAssignmentRepository, BoundaryUtil boundaryUtil, AmcSchedulerService amcSchedulerService, BomRepository bomRepository, BomPdfService bomPdfService) {
+            Producer producer, FacilityWorkflowService workflowService, ActivityServiceUtil activityServiceUtil, ServiceRequestRepository serviceRequest, JdbcTemplate jdbcTemplate, ActivityFacilityUsersService facilityUsersService, @Qualifier("objectMapper") ObjectMapper mapper, ActivityAssignmentRepository activityAssignmentRepository, BoundaryUtil boundaryUtil, AmcSchedulerService amcSchedulerService, BomRepository bomRepository, BomPdfService bomPdfService, PhoneCipherUtil phoneCipherUtil) {
             this.producer = producer;
             this.activityConfiguration = activityConfiguration;
             this.activityFacilityRepository = activityFacilityRepository;
@@ -88,6 +91,7 @@ public class ActivityService {
             this.amcSchedulerService = amcSchedulerService;
             this.bomRepository = bomRepository;
             this.bomPdfService = bomPdfService;
+            this.phoneCipherUtil = phoneCipherUtil;
     }
 
     public List<Activity> createActivity(ActivityBulkRequest request) {
@@ -249,6 +253,7 @@ public class ActivityService {
 
     public List<ActivityFacility> searchActivityFacility(ActivityFacilitySearchRequest request, Integer limit, Integer offset, String tenantId, Boolean includeDeleted, Long lastChangedSince) {
         activityValidator.validateSearchActivityRequest(request, limit, offset, tenantId);
+        prepareSearch(request.getCriteria());
         List<ActivityFacility> activityFacilities = activityFacilityRepository.getActivitiesFacility(request, limit, offset, tenantId, includeDeleted, lastChangedSince);
         Map<String, Boundary> listBlock = boundaryUtil.getBoundaryByCode();
         log.debug("🌍 Loaded {} boundaries for enrichment", listBlock.size());
@@ -282,6 +287,11 @@ public class ActivityService {
         }
 
             return activityFacilities;
+    }
+
+    /** Work out what the query needs from the request before it runs: the stored form of a phone typed in searchText. */
+    private void prepareSearch(ActivityFacilitySearchCriteria criteria) {
+        criteria.setSearchPhoneCipher(phoneCipherUtil.cipherOf(criteria.getSearchText()));
     }
 
     private void enrichBillOfMaterialOnSearch(RequestInfo requestInfo, ActivityFacility activityFacility, String tenantId) {

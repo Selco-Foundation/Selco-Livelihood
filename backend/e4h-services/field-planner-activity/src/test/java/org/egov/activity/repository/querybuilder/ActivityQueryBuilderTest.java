@@ -84,6 +84,26 @@ class ActivityQueryBuilderTest {
     }
 
     @Test
+    void aPhoneCipherAddsThePhoneBranch() {
+        ActivityFacilitySearchCriteria c = criteria();
+        c.setSearchText("98450 12345");
+        c.setSearchPhoneCipher("691872|abc");
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getActivityFacilitySearchQuery(request("PROJECT_MANAGER", c), page(), params);
+
+        assertTrue(norm(sql).contains(norm("LOWER(fadr.addressline1) LIKE ?) OR fac.facility_poc_phone = ? )")));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "%98450 12345%", "%98450 12345%", "691872|abc", 0, 10), params);
+    }
+
+    @Test
+    void noCipherNoPhoneBranch() {
+        ActivityFacilitySearchCriteria c = criteria();
+        c.setSearchText("Halakurki");
+        String sql = builder.getActivityFacilitySearchQuery(request("PROJECT_MANAGER", c), page(), new ArrayList<>());
+        assertFalse(sql.contains("facility_poc_phone"));
+    }
+
+    @Test
     void districtAndBlockAreBoundaryPrefixes() {
         ActivityFacilitySearchCriteria c = criteria();
         c.setDistrictCodes(List.of("INDIA_KARNATAKA_MYSURU", "INDIA_ASSAM_DARRANG"));
