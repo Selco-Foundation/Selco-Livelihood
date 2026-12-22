@@ -1,5 +1,5 @@
 import { translateOr, useTranslate, type BoundaryHierarchy } from "@/shared";
-import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Button, Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 
 import { useState } from "react";
 import { boundaryDisplayName, cascadeByParent } from "../../utils/boundary";
@@ -91,7 +91,7 @@ export function BoundaryFilterPanel({
           <PopoverTrigger asChild>
             <FilterSplitTrigger label={translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto rounded-lg p-0">
+          <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
             <div className="flex">
               <div className="livelihood-filter-tabs w-36">
                 {categories.map((category) => (
@@ -128,7 +128,6 @@ export function BoundaryFilterPanel({
                           className="flex cursor-pointer items-center gap-2 text-sm"
                         >
                           <Checkbox
-                            className="size-5 rounded-md border-2 border-primary"
                             checked={filters[activeCategory].includes(option.code)}
                             onCheckedChange={() => toggleOption(activeCategory, option.code)}
                           />
@@ -154,10 +153,10 @@ export function BoundaryFilterPanel({
       </div>
 
       <div className="flex items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={onAddBoundary}>
+        <Button type="button" variant="outline" onClick={onAddBoundary}>
           {translateOr(t, "FA_ADD_BOUNDARY", "Add Boundary")}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onBulkAdd}>
+        <Button type="button" variant="outline" onClick={onBulkAdd}>
           {translateOr(t, "BULK_ADD", "Bulk Add")}
         </Button>
       </div>

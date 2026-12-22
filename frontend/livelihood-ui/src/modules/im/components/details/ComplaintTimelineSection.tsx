@@ -1,6 +1,6 @@
 import { translateOr, useTranslate } from "@/shared";
 import { cn } from "@/ui";
-import { History } from "lucide-react";
+import { Check, History } from "lucide-react";
 import type {
   ComplaintDetailsData,
   WorkflowDetailsData,
@@ -137,19 +137,25 @@ export function ComplaintTimelineSection({
           const actionKey = `TIMELINE_ACTION_${action}`;
 
           return (
-            <li key={`${checkpoint.status}-${checkpoint.performedAction}-${index}`} className="relative flex gap-4 pb-8">
+            <li key={`${checkpoint.status}-${checkpoint.performedAction}-${index}`} className="relative flex gap-4">
+              {/* Figma Ticket Summary timeline: 24px markers (ringed dot for the current step, a
+                  tick in a primary-50 circle for done steps) joined by a 1px dashed (2/4) line
+                  fading from brand-primary to #E9E9E9. */}
               <div className="flex flex-col items-center">
-                <div
-                  className={cn(
-                    "z-10 flex size-3 rounded-full",
-                    isLatest ? "bg-success-foreground" : "bg-muted-foreground/40",
-                  )}
-                />
+                {isLatest ? (
+                  <span className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand-primary">
+                    <span className="size-3 rounded-full bg-brand-primary" />
+                  </span>
+                ) : (
+                  <span className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50">
+                    <Check className="size-4 text-brand-primary" strokeWidth={2.25} />
+                  </span>
+                )}
                 {!isLastRendered ? (
-                  <div className="mt-1 w-px flex-1 bg-border" />
+                  <div className="my-1 w-px flex-1 bg-linear-to-b from-brand-primary to-[#E9E9E9] [mask-image:repeating-linear-gradient(to_bottom,#000_0_2px,transparent_2px_6px)]" />
                 ) : null}
               </div>
-              <div className="min-w-0 flex-1 pt-[-2px]">
+              <div className={cn("min-w-0 flex-1 pt-0.5", !isLastRendered && "pb-8")}>
                 <p
                   className={cn(
                     "text-sm font-semibold",

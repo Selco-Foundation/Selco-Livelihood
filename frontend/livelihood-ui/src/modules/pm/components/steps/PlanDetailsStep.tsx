@@ -186,7 +186,7 @@ export function PlanDetailsStep({
             disabled={reviewerLocked}
           />
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-foreground">
+            <label className="mb-1 block text-sm font-medium text-foreground">
               {translateOr(t, "ES_PM_FIELD_PLAN_DATES", "Field Plan Dates")}
               <RequiredMark />
             </label>

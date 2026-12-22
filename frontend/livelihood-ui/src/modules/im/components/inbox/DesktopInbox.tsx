@@ -54,7 +54,7 @@ export function DesktopInbox({
         </div>
       ) : data?.combinedRes?.length ? (
         <>
-          <div className="hidden livelihood-card overflow-hidden lg:block">
+          <div className="hidden livelihood-card livelihood-table-card overflow-hidden lg:block">
             <ComplaintTable data={data.combinedRes} />
           </div>
           <div className="lg:hidden">

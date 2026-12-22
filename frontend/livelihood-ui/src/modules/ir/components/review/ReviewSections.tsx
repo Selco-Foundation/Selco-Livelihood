@@ -77,7 +77,6 @@ export function ReviewSections({
             <Button
               type="button"
               variant="destructive-outline"
-              size="sm"
               onClick={() => setDialogState({ sectionId: section.id })}
             >
               {translateOr(t, "ES_IR_ADD_REJECTION_REASON", "Add rejection reason")}

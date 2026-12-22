@@ -114,7 +114,7 @@ export function SearchableSelect<TOption extends SearchableSelectOption>({
   return (
     <div className={cn("min-w-0 space-y-1.5", errorAsTooltip && "relative")}>
       {label ? (
-        <label id={labelId} className="text-sm font-medium text-foreground">
+        <label id={labelId} className="mb-1 block text-sm font-medium text-foreground">
           {label}
           {/* Decorative; the word beside it is what assistive technology reads. */}
           {required ? (

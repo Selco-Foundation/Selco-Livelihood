@@ -29,6 +29,8 @@ export function LoginCarousel({ slides }: LoginCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const [outgoing, setOutgoing] = useState<OutgoingSlide | null>(null);
+  // The first image is shown as it is; only a change of slide animates (UI/UX).
+  const [hasMoved, setHasMoved] = useState(false);
   const slideCount = slides.length;
   const activeSlide = slideCount > 0 ? slides[activeIndex % slideCount] : undefined;
   const visibleDotIndices = getVisibleDotIndices(slideCount, activeIndex, MAX_VISIBLE_DOTS);
@@ -38,6 +40,7 @@ export function LoginCarousel({ slides }: LoginCarouselProps) {
       setOutgoing({ slide: activeSlide, direction: nextDirection, key: activeIndex });
     }
     setDirection(nextDirection);
+    setHasMoved(true);
     setActiveIndex(index);
   };
 
@@ -90,8 +93,9 @@ export function LoginCarousel({ slides }: LoginCarouselProps) {
             src={activeSlide.image}
             alt={activeSlide.discription}
             className={cn(
-              "absolute inset-0 h-full w-full animate-in object-cover duration-1500 ease-out",
-              direction === "next" ? "slide-in-from-right" : "slide-in-from-left",
+              "absolute inset-0 h-full w-full object-cover",
+              hasMoved && "animate-in duration-1500 ease-out",
+              hasMoved && (direction === "next" ? "slide-in-from-right" : "slide-in-from-left"),
             )}
           />
         </>

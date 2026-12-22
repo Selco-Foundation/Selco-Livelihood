@@ -62,10 +62,10 @@ export function AmcFieldStaffDialog({
           }
         />
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             {translateOr(t, "CORE_COMMON_CANCEL", "Cancel")}
           </Button>
-          <Button type="button" size="sm" disabled={!fieldStaffId || isPending} onClick={() => onConfirm(fieldStaffId!)}>
+          <Button type="button" disabled={!fieldStaffId || isPending} onClick={() => onConfirm(fieldStaffId!)}>
             {translateOr(t, "CORE_COMMON_SAVE", "Save")}
           </Button>
         </DialogFooter>

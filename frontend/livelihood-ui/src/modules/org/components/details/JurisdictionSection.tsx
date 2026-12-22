@@ -42,7 +42,7 @@ export function JurisdictionSection({ jurisdictions }: JurisdictionSectionProps)
             {translateOr(t, "ORG_JURISDICTION", "Jurisdictions")}
           </h3>
         </div>
-        <Button type="button" variant="outline" size="sm" disabled={isLoading} onClick={addDraft}>
+        <Button type="button" variant="outline" disabled={isLoading} onClick={addDraft}>
           <Plus className="size-4" />
           {translateOr(t, "ORG_ADD_JURISDICTION", "Add Jurisdictions")}
         </Button>

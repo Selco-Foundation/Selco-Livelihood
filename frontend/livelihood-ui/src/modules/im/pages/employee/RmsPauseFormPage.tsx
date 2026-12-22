@@ -161,7 +161,7 @@ export function RmsPauseFormPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="rms-pause-until">{translate("RMS_PAUSE_UNTIL", "Pause until")}<RequiredMark /></Label>
+            <Label className="mb-1" htmlFor="rms-pause-until">{translate("RMS_PAUSE_UNTIL", "Pause until")}<RequiredMark /></Label>
             <Input
               id="rms-pause-until"
               type="date"
@@ -173,7 +173,7 @@ export function RmsPauseFormPage() {
             {shownErrors.until ? <p className="text-xs text-destructive">{shownErrors.until}</p> : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="rms-pause-reason">{translate("RMS_REASON", "Reason")}<RequiredMark /></Label>
+            <Label className="mb-1" htmlFor="rms-pause-reason">{translate("RMS_REASON", "Reason")}<RequiredMark /></Label>
             <Input
               id="rms-pause-reason"
               maxLength={500}
@@ -186,15 +186,15 @@ export function RmsPauseFormPage() {
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" onClick={() => void navigate({ to: listPath })}>
+          <Button variant="outline" onClick={() => void navigate({ to: listPath })}>
             {translate("CORE_COMMON_CANCEL", "Cancel")}
           </Button>
           {isPaused ? (
-            <Button size="sm" variant="outline" disabled={managePause.isPending} onClick={() => setConfirmResume(true)}>
+            <Button variant="outline" disabled={managePause.isPending} onClick={() => setConfirmResume(true)}>
               {translate("RMS_ACTION_RESUME", "Resume RMS")}
             </Button>
           ) : null}
-          <Button size="sm" disabled={managePause.isPending} onClick={handlePause}>
+          <Button disabled={managePause.isPending} onClick={handlePause}>
             {isPaused ? translate("RMS_ACTION_UPDATE_PAUSE", "Update pause") : translate("RMS_ACTION_PAUSE", "Pause RMS")}
           </Button>
         </div>

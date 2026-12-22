@@ -127,7 +127,7 @@ function ActionDocumentsField({
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-ink-950">
+      <label className="mb-1 block text-sm font-medium text-ink-950">
         {label}
         {documentsRequired ? <RequiredMark /> : null}
       </label>
@@ -546,22 +546,25 @@ export function ComplaintActionDialog({
           ) : null}
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-ink-950">
+            <label className="mb-1 block text-sm font-medium text-ink-950">
               {translateOr(t, "WF_COMMON_COMMENTS", "Comments")}
               {actionConfig.comment === "required" ? (
                 <RequiredMark />
               ) : null}
             </label>
-            <textarea
-              className="livelihood-field min-h-[100px] w-full px-3 py-2"
-              placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
-              maxLength={MAX_COMMENT_LENGTH}
-              value={comments}
-              onChange={(event) => setComments(event.target.value)}
-            />
-            <p className="text-right text-xs text-muted-foreground">
-              {comments.length}/{MAX_COMMENT_LENGTH}
-            </p>
+            {/* The counter sits inside the field (UI/UX), left of the resize handle. */}
+            <div className="relative">
+              <textarea
+                className="livelihood-field block min-h-[120px] w-full px-3 pt-2 pb-7"
+                placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
+                maxLength={MAX_COMMENT_LENGTH}
+                value={comments}
+                onChange={(event) => setComments(event.target.value)}
+              />
+              <p className="pointer-events-none absolute right-5 bottom-2 text-xs text-muted-foreground">
+                {comments.length}/{MAX_COMMENT_LENGTH}
+              </p>
+            </div>
           </div>
 
           {showDocuments ? (
@@ -587,12 +590,11 @@ export function ComplaintActionDialog({
         </div>
 
         <div className="mt-6 flex justify-center gap-3">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             {translateOr(t, "TL_COMMON_CANCEL", "Cancel")}
           </Button>
           <Button
             type="button"
-            size="sm"
             disabled={mutation.isPending || isUploading || (Boolean(actionConfig.requiresVendorAssignee) && assignVendorAmc.isAmcLoading)}
             onClick={() => {
               setError(null);

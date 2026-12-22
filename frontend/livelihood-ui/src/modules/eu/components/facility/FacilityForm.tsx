@@ -93,7 +93,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_NAME", "End User Name")}
             <RequiredMark />
           </label>
@@ -107,7 +107,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_USERNAME", "End User Username")}
             <RequiredMark />
           </label>
@@ -122,7 +122,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_PHONE", "End User Phone")}
             <RequiredMark />
           </label>
@@ -137,7 +137,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_END_USER_EMAIL", "End User Email")}
           </label>
           <Input
@@ -150,7 +150,7 @@ export function FacilityForm({ form }: FacilityFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_MIS_ID", "MIS ID")}
           </label>
           <Input value={values.misId} onChange={(event) => updateField("misId", event.target.value)} />
@@ -205,14 +205,14 @@ export function FacilityForm({ form }: FacilityFormProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_LATITUDE", "Latitude")}
           </label>
           <Input value={values.latitude} onChange={(event) => updateField("latitude", event.target.value)} />
           {fieldErrors.latitude ? <p className="text-xs text-destructive">{fieldErrors.latitude}</p> : null}
         </div>
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label className="mb-1 block text-sm font-medium text-foreground">
             {translateOr(t, "FACILITY_LONGITUDE", "Longitude")}
           </label>
           <Input value={values.longitude} onChange={(event) => updateField("longitude", event.target.value)} />

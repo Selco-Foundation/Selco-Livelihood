@@ -86,7 +86,7 @@ export function PaginatedSearchableSelect<TOption extends PaginatedSearchableSel
   return (
     <div className="min-w-0 space-y-1.5">
       {label ? (
-        <label id={labelId} className="text-sm font-medium text-foreground">
+        <label id={labelId} className="mb-1 block text-sm font-medium text-foreground">
           {label}
           {required ? (
             <>

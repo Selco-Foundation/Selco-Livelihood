@@ -33,13 +33,14 @@ const buttonVariants = cva(
         link: "text-brand-primary underline-offset-4 hover:underline hover:text-brand-primary active:underline active:text-primary-800 disabled:text-neutral-300",
       },
       size: {
-        // Figma "Large Button" / main Primary-Secondary-Tertiary spec: 44px, 10px radius, 8px 24px padding, 18px/600 label
-        default: "h-11 rounded-[10px] px-6 py-2 text-lg has-[>svg]:px-6",
+        // Figma "Medium Button": 40px, 8px radius, 8px 16px padding, 8px gap, Poppins 16/24 SemiBold.
+        // The default for every text button (UI/UX, 2026-12-22: "Medium size everywhere").
+        default: "h-10 gap-2 rounded-lg px-4 py-2 text-base has-[>svg]:px-4",
+        // Figma "Large Button": 44px, 10px radius, 8px 24px padding, 18px/600 label (not used today)
+        large: "h-11 rounded-[10px] px-6 py-2 text-lg has-[>svg]:px-6",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        // Figma "Small Button": 32px, 6px radius, 12px padding
+        // Figma "Small Button": 32px, 6px radius, 12px padding (not used for text buttons since 2026-12-22)
         sm: "h-8 gap-1.5 rounded-md px-3 text-sm has-[>svg]:px-2.5",
-        // Figma "Medium Button": 40px, 8px radius, 16px padding
-        lg: "h-10 rounded-lg px-4 text-sm has-[>svg]:px-4",
         icon: "size-9 rounded-md",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8 rounded-md",
