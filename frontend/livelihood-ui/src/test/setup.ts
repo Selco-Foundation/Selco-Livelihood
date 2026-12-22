@@ -30,6 +30,13 @@ class ResizeObserverStub {
 }
 window.ResizeObserver = window.ResizeObserver ?? (ResizeObserverStub as unknown as typeof ResizeObserver);
 
+// jsdom doesn't implement pointer capture or scrollIntoView; Radix Select (the
+// shared Select, used by Pagination's rows-per-page) calls them when it opens.
+Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
+Element.prototype.setPointerCapture = Element.prototype.setPointerCapture ?? (() => {});
+Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture ?? (() => {});
+Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => {});
+
 // window.globalConfigs is injected at runtime in production (see vite-env.d.ts);
 // stub a default so shared/config/global-config.ts doesn't crash on `?.` misses.
 // Individual tests override via `window.globalConfigs = { getConfig: ... }`.
