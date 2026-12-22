@@ -83,7 +83,7 @@ export function AmcReportTable({
                   onClick={() =>
                     void navigate({ to: amcReportDetailPath(report.id), search: projectId ? { projectId } : {} })
                   }
-                  className="cursor-pointer hover:bg-muted/40"
+                  className="cursor-pointer"
                 >
                   <td className="text-primary">{report.endUserName}</td>
                   <td>{report.endUserPhone}</td>

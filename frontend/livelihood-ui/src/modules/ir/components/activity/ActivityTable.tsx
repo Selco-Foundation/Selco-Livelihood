@@ -144,7 +144,7 @@ export function ActivityTable({
                   return (
                     <tr
                       key={activity.activityId}
-                      className="cursor-pointer hover:bg-muted/40"
+                      className="cursor-pointer"
                       onClick={() => {
                         navigate({ to: reviewPath }).catch(() => {});
                       }}

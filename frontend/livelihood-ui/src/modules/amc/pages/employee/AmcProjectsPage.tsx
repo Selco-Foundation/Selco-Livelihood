@@ -92,7 +92,7 @@ export function AmcProjectsPage() {
                           to: amcProjectReportsPath(project.projectId),
                         })
                       }
-                      className="cursor-pointer hover:bg-muted/40"
+                      className="cursor-pointer"
                     >
                       <td className="text-primary">
                         {project.projectName}

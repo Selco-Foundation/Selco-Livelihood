@@ -60,7 +60,7 @@ export function InstallationPlanTable({ plans, isLoading }: InstallationPlanTabl
               return (
                 <tr
                   key={plan.planId}
-                  className="cursor-pointer hover:bg-muted/40"
+                  className="cursor-pointer"
                   onClick={() => {
                     navigate({ to: entriesPath }).catch(() => {});
                   }}

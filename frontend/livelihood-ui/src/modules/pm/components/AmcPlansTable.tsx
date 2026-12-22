@@ -50,7 +50,7 @@ export function AmcPlansTable({ plans, isLoading }: Readonly<AmcPlansTableProps>
             </thead>
             <tbody>
               {publishedPlans.map(({ plan }) => (
-                <tr key={plan.id} className="hover:bg-muted/40">
+                <tr key={plan.id}>
                   <td className="text-primary">{plan.name ?? "-"}</td>
                   <td className="text-right">
                     <Button asChild variant="outline" size="sm">

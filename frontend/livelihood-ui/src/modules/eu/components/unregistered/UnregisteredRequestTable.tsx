@@ -64,7 +64,7 @@ export function UnregisteredRequestTable({
                   <tr
                     key={caller.id}
                     tabIndex={0}
-                    className="cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                    className="cursor-pointer focus-visible:outline-none"
                     onClick={() => onSelect(caller)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {

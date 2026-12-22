@@ -70,10 +70,7 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
                   : fullStateText || project.address?.boundary || "-";
 
               return (
-                <tr
-                  key={project.id}
-                  className="hover:bg-muted/40"
-                >
+                <tr key={project.id}>
                   <td>
                     {isNavigable && project.id ? (
                       <Link

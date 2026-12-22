@@ -280,7 +280,7 @@
      Figma padding 12/20, Poppins 12/18 (header Medium, body Regular) in Neutral_950, no row borders,
      rows striped Primary_25 starting with the first row. The card around it adds padding 24/16
      (.livelihood-table-card); tables nested in a form section card leave it out. data-striped="false"
-     turns the stripes off (row-spanning tables). */
+     turns the stripes and the row hover off (row-spanning tables). */
   .livelihood-table-card {
     @apply px-4 py-6;
   }
@@ -299,6 +299,16 @@
 
   .livelihood-table:not([data-striped="false"]) > tbody > tr:nth-child(odd) {
     @apply bg-accent;
+  }
+
+  /* Row hover (and keyboard focus on focusable rows): Primary_100, one step darker than the stripe. */
+  .livelihood-table:not([data-striped="false"]) > tbody > tr {
+    @apply transition-colors;
+  }
+
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:hover,
+  .livelihood-table:not([data-striped="false"]) > tbody > tr:focus-visible {
+    @apply bg-primary-100;
   }
 
   /* Style guide "Input Field" states (Style Guidelines > Inputs). Box: radius 4px, 1px Neutral_300

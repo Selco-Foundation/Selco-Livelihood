@@ -68,10 +68,7 @@ export function InstallationPlansTable({ plans, isLoading }: Readonly<Installati
               const siteCount = (plan.id ? facilityCounts[plan.id] : undefined) ?? 0;
 
               return (
-                <tr
-                  key={plan.id}
-                  className="hover:bg-muted/40"
-                >
+                <tr key={plan.id}>
                   <td>
                     <Link
                       to={pmCreateInstallationPlanPath()}

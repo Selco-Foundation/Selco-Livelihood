@@ -70,7 +70,7 @@ export function ComplaintTable({ data }: ComplaintTableProps) {
               return (
                 <tr
                   key={`${row.incidentId}-${row.tenantId}`}
-                  className="cursor-pointer hover:bg-muted/40"
+                  className="cursor-pointer"
                   onClick={() => {
                     navigate({ to: detailsPath }).catch(() => {});
                   }}
