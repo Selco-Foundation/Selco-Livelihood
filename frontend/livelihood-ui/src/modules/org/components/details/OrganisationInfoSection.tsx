@@ -39,7 +39,7 @@ export function OrganisationInfoSection({ organisation, onEdit }: OrganisationIn
         <div className="flex items-center justify-between gap-4">
           <h2 className="livelihood-group-title">{organisation.name}</h2>
           {onEdit ? (
-            <Button type="button" variant="outline" size="sm" onClick={onEdit}>
+            <Button type="button" variant="outline" onClick={onEdit}>
               <Pencil className="size-4" />
               {translateOr(t, "CORE_COMMON_EDIT", "Edit")}
             </Button>

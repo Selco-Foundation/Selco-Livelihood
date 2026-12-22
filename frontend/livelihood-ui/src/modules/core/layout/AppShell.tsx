@@ -153,7 +153,6 @@ export function AppShell() {
           <SidebarSeparator className="mx-0 h-[5px] w-full bg-white/60" />
           <Button
             variant="outline"
-            size="sm"
             className="w-full justify-center gap-2 text-foreground md:justify-start"
             onClick={() => setConfirmOpen(true)}
           >
@@ -246,7 +245,6 @@ export function AppShell() {
                     <div className="h-px w-full bg-white/40" />
                     <Button
                       variant="outline"
-                      size="sm"
                       className="w-full justify-center gap-2 text-foreground"
                       onClick={() => {
                         setMobileNavOpen(false);

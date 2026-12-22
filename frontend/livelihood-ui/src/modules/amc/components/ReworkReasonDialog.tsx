@@ -149,10 +149,10 @@ export function ReworkReasonDialog({
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
             {translateOr(t, "CORE_COMMON_CANCEL", "Cancel")}
           </Button>
-          <Button type="button" variant="destructive" size="sm" disabled={isSubmitting || charactersLeft < 0} onClick={handleSubmit}>
+          <Button type="button" variant="destructive" disabled={isSubmitting || charactersLeft < 0} onClick={handleSubmit}>
             {translateOr(t, "ES_AMC_SEND_FOR_REWORK", "Send for Rework")}
           </Button>
         </DialogFooter>

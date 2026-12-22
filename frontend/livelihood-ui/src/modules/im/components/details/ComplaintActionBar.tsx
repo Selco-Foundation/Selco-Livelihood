@@ -88,7 +88,6 @@ export function ComplaintActionBar({
         {singleAction ? (
           <Button
             type="button"
-            size="sm"
             className="gap-2"
             onClick={() => setSelectedAction(singleAction.action)}
           >

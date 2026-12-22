@@ -220,7 +220,6 @@ export function ProfilePage() {
 
             <Button
               type="submit"
-              size="sm"
               disabled={isSubmitting || !hasProfileChanges}
               className="w-fit"
             >

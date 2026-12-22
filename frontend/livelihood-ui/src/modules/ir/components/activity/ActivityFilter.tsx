@@ -227,7 +227,6 @@ export function ActivityFilter({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     className="flex-1"
                     disabled={!hasActiveFilters}
                     onClick={() => {
@@ -239,7 +238,6 @@ export function ActivityFilter({
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
                     className="flex-1"
                     onClick={() => setMobileFiltersOpen(false)}
                   >
@@ -263,7 +261,6 @@ export function ActivityFilter({
           </div>
           <Button
             type="button"
-            size="sm"
             disabled={isApproving || selectedCount === 0}
             onClick={onApprove}
             // Fixed width so the count suffix appearing/growing never resizes

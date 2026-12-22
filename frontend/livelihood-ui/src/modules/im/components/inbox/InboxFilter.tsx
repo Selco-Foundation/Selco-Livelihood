@@ -568,7 +568,6 @@ export function InboxFilter({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     className="flex-1"
                     disabled={!hasActiveFilters}
                     onClick={() => {
@@ -580,7 +579,6 @@ export function InboxFilter({
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
                     className="flex-1"
                     onClick={() => setMobileFiltersOpen(false)}
                   >

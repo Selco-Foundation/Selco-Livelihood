@@ -218,7 +218,6 @@ export function LoginPage() {
 
           <Button
             type="submit"
-            size="lg"
             disabled={isSubmitting || isResolvingQr}
             className="w-full"
           >

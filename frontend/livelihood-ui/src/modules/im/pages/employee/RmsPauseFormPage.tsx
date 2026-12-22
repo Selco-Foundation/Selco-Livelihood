@@ -186,15 +186,15 @@ export function RmsPauseFormPage() {
         </div>
 
         <div className="flex flex-wrap justify-end gap-2">
-          <Button size="sm" variant="outline" onClick={() => void navigate({ to: listPath })}>
+          <Button variant="outline" onClick={() => void navigate({ to: listPath })}>
             {translate("CORE_COMMON_CANCEL", "Cancel")}
           </Button>
           {isPaused ? (
-            <Button size="sm" variant="outline" disabled={managePause.isPending} onClick={() => setConfirmResume(true)}>
+            <Button variant="outline" disabled={managePause.isPending} onClick={() => setConfirmResume(true)}>
               {translate("RMS_ACTION_RESUME", "Resume RMS")}
             </Button>
           ) : null}
-          <Button size="sm" disabled={managePause.isPending} onClick={handlePause}>
+          <Button disabled={managePause.isPending} onClick={handlePause}>
             {isPaused ? translate("RMS_ACTION_UPDATE_PAUSE", "Update pause") : translate("RMS_ACTION_PAUSE", "Pause RMS")}
           </Button>
         </div>

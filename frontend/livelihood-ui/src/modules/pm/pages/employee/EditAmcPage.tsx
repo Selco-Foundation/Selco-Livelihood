@@ -223,7 +223,7 @@ export function EditAmcPage() {
               </span>{" "}
               <span className="font-semibold text-foreground">{plan?.name ?? "-"}</span>
             </p>
-            <Button type="button" variant="outline" size="sm" disabled={planNotFound} onClick={() => setAddOpen(true)}>
+            <Button type="button" variant="outline" disabled={planNotFound} onClick={() => setAddOpen(true)}>
               <Plus className="size-4" />
               {translateOr(t, "ES_PM_ADD_AMC", "Add AMC")}
             </Button>
@@ -408,7 +408,6 @@ export function EditAmcPage() {
                             <Button
                               type="button"
                               variant="outline"
-                              size="sm"
                               aria-label={`${translateOr(t, "ES_PM_AMC_VIEW_VISITS", "View visits")}, ${row.endUserName}`}
                               onClick={() => setVisitsRow(originalRows.find((saved) => saved.id === row.id) ?? row)}
                             >
@@ -419,7 +418,6 @@ export function EditAmcPage() {
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
                                 className="border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
                                 // Turning off reloads the table, which would drop unsaved edits on other rows.
                                 disabled={isDirty || turnOffAmc.isPending}
@@ -449,12 +447,12 @@ export function EditAmcPage() {
         </StepSectionCard>
 
       <WizardActionFooter>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link to={pmProjectDetailsPath()} search={{ projectId }}>
             {translateOr(t, "CORE_COMMON_BACK", "Back")}
           </Link>
         </Button>
-        <Button type="button" size="sm" className="px-5" onClick={handleSave} disabled={!isDirty || updateSchedules.isPending}>
+        <Button type="button" onClick={handleSave} disabled={!isDirty || updateSchedules.isPending}>
           {translateOr(t, "CORE_COMMON_SAVE", "Save")}
         </Button>
       </WizardActionFooter>

@@ -276,12 +276,11 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
             </p>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <Link to={inboxPath}>{translateOr(t, "ES_IM_VIEW_INBOX", "View inbox")}</Link>
             </Button>
             <Button
               type="submit"
-              size="sm"
               className="gap-2"
               disabled={!canSubmit || createMutation.isPending}
             >

@@ -163,7 +163,6 @@ export function ReviewSectionsAccordion({
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
                         onClick={() => handleExpand(section)}
                       >
                         {translateOr(t, "ES_IR_RETRY", "Retry")}

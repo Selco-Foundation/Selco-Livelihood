@@ -264,11 +264,10 @@ export function CreateProjectPage() {
         itemName={completedProject.name}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => void rawNavigate({ to: employeeHomePath() })}>
+            <Button variant="outline" onClick={() => void rawNavigate({ to: employeeHomePath() })}>
               {translateOr(t, "CORE_COMMON_OVERVIEW", "Overview")}
             </Button>
             <Button
-              size="sm"
               onClick={() => void rawNavigate({ to: pmProjectDetailsPath(), search: { projectId: completedProject.id } })}
             >
               {translateOr(t, "ES_PM_GO_TO_PROJECT", "Go To Project")}
@@ -342,7 +341,6 @@ export function CreateProjectPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => goToStep(currentStep - 1)}
             disabled={isNavigationBusy}
           >
@@ -350,20 +348,19 @@ export function CreateProjectPage() {
           </Button>
         ) : null}
         {currentStep < 3 ? (
-          <Button type="button" size="sm" onClick={() => void handleNext()} disabled={!canGoNext || isNavigationBusy}>
+          <Button type="button" onClick={() => void handleNext()} disabled={!canGoNext || isNavigationBusy}>
             {translateOr(t, "CORE_COMMON_NEXT", "Next")}
           </Button>
         ) : null}
         {currentStep === 3 && isSubmittedProject ? (
           // The geography is already saved; uploading end-user data is only needed for new blocks.
-          <Button type="button" variant="outline" size="sm" onClick={finishEditing} disabled={isNavigationBusy}>
+          <Button type="button" variant="outline" onClick={finishEditing} disabled={isNavigationBusy}>
             {translateOr(t, "ES_PM_FINISH_EDITING", "Finish")}
           </Button>
         ) : null}
         {currentStep === 3 ? (
           <Button
             type="button"
-            size="sm"
             className="px-5"
             onClick={() => void endUserDataStepRef.current?.submit()}
             disabled={isNavigationBusy || !endUserDataCanSubmit}

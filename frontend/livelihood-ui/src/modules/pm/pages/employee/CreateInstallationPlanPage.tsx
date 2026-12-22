@@ -470,7 +470,7 @@ export function CreateInstallationPlanPage() {
   function renderFooterButtons() {
     if (currentStep < 4) {
       return (
-        <Button type="button" size="sm" onClick={handleNext} disabled={!canGoNext || isNavigationBusy}>
+        <Button type="button" onClick={handleNext} disabled={!canGoNext || isNavigationBusy}>
           {translateOr(t, "CORE_COMMON_NEXT", "Next")}
         </Button>
       );
@@ -478,7 +478,6 @@ export function CreateInstallationPlanPage() {
     return (
       <Button
         type="button"
-        size="sm"
         className="px-5"
         onClick={() => setConfirmOpen(true)}
         disabled={
@@ -500,10 +499,10 @@ export function CreateInstallationPlanPage() {
         itemName={existingPlan?.name}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => void rawNavigate({ to: employeeHomePath() })}>
+            <Button variant="outline" onClick={() => void rawNavigate({ to: employeeHomePath() })}>
               {translateOr(t, "CORE_COMMON_OVERVIEW", "Overview")}
             </Button>
-            <Button size="sm" onClick={() => void rawNavigate({ to: pmProjectDetailsPath(), search: { projectId } })}>
+            <Button onClick={() => void rawNavigate({ to: pmProjectDetailsPath(), search: { projectId } })}>
               {translateOr(t, "ES_PM_GO_TO_PROJECT", "Go To Project")}
             </Button>
           </>
@@ -562,7 +561,6 @@ export function CreateInstallationPlanPage() {
         <WizardActionFooter>
           <Button
             type="button"
-            size="sm"
             className="px-5"
             onClick={() => void handleSavePublishedPlanDetails()}
             disabled={!(isPlanGeographyDirty || isPlanSectorsDirty) || !isPlanDetailsComplete || savePlan.isPending}
@@ -576,7 +574,6 @@ export function CreateInstallationPlanPage() {
         <WizardActionFooter>
           <Button
             type="button"
-            size="sm"
             className="px-5"
             onClick={handleSaveAmc}
             disabled={
@@ -596,7 +593,6 @@ export function CreateInstallationPlanPage() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => goToStep(currentStep - 1)}
               disabled={isNavigationBusy}
             >
