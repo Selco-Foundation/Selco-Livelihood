@@ -31,7 +31,7 @@ export function RoleMultiSelect({ label, groups, selected, isLoading, error, onC
 
   return (
     <div className="min-w-0 space-y-1.5">
-      <label className="text-sm font-medium text-foreground">
+      <label className="mb-1 block text-sm font-medium text-foreground">
         {label}
         <RequiredMark />
       </label>
@@ -70,7 +70,6 @@ export function RoleMultiSelect({ label, groups, selected, isLoading, error, onC
                   className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
                 >
                   <Checkbox
-                    className="size-4 rounded border-2 border-primary"
                     checked={selected.includes(roleGroupId(group))}
                     onCheckedChange={() => toggle(roleGroupId(group))}
                   />

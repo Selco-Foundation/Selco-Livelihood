@@ -129,7 +129,6 @@ export function BulkAddFacilitiesPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={downloadTemplate.isPending || geography.states.length === 0}
             onClick={handleDownloadTemplate}
             className="gap-2"
@@ -165,7 +164,7 @@ export function BulkAddFacilitiesPage() {
               <p>
                 {translateOr(t, "FACILITY_END_USER_DATA_UPLOAD_SUCCESS", "End User data uploaded successfully")}
               </p>
-              <Button type="button" variant="outline" size="sm" onClick={result.downloadResult}>
+              <Button type="button" variant="outline" onClick={result.downloadResult}>
                 <Download className="size-4" />
                 {translateOr(t, "CORE_COMMON_DOWNLOAD", "Download")}
               </Button>
@@ -177,7 +176,7 @@ export function BulkAddFacilitiesPage() {
                 <p>
                   {result.errorCount} {translateOr(t, "HEALTH_FACILITIES_VALIDATION_FAILED", "rows failed validation")}
                 </p>
-                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                <Button type="button" variant="destructive" onClick={result.downloadResult}>
                   <Download className="size-4" />
                   {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
                 </Button>

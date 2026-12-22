@@ -12,6 +12,9 @@ interface SplitTriggerProps extends React.ComponentProps<"button"> {
   open?: boolean
   /** Figma "Loading" state: spinner before the label, button disabled. */
   loading?: boolean
+  /** "sm" (default): Figma Small, 32px, as the Filters button. "md": Figma Medium, 40px, 8px radius,
+   *  16px text, as the other buttons (UI/UX: Medium everywhere; used by the language switcher). */
+  size?: "sm" | "md"
 }
 
 /**
@@ -26,6 +29,7 @@ function SplitTrigger({
   label,
   open = false,
   loading = false,
+  size = "sm",
   disabled,
   className,
   type = "button",
@@ -38,20 +42,25 @@ function SplitTrigger({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "group inline-flex h-8 shrink-0 cursor-pointer items-stretch overflow-hidden rounded-md border border-brand-primary bg-neutral-25 text-sm font-semibold text-brand-primary outline-none",
+        "group inline-flex shrink-0 cursor-pointer items-stretch overflow-hidden border border-brand-primary bg-neutral-25 font-semibold text-brand-primary outline-none",
+        size === "md" ? "h-10 rounded-lg text-base" : "h-8 rounded-md text-sm",
         "focus-visible:ring-[3px] focus-visible:ring-brand-primary/20",
         "disabled:cursor-not-allowed disabled:border-neutral-300 disabled:text-neutral-300",
         className,
       )}
       {...props}
     >
-      <span className="inline-flex items-center gap-2 px-3 [&_svg]:size-4">
+      <span className={cn("inline-flex items-center gap-2 [&_svg]:size-4", size === "md" ? "px-4" : "px-3")}>
         {loading ? <Loader2 aria-hidden="true" className="animate-spin" /> : icon}
         {label}
       </span>
       <span
         aria-hidden="true"
-        className="inline-flex items-center border-l border-neutral-400 px-2 transition-colors group-hover:border-primary-700 group-hover:bg-primary-400 group-hover:text-neutral-25 group-active:border-primary-800 group-active:bg-primary-700 group-disabled:border-neutral-300 group-disabled:bg-transparent group-disabled:text-neutral-300"
+        className={cn(
+          "inline-flex items-center border-l border-neutral-400 transition-colors",
+          size === "md" ? "px-3" : "px-2",
+          "group-hover:border-primary-700 group-hover:bg-primary-400 group-hover:text-neutral-25 group-active:border-primary-800 group-active:bg-primary-700 group-disabled:border-neutral-300 group-disabled:bg-transparent group-disabled:text-neutral-300",
+        )}
       >
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
       </span>

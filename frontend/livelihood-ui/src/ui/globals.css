@@ -72,6 +72,8 @@
   --color-ink-300: var(--ink-300);
   /* Figma button spec tokens */
   --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-primary-950: var(--primary-950);
   --color-primary-800: var(--primary-800);
   --color-primary-700: var(--primary-700);
   --color-primary-400: var(--primary-400);
@@ -105,7 +107,7 @@
   --secondary-foreground: #3f3f46; /* Neutral_700 */
   --muted: #f4f4f5; /* Neutral_100 */
   --muted-foreground: #70707b; /* Neutral_500 */
-  --accent: #e7f9e8; /* Primary_25 */
+  --accent: #e7f9eb; /* Primary_25 (Figma Colour Palette) */
   --accent-foreground: #134738;
   --destructive: #d92d20; /* System Failure */
   --border: #e4e4e7; /* Neutral_200: cards, tables, dividers */
@@ -122,7 +124,7 @@
   --info-strong: #25648e;
   --alert-warning: #fff4e0;
   --alert-warning-border: #ffb04a;
-  --alert-error: #ffe8e6;
+  --alert-error: #ffe6e6;
   /* Stat tile — Resolved */
   --success: #e1ffea;
   --success-foreground: #1a6b2f;
@@ -149,6 +151,8 @@
   --ink-300: #d1d1d6;
   /* Figma "Buttons" spec — Brand/Primary scale + Neutral-25 */
   --brand-primary: #1a6b2f;
+  --brand-secondary: #134738; /* Brand/brand-secondary (Figma) */
+  --primary-950: #030b05;
   --primary-800: #0a2b13;
   --primary-700: #10401c;
   --primary-400: #438755;

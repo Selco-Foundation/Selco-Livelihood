@@ -105,6 +105,7 @@ export { Skeleton } from "./components/ui/skeleton";
 export { Checkbox } from "./components/ui/checkbox";
 export { Switch } from "./components/ui/switch";
 export {
+  FILTER_POPOVER_OFFSET,
   Popover,
   PopoverAnchor,
   PopoverContent,

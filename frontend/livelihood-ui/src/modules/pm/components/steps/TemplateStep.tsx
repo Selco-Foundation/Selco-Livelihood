@@ -122,14 +122,13 @@ function SolutionTemplateCard({
             <p className="text-xs text-muted-foreground">{dropzoneCaption(uploaded, status, t)}</p>
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={downloadTemplate} disabled={isBusy}>
+            <Button type="button" variant="outline" onClick={downloadTemplate} disabled={isBusy}>
               <Download className="size-4" />
               {translateOr(t, "ES_PM_DOWNLOAD_TEMPLATE", "Download Template")}
             </Button>
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => inputRef.current?.click()}
               disabled={isBusy || locked}
             >
@@ -168,7 +167,6 @@ function SolutionTemplateCard({
                 <Button
                   type="button"
                   variant={previewHasErrors ? "destructive" : "outline"}
-                  size="sm"
                   onClick={downloadPreview}
                 >
                   <Download className="size-4" />

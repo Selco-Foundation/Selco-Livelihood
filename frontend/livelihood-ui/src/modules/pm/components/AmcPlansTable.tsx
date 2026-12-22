@@ -53,7 +53,7 @@ export function AmcPlansTable({ plans, isLoading }: Readonly<AmcPlansTableProps>
                 <tr key={plan.id}>
                   <td className="text-primary">{plan.name ?? "-"}</td>
                   <td className="text-right">
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline">
                       <Link
                         to={pmEditAmcPath()}
                         search={{ projectId: plan.projectId, planId: plan.id }}

@@ -99,7 +99,6 @@ export function UploadBoundaryPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={downloadTemplate.isPending}
             onClick={handleDownloadTemplate}
             className="gap-2"
@@ -139,7 +138,7 @@ export function UploadBoundaryPage() {
                   {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
                 </p>
               ) : null}
-              <Button type="button" variant="outline" size="sm" onClick={result.downloadResult}>
+              <Button type="button" variant="outline" onClick={result.downloadResult}>
                 <Download className="size-4" />
                 {translateOr(t, "CORE_COMMON_DOWNLOAD", "Download")}
               </Button>
@@ -157,7 +156,7 @@ export function UploadBoundaryPage() {
                     {translateOr(t, "FA_BOUNDARY_DUPLICATE_SKIPPED", "boundaries already existed and were skipped")}
                   </p>
                 ) : null}
-                <Button type="button" variant="destructive" size="sm" onClick={result.downloadResult}>
+                <Button type="button" variant="destructive" onClick={result.downloadResult}>
                   <Download className="size-4" />
                   {translateOr(t, "CORE_COMMON_VIEW_ERRORS", "View errors")}
                 </Button>

@@ -139,7 +139,7 @@ export function MultiSelect<TOption extends MultiSelectOption>({
 
   return (
     <div className="min-w-0 space-y-1.5">
-      <label id={labelId} className="text-sm font-medium text-foreground">
+      <label id={labelId} className="mb-1 block text-sm font-medium text-foreground">
         {label}
         {/* The asterisk is decoration; the word carries the same meaning to assistive technology,
             which is how the required state reaches it now that aria-required has been dropped. */}

@@ -25,13 +25,12 @@ export function ReviewActionBar({
     <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
       <Button
         variant="destructive-outline"
-        size="sm"
         disabled={!hasAnyReason || isSubmitting}
         onClick={onReject}
       >
         {translateOr(t, "ES_IR_REJECT", "Reject")}
       </Button>
-      <Button size="sm" disabled={hasAnyReason || isSubmitting} onClick={onApprove}>
+      <Button disabled={hasAnyReason || isSubmitting} onClick={onApprove}>
         {translateOr(t, "ES_IR_APPROVE", "Approve")}
       </Button>
     </div>

@@ -17,7 +17,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
 
   return (
     <div className="flex min-h-screen bg-white">
-      <div className="relative flex min-h-screen w-full flex-col items-center px-6 py-10 lg:w-[60%] lg:min-w-[480px] lg:justify-center lg:px-8 lg:py-8">
+      <div className="relative flex min-h-screen w-full flex-col items-center px-6 py-10 lg:w-1/2 lg:min-w-[480px] lg:justify-center lg:px-8 lg:py-8">
         <div className="absolute inset-x-8 top-8 hidden items-center justify-between lg:flex">
           <img
             src={logoUrl}
@@ -49,7 +49,9 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         </div>
       </div>
 
-      <div className="hidden py-6 pr-6 lg:block lg:w-[40%] lg:min-w-[520px]">
+      {/* Figma Log in (1440 wide): two 720px halves; the image fills the right half inside 24px
+          padding (696 x 912). */}
+      <div className="hidden py-6 pr-6 lg:block lg:w-1/2">
         <LoginCarousel slides={bannerImages} />
       </div>
     </div>
