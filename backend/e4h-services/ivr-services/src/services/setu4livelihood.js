@@ -163,6 +163,27 @@ async function findAssetsByFacility(facilityId) {
     return data;
 }
 
+// Asset type labels are stored in MDMS. The asset registry's `name` field is the
+// asset's own display name and is not guaranteed to be the asset type label.
+async function findAssetTypeNames() {
+    const data = await post('/egov-mdms-service/v1/_search', {
+        MdmsCriteria: {
+            tenantId: TENANT_ID,
+            moduleDetails: [{
+                moduleName: 'asset-registry',
+                masterDetails: [{ name: 'AssetTypeSchema' }],
+            }],
+        },
+    });
+
+    const assetTypes = data.MdmsRes?.['asset-registry']?.AssetTypeSchema?.[0]?.AssetType || [];
+    return Object.fromEntries(
+        assetTypes
+            .filter((assetType) => assetType && assetType.code && assetType.name)
+            .map((assetType) => [assetType.code, assetType.name])
+    );
+}
+
 // MDMS search: lists the valid issue options for a given asset type.
 async function findIssueTypes(assetTypeID) {
     const data = await post('/egov-mdms-service/v1/_search', {
@@ -272,6 +293,7 @@ module.exports = {
     findUserByPhone,
     findFacilityByPhone,
     findAssetsByFacility,
+    findAssetTypeNames,
     findIssueTypes,
     findExistingTickets,
     findOpenTicketByAssetAndIssue,
