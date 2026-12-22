@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { useBoundaryTree } from "../hooks/use-boundary-tree";
 import type { ProjectListFilters } from "../types/project";
@@ -75,7 +75,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
           <PopoverTrigger asChild>
             <FilterSplitTrigger label={translateOr(t, "ES_PM_FILTERS", "Filters")} open={open} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto rounded-lg p-0">
+          <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
             <div className="flex">
               <div className="livelihood-filter-tabs w-40">
                 {categories.map((item) => (
@@ -104,7 +104,6 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
                     {visibleOptions.map((option) => (
                       <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm">
                         <Checkbox
-                          className="size-5 rounded-md border-2 border-primary"
                           checked={selectedCodes.includes(option.code)}
                           onCheckedChange={() => toggle(option.code)}
                         />

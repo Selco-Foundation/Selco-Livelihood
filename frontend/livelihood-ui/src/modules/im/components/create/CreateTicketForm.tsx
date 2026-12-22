@@ -2,12 +2,11 @@ import { Button, Notice, SearchableSelect } from "@/ui";
 import {
   Ban,
   Camera,
+  CirclePlay,
   Factory,
   FileText,
   Info,
   Loader2,
-  Send,
-  Video,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
@@ -127,11 +126,15 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                 }
               />
             ) : form.endUser ? (
+              // Read-only for an End User login: same box and height as the Asset select, greyed
+              // like a disabled field.
               <div className="min-w-0 space-y-1.5">
-                <p className="text-sm font-medium text-foreground">
+                <p className="mb-1 block text-sm font-medium text-foreground">
                   {translateOr(t, "INCIDENT_END_USER", "End User")}
                 </p>
-                <p className="rounded-md border border-input bg-neutral-50 px-3 py-2 text-sm text-foreground">
+                <p
+                  className="livelihood-filter-select flex cursor-not-allowed items-center truncate pr-3 opacity-50"
+                >
                   {translateOr(t, `BOUNDARY_${form.endUser.boundaryCode}`, form.endUser.facilityPocName)}
                 </p>
               </div>
@@ -188,28 +191,27 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
               <label htmlFor="incident-comments" className="mb-1 block text-sm font-medium text-foreground">
                 {translateOr(t, "INCIDENT_COMMENTS", "Comments")}
               </label>
-              <textarea
-                id="incident-comments"
-                className="livelihood-field min-h-[120px] w-full px-3 py-2"
-                placeholder={translateOr(
-                  t,
-                  "INCIDENT_COMMENTS_PLACEHOLDER",
-                  "Add any additional comments here...",
-                )}
-                maxLength={maxCommentLength}
-                value={form.comments}
-                onChange={(event) => updateField("comments", event.target.value)}
-              />
-              <div className="flex items-center justify-between gap-2">
-                {fieldErrors.comments ? (
-                  <p className="min-w-0 text-xs text-destructive wrap-anywhere">{fieldErrors.comments}</p>
-                ) : (
-                  <span />
-                )}
-                <p className="text-xs text-muted-foreground">
+              {/* The counter sits inside the field (UI/UX), left of the resize handle. */}
+              <div className="relative">
+                <textarea
+                  id="incident-comments"
+                  className="livelihood-field block min-h-[120px] w-full px-3 pt-2 pb-7"
+                  placeholder={translateOr(
+                    t,
+                    "INCIDENT_COMMENTS_PLACEHOLDER",
+                    "Add any additional comments here...",
+                  )}
+                  maxLength={maxCommentLength}
+                  value={form.comments}
+                  onChange={(event) => updateField("comments", event.target.value)}
+                />
+                <p className="pointer-events-none absolute right-5 bottom-2 text-xs text-muted-foreground">
                   {form.comments.length}/{maxCommentLength}
                 </p>
               </div>
+              {fieldErrors.comments ? (
+                <p className="min-w-0 text-xs text-destructive wrap-anywhere">{fieldErrors.comments}</p>
+              ) : null}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -241,7 +243,7 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
                   `Up to ${maxVideoCount} videos, MP4/MOV/AVI/WMV, ${maxVideoSizeMb}MB max each`,
                 )}
                 error={fieldErrors.video}
-                icon={Video}
+                icon={CirclePlay}
                 accept=".mp4,.avi,.mov,.wmv,video/*"
                 disabled={disableUpload || videoUploads.length >= maxVideoCount}
                 uploading={isVideoUploading}
@@ -281,10 +283,8 @@ export function CreateTicketForm({ inboxPath }: CreateTicketFormProps) {
             </Button>
             <Button
               type="submit"
-              className="gap-2"
               disabled={!canSubmit || createMutation.isPending}
             >
-              <Send className="size-4" />
               {translateOr(t, "FILE_INCIDENT", "Submit ticket")}
             </Button>
           </div>

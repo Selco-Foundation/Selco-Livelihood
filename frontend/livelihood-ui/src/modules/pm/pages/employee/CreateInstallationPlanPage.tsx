@@ -478,7 +478,7 @@ export function CreateInstallationPlanPage() {
     return (
       <Button
         type="button"
-        className="px-5"
+       
         onClick={() => setConfirmOpen(true)}
         disabled={
           !isAssignmentValid(assignments, assignmentRows) ||
@@ -561,7 +561,7 @@ export function CreateInstallationPlanPage() {
         <WizardActionFooter>
           <Button
             type="button"
-            className="px-5"
+           
             onClick={() => void handleSavePublishedPlanDetails()}
             disabled={!(isPlanGeographyDirty || isPlanSectorsDirty) || !isPlanDetailsComplete || savePlan.isPending}
           >
@@ -574,7 +574,7 @@ export function CreateInstallationPlanPage() {
         <WizardActionFooter>
           <Button
             type="button"
-            className="px-5"
+           
             onClick={handleSaveAmc}
             disabled={
               amcChoices.length === 0 ||

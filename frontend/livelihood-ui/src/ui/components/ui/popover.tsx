@@ -43,4 +43,7 @@ function PopoverContent({
   )
 }
 
-export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger }
+/** Figma "Open filters": a filter dropdown opens 12px below the 64px filter bar, 28px below the Filters button. */
+const FILTER_POPOVER_OFFSET = 28
+
+export { FILTER_POPOVER_OFFSET, Popover, PopoverAnchor, PopoverContent, PopoverTrigger }

@@ -107,7 +107,7 @@ export function AppShell() {
         <SidebarContent className="px-2 md:px-7">
           <SidebarGroup className="p-0">
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-4">
                 {allNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = isNavItemActive(item, pathname, homePath);
@@ -120,7 +120,7 @@ export function AppShell() {
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
-                        className="justify-center rounded-lg hover:bg-transparent hover:text-sidebar-foreground hover:underline active:bg-transparent active:text-sidebar-foreground md:justify-start"
+                        className="h-9 justify-center gap-3 rounded-lg [&>svg]:size-5 hover:bg-transparent hover:text-sidebar-foreground hover:underline active:bg-transparent active:text-sidebar-foreground md:justify-start"
                       >
                         <Link to={item.to} aria-label={label}>
                           {Icon ? <Icon /> : null}
@@ -153,7 +153,7 @@ export function AppShell() {
           <SidebarSeparator className="mx-0 h-[5px] w-full bg-white/60" />
           <Button
             variant="outline"
-            className="w-full justify-center gap-2 text-foreground md:justify-start"
+            className="w-full justify-center gap-2 border-white bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:border-white active:bg-white/20 active:text-white md:justify-start"
             onClick={() => setConfirmOpen(true)}
           >
             <LogOut />
@@ -245,7 +245,7 @@ export function AppShell() {
                     <div className="h-px w-full bg-white/40" />
                     <Button
                       variant="outline"
-                      className="w-full justify-center gap-2 text-foreground"
+                      className="w-full justify-center gap-2 border-white bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white active:border-white active:bg-white/20 active:text-white"
                       onClick={() => {
                         setMobileNavOpen(false);
                         setConfirmOpen(true);
@@ -269,7 +269,7 @@ export function AppShell() {
 
         {/* A page that scrolls in its own inner region (data-inner-scroll) doesn't overflow this box,
             so the reserved gutter is dropped and its scrollbar can sit at the right edge. */}
-        <SidebarInset className="min-h-0 flex-1 [scrollbar-gutter:stable] has-[[data-inner-scroll]]:[scrollbar-gutter:auto] overflow-y-auto bg-page px-4 py-4 lg:rounded-tl-[48px] lg:rounded-bl-[48px] lg:pt-12 lg:pr-8 lg:pb-10 lg:pl-8">
+        <SidebarInset className="min-h-0 flex-1 [scrollbar-gutter:stable] has-[[data-inner-scroll]]:[scrollbar-gutter:auto] overflow-y-auto bg-page px-4 py-4 lg:rounded-tl-[48px] lg:rounded-bl-[48px] lg:pt-12 lg:pr-10 lg:pb-10 lg:pl-10">
           <Outlet />
         </SidebarInset>
       </div>

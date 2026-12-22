@@ -7,7 +7,7 @@ import {
   useJurisdictionStore,
   useTranslate,
 } from "@/shared";
-import { Button, Checkbox, Popover, PopoverContent, PopoverTrigger, ScrollArea, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Button, Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SearchInput, FilterSplitTrigger } from "@/ui";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ORDERED_INBOX_STATUSES } from "../../constants/inbox-statuses";
@@ -437,7 +437,6 @@ export function InboxFilter({
           className="flex cursor-pointer items-center gap-2 text-sm"
         >
           <Checkbox
-            className="size-5 rounded-md border-2 border-primary"
             checked={isStatusGroupChecked(statuses)}
             onCheckedChange={() => toggleStatusGroup(statuses)}
           />
@@ -452,7 +451,6 @@ export function InboxFilter({
         className="flex cursor-pointer items-center gap-2 text-sm"
       >
         <Checkbox
-          className="size-5 rounded-md border-2 border-primary"
           checked={pgrfilters[activeCategory as PgrFilterKey].some(
             (item) => item.code === option.code,
           )}
@@ -480,7 +478,7 @@ export function InboxFilter({
               <PopoverTrigger asChild>
                 <FilterSplitTrigger label={translateOr(t, "ES_IM_FILTERS", "Filters")} open={desktopFiltersOpen} />
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto rounded-lg p-0">
+              <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
                 <div className="flex">
                   <div className="livelihood-filter-tabs w-40">
                     {categories.map((category) => (

@@ -552,16 +552,19 @@ export function ComplaintActionDialog({
                 <RequiredMark />
               ) : null}
             </label>
-            <textarea
-              className="livelihood-field min-h-[100px] w-full px-3 py-2"
-              placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
-              maxLength={MAX_COMMENT_LENGTH}
-              value={comments}
-              onChange={(event) => setComments(event.target.value)}
-            />
-            <p className="text-right text-xs text-muted-foreground">
-              {comments.length}/{MAX_COMMENT_LENGTH}
-            </p>
+            {/* The counter sits inside the field (UI/UX), left of the resize handle. */}
+            <div className="relative">
+              <textarea
+                className="livelihood-field block min-h-[120px] w-full px-3 pt-2 pb-7"
+                placeholder={translateOr(t, "WF_COMMENTS_PLACEHOLDER", "Describe the issue in detail...")}
+                maxLength={MAX_COMMENT_LENGTH}
+                value={comments}
+                onChange={(event) => setComments(event.target.value)}
+              />
+              <p className="pointer-events-none absolute right-5 bottom-2 text-xs text-muted-foreground">
+                {comments.length}/{MAX_COMMENT_LENGTH}
+              </p>
+            </div>
           </div>
 
           {showDocuments ? (

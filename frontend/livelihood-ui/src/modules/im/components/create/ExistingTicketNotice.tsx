@@ -45,7 +45,7 @@ export function ExistingTicketNotice({ ticket }: ExistingTicketNoticeProps) {
           {translateOr(t, "IM_TICKET_IN_PROGRESS", "In Progress")}
         </Badge>
       </p>
-      <Button asChild className="shrink-0 gap-1.5">
+      <Button asChild className="shrink-0">
         <Link to={detailsPath} target="_blank">
           {translateOr(t, "IM_VIEW_TICKET", "View Ticket")} {ticket.ticketId}
           <ArrowRight className="size-4" />

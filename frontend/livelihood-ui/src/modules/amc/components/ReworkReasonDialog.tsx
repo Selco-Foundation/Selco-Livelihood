@@ -98,7 +98,6 @@ export function ReworkReasonDialog({
               <div key={option.code} className="space-y-2">
                 <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-950">
                   <Checkbox
-                    className="size-5 rounded-md border-2 border-primary"
                     checked={checked}
                     onCheckedChange={(value) => toggle(option.code, value === true)}
                   />

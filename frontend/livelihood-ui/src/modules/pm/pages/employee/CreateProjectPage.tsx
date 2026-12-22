@@ -361,7 +361,7 @@ export function CreateProjectPage() {
         {currentStep === 3 ? (
           <Button
             type="button"
-            className="px-5"
+           
             onClick={() => void endUserDataStepRef.current?.submit()}
             disabled={isNavigationBusy || !endUserDataCanSubmit}
           >

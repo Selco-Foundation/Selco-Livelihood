@@ -74,28 +74,37 @@ function UploadedFileCard({
   const { t } = useTranslate();
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-input bg-card p-3">
+    // Figma "Image uploaded": size and "✓ Complete" (success green) on one line, a 4px full bar
+    // with "100%" beside it, and a 20px bin at the top right.
+    <div className="flex items-start gap-3 rounded-lg border border-input bg-card p-3">
       <UploadedFileThumbnail entry={entry} kind={kind} icon={icon} />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-sm font-medium text-foreground">{entry.file.name}</p>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span>{formatFileSize(entry.file.size)}</span>
-          <span>•</span>
-          <CheckCircle2 className="size-3.5 text-primary" />
-          <span>{translateOr(t, "CS_COMMON_COMPLETE", "Complete")}</span>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{entry.file.name}</p>
+          <button
+            type="button"
+            onClick={() => onRemove(entry.fileStoreId)}
+            className="-mt-0.5 shrink-0 rounded-md p-0.5 text-ink-600 transition-colors hover:bg-destructive/10 hover:text-destructive"
+            aria-label={translateOr(t, "CS_COMMON_REMOVE", "Remove")}
+          >
+            <Trash2 className="size-5" />
+          </button>
         </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-full rounded-full bg-primary" />
+        <div className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-600">
+          <span>{formatFileSize(entry.file.size)}</span>
+          <span aria-hidden="true">|</span>
+          <span className="flex items-center gap-1 font-medium text-chip-success-foreground">
+            <CheckCircle2 className="size-4" />
+            {translateOr(t, "CS_COMMON_COMPLETE", "Complete")}
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-full rounded-full bg-brand-secondary" />
+          </div>
+          <span className="text-sm font-medium text-ink-600">100%</span>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => onRemove(entry.fileStoreId)}
-        className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-        aria-label={translateOr(t, "CS_COMMON_REMOVE", "Remove")}
-      >
-        <Trash2 className="size-4" />
-      </button>
     </div>
   );
 }

@@ -58,8 +58,10 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps = {}
             <Languages className="size-5" />
           </Button>
         ) : (
-          // Figma "Button / Secondary Split" (Small) with the Languages icon; spinner while switching.
+          // Figma "Button / Secondary Split", Medium like the other page buttons (UI/UX), with the
+          // Languages icon; spinner while switching.
           <SplitTrigger
+            size="md"
             icon={<Languages aria-hidden="true" />}
             label={
               <span className="hidden lg:inline">

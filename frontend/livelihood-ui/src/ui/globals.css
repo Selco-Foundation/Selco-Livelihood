@@ -72,6 +72,8 @@
   --color-ink-300: var(--ink-300);
   /* Figma button spec tokens */
   --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-primary-950: var(--primary-950);
   --color-primary-800: var(--primary-800);
   --color-primary-700: var(--primary-700);
   --color-primary-400: var(--primary-400);
@@ -149,6 +151,8 @@
   --ink-300: #d1d1d6;
   /* Figma "Buttons" spec — Brand/Primary scale + Neutral-25 */
   --brand-primary: #1a6b2f;
+  --brand-secondary: #134738; /* Brand/brand-secondary (Figma) */
+  --primary-950: #030b05;
   --primary-800: #0a2b13;
   --primary-700: #10401c;
   --primary-400: #438755;

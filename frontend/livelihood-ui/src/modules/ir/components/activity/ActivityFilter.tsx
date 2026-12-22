@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Button, Checkbox, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Button, Checkbox, FILTER_POPOVER_OFFSET, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SearchInput, FilterSplitTrigger } from "@/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
@@ -113,7 +113,6 @@ export function ActivityFilter({
           className="flex cursor-pointer items-center gap-2 text-sm"
         >
           <Checkbox
-            className="size-5 rounded-md border-2 border-primary"
             checked={filters[activeCategory].includes(option.code)}
             onCheckedChange={() => toggleOption(activeCategory, option.code)}
           />
@@ -139,7 +138,7 @@ export function ActivityFilter({
               <PopoverTrigger asChild>
                 <FilterSplitTrigger label={translateOr(t, "ES_IR_FILTERS", "Filters")} open={desktopFiltersOpen} />
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto rounded-lg p-0">
+              <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
                 <div className="flex">
                   <div className="livelihood-filter-tabs w-40">
                     {categories.map((category) => (
