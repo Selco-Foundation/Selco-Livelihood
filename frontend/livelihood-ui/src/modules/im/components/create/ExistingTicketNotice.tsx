@@ -1,5 +1,5 @@
 import { contextPath, translateOr, useTranslate } from "@/shared";
-import { Button } from "@/ui";
+import { Badge, Button } from "@/ui";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import type { ExistingTicket } from "../../utils/duplicate-ticket";
@@ -40,10 +40,10 @@ export function ExistingTicketNotice({ ticket }: ExistingTicketNoticeProps) {
         >
           {ticket.ticketId}
         </Link>{" "}
-        <span className="inline-flex items-center gap-1 rounded-full border border-success-foreground/20 bg-success px-2 py-0.5 align-middle text-xs font-medium text-success-foreground">
-          <span className="size-1.5 rounded-full bg-success-foreground" aria-hidden />
+        <Badge variant="warning" className="align-middle">
+          <span className="size-1.5 rounded-full bg-current" aria-hidden />
           {translateOr(t, "IM_TICKET_IN_PROGRESS", "In Progress")}
-        </span>
+        </Badge>
       </p>
       <Button asChild size="sm" className="shrink-0 gap-1.5">
         <Link to={detailsPath} target="_blank">

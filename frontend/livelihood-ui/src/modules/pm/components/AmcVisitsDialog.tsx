@@ -86,7 +86,7 @@ export function AmcVisitsDialog({ row, onClose }: Readonly<AmcVisitsDialogProps>
                   <td className="whitespace-nowrap">
                     {formatDate(visit.dueDate)}
                     {visit.isOverdue ? (
-                      <Badge variant="outline" className="ml-2 border-destructive/40 text-destructive">
+                      <Badge variant="failed" className="ml-2">
                         {translateOr(t, "ES_PM_AMC_VISIT_OVERDUE", "Overdue")}
                       </Badge>
                     ) : null}

@@ -1,5 +1,5 @@
 import { amcErrorText, amcFieldStaffChangeText, employeeHomePath, translateOr, useTranslate } from "@/shared";
-import { Button, Notice, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
+import { Badge, Button, Notice, SearchableSelect, Skeleton, toast, TopBar } from "@/ui";
 import { Link, useSearch } from "@tanstack/react-router";
 import { ListChecks, Plus, Power, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -323,21 +323,13 @@ export function EditAmcPage() {
                                 {translateOr(t, "ES_PM_AMC_INSTALLED_ON", "Installed")} {formatDate(row.installedOn)}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center rounded-md bg-warning px-2 py-1 text-xs font-medium text-warning-foreground">
+                              <Badge variant="warning">
                                 {translateOr(t, "ES_PM_AMC_NOT_INSTALLED", "Not installed yet")}
-                              </span>
+                              </Badge>
                             )}
                           </td>
                           <td className="whitespace-nowrap">
-                            <span
-                              className={
-                                running
-                                  ? "inline-flex items-center rounded-md bg-accent px-2 py-1 text-xs font-medium text-primary"
-                                  : "inline-flex items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground"
-                              }
-                            >
-                              {statusLabels[row.status]}
-                            </span>
+                            <Badge variant={running ? "success" : "neutral"}>{statusLabels[row.status]}</Badge>
                           </td>
                           <td className="w-[180px] bg-accent/40">
                             <DateField

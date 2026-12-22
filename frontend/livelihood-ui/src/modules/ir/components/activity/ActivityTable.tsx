@@ -1,9 +1,17 @@
 import { ACTIVITY_STATUS_LABELS, activityStatusBadgeVariant, componentTypeLabel, translateOr, useTranslate } from "@/shared";
-import { Checkbox, Pagination, Skeleton } from "@/ui";
+import { Badge, Checkbox, Pagination, Skeleton } from "@/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReviewActivity } from "../../types/activity-review";
 import { boundaryDisplayName } from "../../utils/boundary";
 import { irActivityReviewPath } from "../../utils/paths";
+
+/** IR activity status → style guide chip: review pending is Warning, rejected Failed, approved Successful. */
+const STATUS_BADGE = {
+  pending: "warning",
+  rejected: "failed",
+  approved: "success",
+  neutral: "neutral",
+} as const;
 
 function statusLabel(
   status: ReviewActivity["status"],
@@ -173,23 +181,7 @@ export function ActivityTable({
                         {boundaryLabel(activity.block, t) ?? "-"}
                       </td>
                       <td>
-                        {badgeVariant === "pending" ? (
-                          <span className="livelihood-sla-badge">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : badgeVariant === "rejected" ? (
-                          <span className="font-medium text-destructive">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : badgeVariant === "approved" ? (
-                          <span className="livelihood-sla-badge-muted">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        ) : (
-                          <span className="font-medium text-muted-foreground">
-                            {statusLabel(activity.status, t)}
-                          </span>
-                        )}
+                        <Badge variant={STATUS_BADGE[badgeVariant]}>{statusLabel(activity.status, t)}</Badge>
                       </td>
                     </tr>
                   );

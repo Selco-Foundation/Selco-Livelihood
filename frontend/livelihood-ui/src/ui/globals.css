@@ -63,6 +63,10 @@
   --color-success-foreground: var(--success-foreground);
   --color-chip-success: var(--chip-success);
   --color-chip-success-foreground: var(--chip-success-foreground);
+  --color-chip-warning: var(--chip-warning);
+  --color-chip-warning-foreground: var(--chip-warning-foreground);
+  --color-chip-failed: var(--chip-failed);
+  --color-chip-failed-foreground: var(--chip-failed-foreground);
   --color-page: var(--page);
   --color-ink-950: var(--ink-950);
   --color-ink-600: var(--ink-600);
@@ -129,6 +133,11 @@
   /* Asset status chip — Operational */
   --chip-success: #e6fff4;
   --chip-success-foreground: #079455;
+  /* Style guide Chips (C2): Warning and Failed. */
+  --chip-warning: #fff0db;
+  --chip-warning-foreground: #f79009;
+  --chip-failed: #ffeded;
+  --chip-failed-foreground: #d92d20;
   /* Sidebar: Figma Navigation Bar, Secondary_500 #134738 */
   --sidebar: #134738;
   --sidebar-foreground: #ffffff;
@@ -331,7 +340,7 @@
   }
 
   .livelihood-sla-badge-urgent {
-    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-sm font-medium text-destructive;
+    @apply inline-flex min-w-[2rem] items-center justify-center rounded-full bg-chip-failed px-2.5 py-0.5 text-sm font-medium text-chip-failed-foreground;
   }
 
   .livelihood-sla-badge-warning {

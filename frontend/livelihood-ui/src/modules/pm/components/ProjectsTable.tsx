@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Skeleton } from "@/ui";
+import { Badge, Skeleton } from "@/ui";
 import { Link } from "@tanstack/react-router";
 import type { ProjectStatusWrapper } from "../types/project";
 import { formatDate } from "../utils/format-date";
@@ -93,7 +93,7 @@ export function ProjectsTable({ projects, isLoading }: Readonly<ProjectsTablePro
                   <td>{formatDate(project.startDate)}</td>
                   <td>{formatDate(project.endDate)}</td>
                   <td>
-                    <span className="livelihood-sla-badge">{formatStatusLabel(t, status)}</span>
+                    <Badge variant="neutral">{formatStatusLabel(t, status)}</Badge>
                   </td>
                   <td>
                     {isDraft && project.id ? (
