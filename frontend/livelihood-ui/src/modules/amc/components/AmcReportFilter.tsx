@@ -1,5 +1,5 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Checkbox, FILTER_POPOVER_OFFSET, Input, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import type { AmcReportStatus, AmcReportTab } from "../types/amc-report";
@@ -112,7 +112,7 @@ export function AmcReportFilter({
           <PopoverTrigger asChild>
             <FilterSplitTrigger label={translateOr(t, "ES_AMC_FILTERS", "Filters")} open={open} />
           </PopoverTrigger>
-          <PopoverContent align="start" className="w-auto rounded-lg p-0">
+          <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
             <div className="flex">
               <div className="livelihood-filter-tabs w-44">
                 {categories.map((category) => (
@@ -134,7 +134,6 @@ export function AmcReportFilter({
                 {active.key === "sla" ? (
                   <label className="flex cursor-pointer items-center gap-2 text-sm">
                     <Checkbox
-                      className="size-5 rounded-md border-2 border-primary"
                       checked={filters.slaBreachedOnly}
                       onCheckedChange={(checked) => onFilterChange({ ...filters, slaBreachedOnly: checked === true })}
                     />
@@ -157,7 +156,6 @@ export function AmcReportFilter({
                           visibleOptions.map((option) => (
                             <label key={option.code} className="flex cursor-pointer items-center gap-2 text-sm">
                               <Checkbox
-                                className="size-5 rounded-md border-2 border-primary"
                                 checked={
                                   active.key === "status"
                                     ? filters.status === option.code

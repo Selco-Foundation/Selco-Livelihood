@@ -56,7 +56,7 @@ export function DateField({
 
   return (
     <div className="min-w-0 space-y-1.5">
-      <label className={cn("text-sm font-medium text-foreground", hideLabel && "sr-only")}>
+      <label className={cn("mb-1 block text-sm font-medium text-foreground", hideLabel && "sr-only")}>
         {label}
         {required ? <RequiredMark /> : null}
       </label>

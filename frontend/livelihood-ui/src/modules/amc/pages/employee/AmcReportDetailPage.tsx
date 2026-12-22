@@ -194,7 +194,7 @@ function ReportPdfButton({ pdfUrl }: Readonly<{ pdfUrl: string | undefined }>) {
   const { t } = useTranslate();
   return (
     <div className="flex justify-end">
-      <Button asChild={Boolean(pdfUrl)} variant="outline" size="sm" disabled={!pdfUrl}>
+      <Button asChild={Boolean(pdfUrl)} variant="outline" disabled={!pdfUrl}>
         {pdfUrl ? (
           <a href={pdfUrl} target="_blank" rel="noreferrer">
             <FileDown className="size-4" />

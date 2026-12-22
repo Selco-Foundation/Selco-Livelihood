@@ -19,7 +19,8 @@ export function ComplaintSummarySection({
       title={translateOr(t, "CS_HEADER_TICKET_DETAILS", "Ticket Details")}
       divider
     >
-      <dl className="grid gap-4 sm:grid-cols-2">
+      {/* Figma: the second column starts at about 37.5% of the card (158px + 240px gap of 1064px). */}
+      <dl className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]">
         {complaintDetails.rows.map((row) => (
           <div key={row.labelKey} className="min-w-0 space-y-1">
             <dt className="text-sm font-normal text-ink-600">

@@ -97,7 +97,7 @@ export function RejectionReasonDialog({
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label id="rejection-reason-label" className="text-sm font-medium text-ink-950">
+            <label id="rejection-reason-label" className="mb-1 block text-sm font-medium text-ink-950">
               {translateOr(t, "ES_IR_REJECTION_REASON", "Reason")}
             </label>
             <Select
@@ -120,7 +120,7 @@ export function RejectionReasonDialog({
             </Select>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="rejection-reason-comment" className="text-sm font-medium text-ink-950">
+            <label htmlFor="rejection-reason-comment" className="mb-1 block text-sm font-medium text-ink-950">
               {translateOr(t, "ES_IR_REJECTION_COMMENT", "Comment")}
             </label>
             <textarea
@@ -138,14 +138,14 @@ export function RejectionReasonDialog({
         </div>
         <DialogFooter>
           {isEditing ? (
-            <Button variant="destructive" size="sm" onClick={handleDelete} className="sm:mr-auto">
+            <Button variant="destructive" onClick={handleDelete} className="sm:mr-auto">
               {translateOr(t, "ES_COMMON_DELETE", "Delete")}
             </Button>
           ) : null}
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             {translateOr(t, "CORE_COMMON_CANCEL", "Cancel")}
           </Button>
-          <Button size="sm" disabled={!reasonCode} onClick={handleSubmit}>
+          <Button disabled={!reasonCode} onClick={handleSubmit}>
             {isEditing
               ? translateOr(t, "ES_COMMON_SAVE", "Save")
               : translateOr(t, "ES_COMMON_ADD", "Add")}

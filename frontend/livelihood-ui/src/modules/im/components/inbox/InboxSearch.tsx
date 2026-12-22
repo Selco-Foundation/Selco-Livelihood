@@ -29,7 +29,7 @@ export function InboxSearch({ onSearch, initialApplicationNumber = "" }: InboxSe
     <form onSubmit={handleSubmit} className="ml-0 space-y-2 md:ml-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end">
         <div className="space-y-1">
-          <Label htmlFor="serviceRequestId">
+          <Label className="mb-1" htmlFor="serviceRequestId">
             {translateOr(t, "CS_COMMON_TICKET_NO", "Ticket No.")}
           </Label>
           <Input
@@ -41,7 +41,7 @@ export function InboxSearch({ onSearch, initialApplicationNumber = "" }: InboxSe
           />
         </div>
         <div className="flex items-center gap-3">
-          <Button type="submit" size="sm">
+          <Button type="submit">
             {translateOr(t, "ES_COMMON_SEARCH", "Search")}
           </Button>
           <button

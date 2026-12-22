@@ -58,7 +58,8 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 px-1">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <label htmlFor="pagination-page-size">
+        {/* Figma All Tickets: "Items per Page" is Body Regular 16/24 in primary-950. */}
+        <label htmlFor="pagination-page-size" className="text-base text-primary-950">
           {translateOr(t, "ES_COMMON_ITEMS_PER_PAGE", "Items per Page")}
         </label>
         <Select value={String(pageSizeLimit)} onValueChange={(value) => onPageSizeChange(Number(value))}>

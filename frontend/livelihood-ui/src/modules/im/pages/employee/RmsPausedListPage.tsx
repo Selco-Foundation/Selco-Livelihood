@@ -153,7 +153,7 @@ export function RmsPausedListPage() {
           { label: translateOr(t, "RMS_SETTINGS_TITLE", "RMS settings") },
         ]}
         actions={
-          <Button size="sm" onClick={() => void navigate({ to: pausePath })}>
+          <Button onClick={() => void navigate({ to: pausePath })}>
             <PauseCircle aria-hidden="true" />
             {translateOr(t, "RMS_ACTION_PAUSE", "Pause RMS")}
           </Button>
@@ -191,8 +191,8 @@ export function RmsPausedListPage() {
           onChange={(option) => setBlock(option?.code ?? "")}
         />
         <div className="flex gap-2">
-          <Button size="sm" onClick={search}>{translateOr(t, "CORE_COMMON_SEARCH", "Search")}</Button>
-          <Button size="sm" variant="outline" onClick={clear}>
+          <Button onClick={search}>{translateOr(t, "CORE_COMMON_SEARCH", "Search")}</Button>
+          <Button variant="outline" onClick={clear}>
             {translateOr(t, "CORE_COMMON_CLEAR", "Clear")}
           </Button>
         </div>

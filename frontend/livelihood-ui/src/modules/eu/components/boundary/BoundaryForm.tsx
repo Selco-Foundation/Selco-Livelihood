@@ -37,7 +37,7 @@ interface LgdCodeFieldProps {
 function LgdCodeField({ label, value, error, onChange }: LgdCodeFieldProps) {
   return (
     <div className="space-y-1.5">
-      <label className="text-sm font-medium text-foreground">
+      <label className="mb-1 block text-sm font-medium text-foreground">
         {label}
         <RequiredMark />
       </label>
@@ -97,7 +97,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
         <div className="min-w-0 flex-1">
           {isStateTextMode ? (
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label className="mb-1 block text-sm font-medium text-foreground">
                 {translateOr(t, "CS_STATE", "State")}
                 <RequiredMark />
               </label>
@@ -124,7 +124,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
         <div className="min-w-0 flex-1">
           {isStateTextMode || isDistrictTextMode ? (
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label className="mb-1 block text-sm font-medium text-foreground">
                 {translateOr(t, "CS_DISTRICT", "District")}
                 <RequiredMark />
               </label>
@@ -150,7 +150,7 @@ export function BoundaryForm({ form }: BoundaryFormProps) {
       {fieldErrors.district ? <p className="text-xs text-destructive">{fieldErrors.district}</p> : null}
 
       <div className="space-y-1.5">
-        <label className="text-sm font-medium text-foreground">
+        <label className="mb-1 block text-sm font-medium text-foreground">
           {translateOr(t, "CS_BLOCK", "Block")}
           <RequiredMark />
         </label>

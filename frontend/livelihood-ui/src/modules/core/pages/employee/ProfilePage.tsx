@@ -174,7 +174,7 @@ export function ProfilePage() {
                 )}
               />
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
                 <label className="text-sm font-medium text-ink-400">
                   {translateOr(t, "CORE_PROFILE_MOBILE_LABEL", "Mobile No.")}
                 </label>
@@ -220,7 +220,6 @@ export function ProfilePage() {
 
             <Button
               type="submit"
-              size="sm"
               disabled={isSubmitting || !hasProfileChanges}
               className="w-fit"
             >

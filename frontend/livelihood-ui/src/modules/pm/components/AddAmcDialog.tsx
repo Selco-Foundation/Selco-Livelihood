@@ -102,10 +102,10 @@ export function AddAmcDialog({ planId, open, onOpenChange }: Readonly<AddAmcDial
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {translateOr(t, "CORE_COMMON_CANCEL", "Cancel")}
           </Button>
-          <Button type="button" size="sm" onClick={handleSave} disabled={!site || !fieldStaffId || createAmcs.isPending}>
+          <Button type="button" onClick={handleSave} disabled={!site || !fieldStaffId || createAmcs.isPending}>
             {translateOr(t, "CORE_COMMON_SAVE", "Save")}
           </Button>
         </DialogFooter>

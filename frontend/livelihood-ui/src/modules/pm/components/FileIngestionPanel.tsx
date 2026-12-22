@@ -67,7 +67,7 @@ export function FileIngestionPanel({
         </div>
       ) : null}
 
-      <Button type="button" variant="outline" size="sm" onClick={onDownload} disabled={isBusy || downloadDisabled}>
+      <Button type="button" variant="outline" onClick={onDownload} disabled={isBusy || downloadDisabled}>
         <Download className="size-4" />
         {downloadLabel}
       </Button>
@@ -122,7 +122,6 @@ export function FileIngestionPanel({
             <Button
               type="button"
               variant={previewHasErrors ? "destructive" : "outline"}
-              size="sm"
               onClick={onPreview}
             >
               <Download className="size-4" />

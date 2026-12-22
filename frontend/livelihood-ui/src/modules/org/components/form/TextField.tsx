@@ -14,7 +14,7 @@ interface TextFieldProps extends Omit<ComponentProps<typeof Input>, "onChange" |
 export function TextField({ label, value, required, error, hint, onChange, ...inputProps }: TextFieldProps) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <label className="text-sm font-medium text-foreground">
+      <label className="mb-1 block text-sm font-medium text-foreground">
         {label}
         {required ? <RequiredMark /> : null}
       </label>

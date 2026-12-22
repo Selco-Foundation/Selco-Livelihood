@@ -45,7 +45,7 @@ export function ProjectDetailsPage() {
           {/* Reopens the project wizard on its geography step; places used by an installation
               plan stay locked there, and new blocks get their end-user sites on the next step. */}
           {projectId ? (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <Link to={pmCreateProjectPath()} search={{ projectId, step: 2 }}>
                 <MapPin className="size-4" />
                 {translateOr(t, "ES_PM_EDIT_GEOGRAPHY", "Edit Geography")}
@@ -98,7 +98,7 @@ export function ProjectDetailsPage() {
           <h2 className="livelihood-group-title">
             {translateOr(t, "ES_PM_INSTALLATION_PLANS", "Installation Plans")}
           </h2>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link to={pmCreateInstallationPlanPath()} search={{ projectId }}>
               <Plus className="size-4" />
               {translateOr(t, "ES_PM_ADD_NEW", "Add New")}
