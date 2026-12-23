@@ -64,11 +64,12 @@ function AlertDialogContent({
   )
 }
 
+// Centred like the footer buttons (style guide modal: centred card).
 function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-2 text-center", className)}
       {...props}
     />
   )
