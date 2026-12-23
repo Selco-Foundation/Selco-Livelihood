@@ -1,4 +1,4 @@
-import { reloadModule, useAuthStore } from "@/shared";
+import { refreshBoundaryHierarchy, reloadModule, useAuthStore } from "@/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { uploadBoundaryData } from "../services/ingestion";
 import { BOUNDARIES_QUERY_KEY } from "./use-boundaries";
@@ -15,7 +15,7 @@ export function useUploadBoundary() {
         return;
       }
       void queryClient.invalidateQueries({ queryKey: [BOUNDARIES_QUERY_KEY] });
-      void queryClient.invalidateQueries({ queryKey: ["boundary-hierarchy"] });
+      refreshBoundaryHierarchy(queryClient);
       await reloadModule("livelihood");
     },
   });

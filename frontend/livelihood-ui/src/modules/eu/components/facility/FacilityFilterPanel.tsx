@@ -9,6 +9,10 @@ type FilterCategory = "state" | "district" | "block" | "facility";
 
 interface FacilityFilterPanelProps {
   boundaryData: BoundaryHierarchy | undefined;
+  /** The boundary tree is still loading: say so instead of "No options found". */
+  isBoundaryLoading?: boolean;
+  /** The boundary tree failed to load. */
+  isBoundaryError?: boolean;
   filters: FacilitySearchFilters;
   onFilterChange: (filters: FacilitySearchFilters) => void;
   onAddFacility: () => void;
@@ -17,6 +21,8 @@ interface FacilityFilterPanelProps {
 
 export function FacilityFilterPanel({
   boundaryData,
+  isBoundaryLoading = false,
+  isBoundaryError = false,
   filters,
   onFilterChange,
   onAddFacility,
@@ -129,7 +135,19 @@ export function FacilityFilterPanel({
                 />
                 <ScrollArea className="h-56 pr-3">
                   <div className="space-y-3">
-                    {visibleOptions.length === 0 ? (
+                    {isBoundaryLoading ? (
+                      <p className="text-sm text-muted-foreground">
+                        {translateOr(t, "CORE_COMMON_LOADING", "Loading...")}
+                      </p>
+                    ) : isBoundaryError ? (
+                      <p className="text-sm text-destructive">
+                        {translateOr(
+                          t,
+                          "CS_BOUNDARY_FILTER_FETCH_FAILED",
+                          "Could not load the filter options. Please refresh the page.",
+                        )}
+                      </p>
+                    ) : visibleOptions.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
                         {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
                       </p>

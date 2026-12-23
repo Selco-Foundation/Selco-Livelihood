@@ -1,4 +1,4 @@
-import { tenantId, useAuthStore, type BoundaryHierarchy } from "@/shared";
+import { refreshBoundaryHierarchy, tenantId, useAuthStore, type BoundaryHierarchy } from "@/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createFacility,
@@ -44,6 +44,7 @@ export function useCreateFacility() {
     mutationFn: (payload: CreateFacilityPayload) => createFacility(payload, accessToken!, user),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [FACILITIES_QUERY_KEY] });
+      refreshBoundaryHierarchy(queryClient);
     },
   });
 }
