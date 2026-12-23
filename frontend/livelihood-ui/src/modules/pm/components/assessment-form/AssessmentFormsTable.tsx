@@ -1,7 +1,9 @@
 import { translateOr, useTranslate } from "@/shared";
 import { Badge, Skeleton } from "@/ui";
+import { Link } from "@tanstack/react-router";
 import type { AssessmentFormSummary } from "../../types/assessment-form";
 import { formatDate } from "../../utils/format-date";
+import { pmAssessmentFormPath } from "../../utils/paths";
 import { AssessmentFormStatusBadge } from "./AssessmentFormStatusBadge";
 
 interface AssessmentFormsTableProps {
@@ -20,6 +22,7 @@ export function AssessmentFormsTable({ forms, isLoading }: Readonly<AssessmentFo
     { key: "questions", label: translateOr(t, "ES_PM_ASSESSMENT_QUESTIONS", "Questions") },
     { key: "usedInPlans", label: translateOr(t, "ES_PM_ASSESSMENT_USED_IN_PLANS", "Used in plans") },
     { key: "updated", label: translateOr(t, "ES_PM_ASSESSMENT_UPDATED", "Updated") },
+    { key: "actions", label: "" },
   ] as const;
 
   if (isLoading) {
@@ -56,7 +59,13 @@ export function AssessmentFormsTable({ forms, isLoading }: Readonly<AssessmentFo
               <tr key={`${form.formCode}-${form.version}`}>
                 <td className="max-w-[360px]">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{form.name}</span>
+                    <Link
+                      to={pmAssessmentFormPath()}
+                      search={{ formCode: form.formCode, version: form.version }}
+                      className="font-medium hover:text-primary hover:underline"
+                    >
+                      {form.name}
+                    </Link>
                     {form.isDefault ? (
                       <Badge variant="neutral">{translateOr(t, "ES_PM_ASSESSMENT_DEFAULT", "Default")}</Badge>
                     ) : null}
@@ -80,6 +89,15 @@ export function AssessmentFormsTable({ forms, isLoading }: Readonly<AssessmentFo
                 </td>
                 <td>{form.usedInPlans}</td>
                 <td>{formatDate(form.lastModifiedTime)}</td>
+                <td>
+                  <Link
+                    to={pmAssessmentFormPath()}
+                    search={{ formCode: form.formCode, version: form.version }}
+                    className="livelihood-link-button"
+                  >
+                    {translateOr(t, "ES_PM_ASSESSMENT_VIEW", "View")}
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -13,6 +13,7 @@ import { ClipboardList, FolderKanban } from "lucide-react";
 import { PmKpis } from "./components/PmKpis";
 import { PmOverview } from "./components/PmOverview";
 import { PM_ROUTES } from "./constants/routes";
+import { AssessmentFormPage } from "./pages/employee/AssessmentFormPage";
 import { AssessmentFormsPage } from "./pages/employee/AssessmentFormsPage";
 import { CreateInstallationPlanPage } from "./pages/employee/CreateInstallationPlanPage";
 import { CreateProjectPage } from "./pages/employee/CreateProjectPage";
@@ -33,6 +34,11 @@ export interface InstallationPlanRouteSearch {
   projectId: string;
   planId?: string;
   step?: number;
+}
+
+export interface AssessmentFormRouteSearch {
+  formCode: string;
+  version: number;
 }
 
 export interface EditAmcRouteSearch {
@@ -74,6 +80,7 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
   const createInstallationPlanPath = `/${basePath}${PM_ROUTES.createInstallationPlan}`;
   const editAmcPath = `/${basePath}${PM_ROUTES.editAmc}`;
   const assessmentFormsPath = `/${basePath}${PM_ROUTES.assessmentForms}`;
+  const assessmentFormPath = `/${basePath}${PM_ROUTES.assessmentForm}`;
   const homePath = `/${basePath}/employee`;
 
   // Parent route — loads rainmaker-pm translations and gates the whole PM
@@ -157,6 +164,16 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
     component: AssessmentFormsPage,
   });
 
+  const assessmentFormRoute = createRoute({
+    getParentRoute: () => pmParentRoute,
+    path: assessmentFormPath,
+    validateSearch: (search: Record<string, unknown>): AssessmentFormRouteSearch => ({
+      formCode: typeof search.formCode === "string" ? search.formCode : "",
+      version: Number.isInteger(Number(search.version)) && Number(search.version) > 0 ? Number(search.version) : 0,
+    }),
+    component: AssessmentFormPage,
+  });
+
   return {
     routes: [
       pmParentRoute,
@@ -167,6 +184,7 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
       createInstallationPlanRoute,
       editAmcRoute,
       assessmentFormsRoute,
+      assessmentFormRoute,
     ],
     navItems: [
       {
@@ -184,6 +202,7 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
         labelKey: "ES_PM_ASSESSMENT_FORMS",
         to: assessmentFormsPath,
         icon: ClipboardList,
+        matchPrefixes: [assessmentFormPath],
         roles: [PROJECT_MANAGER_ROLE],
       },
     ],

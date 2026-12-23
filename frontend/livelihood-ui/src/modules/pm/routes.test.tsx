@@ -28,6 +28,7 @@ const [
   createInstallationPlanRoute,
   editAmcRoute,
   assessmentFormsRoute,
+  assessmentFormRoute,
 ] = pmModule.routes;
 
 const basePath = "livelihood-ui";
@@ -38,6 +39,7 @@ const projectDetailsPath = `/${basePath}${PM_ROUTES.projectDetails}`;
 const createInstallationPlanPath = `/${basePath}${PM_ROUTES.createInstallationPlan}`;
 const editAmcPath = `/${basePath}${PM_ROUTES.editAmc}`;
 const assessmentFormsPath = `/${basePath}${PM_ROUTES.assessmentForms}`;
+const assessmentFormPath = `/${basePath}${PM_ROUTES.assessmentForm}`;
 const homePath = `/${basePath}/employee`;
 
 function pathOf(route: (typeof pmModule.routes)[number]): string | undefined {
@@ -73,6 +75,23 @@ describe("createPmModule routes", () => {
     expect(pathOf(createInstallationPlanRoute)).toBe(createInstallationPlanPath);
     expect(pathOf(editAmcRoute)).toBe(editAmcPath);
     expect(pathOf(assessmentFormsRoute)).toBe(assessmentFormsPath);
+    expect(pathOf(assessmentFormRoute)).toBe(assessmentFormPath);
+  });
+
+  describe("assessmentFormRoute.validateSearch", () => {
+    const validate = assessmentFormRoute.options.validateSearch as (
+      search: Record<string, unknown>,
+    ) => { formCode: string; version: number };
+
+    it("keeps a form code and a positive whole version", () => {
+      expect(validate({ formCode: "F1", version: "3" })).toEqual({ formCode: "F1", version: 3 });
+    });
+
+    it("falls back to empty values for bad input", () => {
+      expect(validate({ formCode: 7, version: "x" })).toEqual({ formCode: "", version: 0 });
+      expect(validate({ version: "0" }).version).toBe(0);
+      expect(validate({ version: "1.5" }).version).toBe(0);
+    });
   });
 
   describe("pmIndexRoute", () => {
@@ -182,6 +201,7 @@ describe("createPmModule routes", () => {
           label: "Assessment Forms",
           labelKey: "ES_PM_ASSESSMENT_FORMS",
           to: assessmentFormsPath,
+          matchPrefixes: [assessmentFormPath],
           roles: [PROJECT_MANAGER_ROLE],
         }),
       ]);

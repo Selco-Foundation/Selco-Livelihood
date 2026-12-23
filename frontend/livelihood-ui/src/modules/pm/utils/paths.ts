@@ -24,3 +24,7 @@ export function pmEditAmcPath() {
 export function pmAssessmentFormsPath() {
   return `/${contextPath()}${PM_ROUTES.assessmentForms}`;
 }
+
+export function pmAssessmentFormPath() {
+  return `/${contextPath()}${PM_ROUTES.assessmentForm}`;
+}
