@@ -8,7 +8,7 @@ import {
   type AmcReportListState,
 } from "../stores/report-list-store";
 import type { AmcReportTab } from "../types/amc-report";
-import { buildGeographyOptions, pruneAmcGeography } from "../utils/filter-options";
+import { pruneAmcGeographySelection } from "../utils/filter-options";
 import { AmcReportFilter, type AmcReportFilterState } from "./AmcReportFilter";
 import { AmcReportTable } from "./AmcReportTable";
 
@@ -51,8 +51,7 @@ export function AmcReportList({ tab, onTabChange, projectId }: Readonly<AmcRepor
   });
 
   function handleFilterChange(next: AmcReportFilterState) {
-    const nextOptions = buildGeographyOptions(hierarchy, { states: next.states, districts: next.districts }, (code) => code);
-    update({ filters: pruneAmcGeography(next, nextOptions), currentPage: 0 });
+    update({ filters: pruneAmcGeographySelection(hierarchy, next), currentPage: 0 });
   }
 
   return (

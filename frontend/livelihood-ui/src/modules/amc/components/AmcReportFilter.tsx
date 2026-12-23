@@ -201,7 +201,7 @@ export function AmcReportFilter({
             onChange={(event) => onSearchTextChange(event.target.value)}
             placeholder={translateOr(t, "ES_AMC_SEARCH_END_USER", "Search end user name or phone")}
             aria-label={translateOr(t, "ES_AMC_SEARCH_END_USER", "Search end user name or phone")}
-            className="pl-9"
+            className="h-8 pl-9"
           />
         </div>
         <button

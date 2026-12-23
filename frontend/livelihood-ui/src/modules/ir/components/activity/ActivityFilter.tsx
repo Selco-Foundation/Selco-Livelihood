@@ -255,19 +255,20 @@ export function ActivityFilter({
               value={searchText}
               onChange={(event) => onSearchTextChange(event.target.value)}
               placeholder={translateOr(t, "ES_IR_SEARCH_END_USERS", "Search End Users")}
-              className="pl-9"
+              className="h-8 pl-9"
             />
           </div>
           <Button
             type="button"
+            size="sm"
             disabled={isApproving || selectedCount === 0}
             onClick={onApprove}
             // Fixed width so the count suffix appearing/growing never resizes
             // the button — this row's parent is `justify-between`, so any
             // width change here shifts the search box (an earlier sibling)
             // too, not just what comes after the button. Wide enough for a
-            // double-digit count ("Approve Selected (99)") at this padding.
-            className="min-w-[196px] tabular-nums"
+            // double-digit count ("Approve Selected (99)") at the Small size.
+            className="min-w-[184px] tabular-nums"
           >
             {translateOr(t, "ES_IR_BULK_APPROVE", "Approve Selected")}
             {selectedCount > 0 ? ` (${selectedCount})` : ""}

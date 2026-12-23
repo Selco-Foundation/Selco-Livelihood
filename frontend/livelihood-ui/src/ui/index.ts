@@ -8,6 +8,7 @@ export { SearchInput } from "./components/search-input";
 export { Notice } from "./components/notice";
 export type { NoticeVariant } from "./components/notice";
 export { FilterSplitTrigger, SplitTrigger } from "./components/filter-split-trigger";
+export { CategoryFilterPopover, type FilterCategoryDef, type FilterOption } from "./components/category-filter-popover";
 export {
   Card,
   CardContent,

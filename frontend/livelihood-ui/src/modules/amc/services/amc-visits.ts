@@ -50,8 +50,19 @@ export async function updateAmcVisitWorkflow(
 }
 
 /** `POST /asset-amc/v1/visit/project-summary/_search` — five counts per project with submitted reports. */
+/** Project summary search: projectName is a contains match; states/districts/blocks are boundary codes. */
+export interface AmcProjectSearchCriteria {
+  projectIds?: string[];
+  projectName?: string;
+  states?: string[];
+  districts?: string[];
+  blocks?: string[];
+  offset: number;
+  limit: number;
+}
+
 export async function searchAmcProjectSummaries(
-  criteria: { projectIds?: string[]; projectName?: string; offset: number; limit: number },
+  criteria: AmcProjectSearchCriteria,
   accessToken: string,
   user?: AuthUser | null,
 ): Promise<AmcProjectSummarySearchResponse> {
