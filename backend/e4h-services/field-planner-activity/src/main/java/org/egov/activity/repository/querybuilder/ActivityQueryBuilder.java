@@ -48,6 +48,12 @@ public class ActivityQueryBuilder {
 
     private static final String STATUS_SUMMARY_QUERY = "SELECT fa.status AS status, COUNT(DISTINCT fa.id) AS total" + ACTIVITY_FROM;
 
+    private static final String CENTRE_TOTALS_QUERY = "SELECT COUNT(DISTINCT fa.facility_id) AS centres, COUNT(DISTINCT fa.id) AS assets" + ACTIVITY_FROM;
+
+    private static final String CENTRE_PAGE_QUERY = "SELECT fa.facility_id AS facility_id" + ACTIVITY_FROM;
+
+    private static final String ASSET_COUNT_QUERY = "SELECT fa.facility_id AS facility_id, COUNT(*) AS total FROM facility_activities fa";
+
     private static final String PAGINATION_WRAPPER_TEMPLATE = "SELECT * FROM " +
             "(SELECT *, DENSE_RANK() OVER (ORDER BY %s %s , fa_facilityactivityid) offset_ FROM " +
             "({})" +
@@ -278,20 +284,10 @@ public class ActivityQueryBuilder {
     }
 
     private String addPaginationWrapper(String query, List<Object> preparedStmtList, Integer limitParam, Integer offsetParam, ActivityFacilitySearchCriteria criteria) {
-        int limit = config.getDefaultLimit();
-        int offset = config.getDefaultOffset();
+        int limit = pageLimit(limitParam);
+        int offset = pageOffset(offsetParam);
         ActivitySort sort = ActivitySort.of(criteria.getSortBy());
         String finalQuery = String.format(PAGINATION_WRAPPER_TEMPLATE, sort.getRowColumn(), sort.direction(criteria.getSortDirection())).replace("{}", query);
-
-        if (limitParam != null) {
-            if (limitParam <= config.getMaxLimit())
-                limit = limitParam;
-            else
-                limit = config.getMaxLimit();
-        }
-
-        if (offsetParam != null)
-            offset = offsetParam;
 
         preparedStmtList.add(offset);
         preparedStmtList.add(limit + offset);
@@ -331,8 +327,49 @@ public class ActivityQueryBuilder {
 
     /** Rows per status, with the same scope and filters as the search, so each total equals that tab's search count. */
     public String getStatusSummaryQuery(ActivityFacilitySearchRequest request, String tenantId, List<Object> preparedStmtList) {
-        URLParams urlParams = URLParams.builder().tenantId(tenantId).includeDeleted(false).build();
-        return filteredQuery(STATUS_SUMMARY_QUERY, request, urlParams, preparedStmtList) + " GROUP BY fa.status";
+        return filteredQuery(STATUS_SUMMARY_QUERY, request, liveRows(tenantId), preparedStmtList) + " GROUP BY fa.status";
+    }
+
+    /** Centres (distinct facilities) and assets (rows) matching the search: the centre list's totals. */
+    public String getCentreTotalsQuery(ActivityFacilitySearchRequest request, String tenantId, List<Object> preparedStmtList) {
+        return filteredQuery(CENTRE_TOTALS_QUERY, request, liveRows(tenantId), preparedStmtList);
+    }
+
+    /** One page of facility ids that have at least one matching row, in the search's sort order. */
+    public String getCentrePageQuery(ActivityFacilitySearchRequest request, String tenantId, Integer limit, Integer offset, List<Object> preparedStmtList) {
+        ActivityFacilitySearchCriteria criteria = request.getCriteria();
+        ActivitySort sort = ActivitySort.of(criteria.getSortBy());
+        String query = filteredQuery(CENTRE_PAGE_QUERY, request, liveRows(tenantId), preparedStmtList)
+                + " GROUP BY fa.facility_id ORDER BY " + sort.getGroupExpression() + " " + sort.direction(criteria.getSortDirection())
+                + ", fa.facility_id LIMIT ? OFFSET ?";
+        preparedStmtList.add(pageLimit(limit));
+        preparedStmtList.add(pageOffset(offset));
+        return query;
+    }
+
+    /** Every live asset of each facility, whatever its status: a centre's full asset count. */
+    public String getAssetCountQuery(List<String> facilityIds, String tenantId, List<Object> preparedStmtList) {
+        StringBuilder queryBuilder = new StringBuilder(ASSET_COUNT_QUERY);
+        addClause(tenantId, preparedStmtList, queryBuilder);
+        addClauseIfRequired(preparedStmtList, queryBuilder);
+        queryBuilder.append(" fa.facility_id IN (").append(createQuery(facilityIds)).append(")");
+        preparedStmtList.addAll(facilityIds);
+        addIsDeletedCondition(preparedStmtList, queryBuilder, false);
+        return queryBuilder.append(" GROUP BY fa.facility_id").toString();
+    }
+
+    /* Not-deleted rows of the tenant; the aggregate queries take no paging or change-since filter. */
+    private static URLParams liveRows(String tenantId) {
+        return URLParams.builder().tenantId(tenantId).includeDeleted(false).build();
+    }
+
+    /* The requested page size, capped at the configured maximum. */
+    private int pageLimit(Integer limitParam) {
+        return limitParam == null ? config.getDefaultLimit() : Math.min(limitParam, config.getMaxLimit());
+    }
+
+    private int pageOffset(Integer offsetParam) {
+        return offsetParam == null ? config.getDefaultOffset() : offsetParam;
     }
 
     private String createQuery(Collection<String> ids) {

@@ -12,16 +12,18 @@ import lombok.RequiredArgsConstructor;
 public enum ActivitySort {
 
     /** Default: last change first. */
-    LAST_MODIFIED("fa_lastModifiedTime", "DESC"),
+    LAST_MODIFIED("fa_lastModifiedTime", "MAX(fa.last_modified_time)", "DESC"),
     /** Start Date = the field plan start (scheduled_at). */
-    START_DATE("fa_scheduledAt", "DESC"),
+    START_DATE("fa_scheduledAt", "MAX(fa.scheduled_at)", "DESC"),
     /** End user (= centre) name, A-Z. */
-    NAME("LOWER(fac_facilityName)", "ASC"),
+    NAME("LOWER(fac_facilityName)", "LOWER(MAX(fac.facility_name))", "ASC"),
     /** Place: the boundary code orders by state, district, block. */
-    PLACE("fac_boundaryCode", "ASC");
+    PLACE("fac_boundaryCode", "MAX(fac.boundary_code)", "ASC");
 
     /** Column of the inner search query that the pagination wrapper orders by. */
     private final String rowColumn;
+    /** The same order for rows grouped by centre (GROUP BY fa.facility_id): the centre's latest or only value. */
+    private final String groupExpression;
     private final String defaultDirection;
 
     /** The sort for a {@code sortBy} value; unknown or blank values keep the default. */

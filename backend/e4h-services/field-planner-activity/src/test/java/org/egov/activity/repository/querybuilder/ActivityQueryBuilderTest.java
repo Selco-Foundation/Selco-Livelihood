@@ -202,6 +202,62 @@ class ActivityQueryBuilderTest {
         assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "INDIA_KA_UK_SIRSI_"), params);
     }
 
+    // ---- centre list ----
+
+    @Test
+    void fieldStaffCentrePageGroupsOwnRowsByFacility() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getCentrePageQuery(request("FIELD_STAFF", criteria()), "livelihood", 5, 10, params);
+
+        String want = "SELECT fa.facility_id AS facility_id " + FROM
+                + " JOIN activity_facility_users fu ON fu.activityfacilityid = fa.id "
+                + " WHERE fa.tenant_id like ? AND fa.status IN ( ? ) AND fu.userid = ? AND fa.isdeleted = false"
+                + " GROUP BY fa.facility_id ORDER BY MAX(fa.last_modified_time) DESC, fa.facility_id LIMIT ? OFFSET ?";
+        assertEquals(norm(want), norm(sql));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "user-1", 5, 10), params);
+    }
+
+    @Test
+    void centrePageSortsByTheCentresValue() {
+        ActivityFacilitySearchCriteria c = criteria();
+        c.setSortBy("NAME");
+        assertTrue(norm(builder.getCentrePageQuery(request("PROJECT_MANAGER", c), "livelihood", 5, 0, new ArrayList<>()))
+                .contains(norm("ORDER BY LOWER(MAX(fac.facility_name)) ASC, fa.facility_id")));
+        c.setSortBy("PLACE");
+        c.setSortDirection("desc");
+        assertTrue(norm(builder.getCentrePageQuery(request("PROJECT_MANAGER", c), "livelihood", 5, 0, new ArrayList<>()))
+                .contains(norm("ORDER BY MAX(fac.boundary_code) DESC, fa.facility_id")));
+    }
+
+    @Test
+    void centrePageSizeIsCappedLikeTheSearch() {
+        List<Object> params = new ArrayList<>();
+        builder.getCentrePageQuery(request("PROJECT_MANAGER", criteria()), "livelihood", 500, null, params);
+        assertEquals(List.of(100, 0), params.subList(params.size() - 2, params.size()));
+    }
+
+    @Test
+    void centreTotalsCountFacilitiesAndRows() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getCentreTotalsQuery(request("PROJECT_MANAGER", criteria()), "livelihood", params);
+
+        String want = "SELECT COUNT(DISTINCT fa.facility_id) AS centres, COUNT(DISTINCT fa.id) AS assets " + FROM
+                + " WHERE fa.tenant_id like ? AND fa.status IN ( ? ) AND fa.isdeleted = false ";
+        assertEquals(norm(want), norm(sql));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF"), params);
+    }
+
+    @Test
+    void assetCountCoversEveryStatusOfThePageFacilities() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getAssetCountQuery(List.of("ED/1", "ED/2"), "livelihood", params);
+
+        String want = "SELECT fa.facility_id AS facility_id, COUNT(*) AS total FROM facility_activities fa"
+                + " WHERE fa.tenant_id like ? AND fa.facility_id IN ( ? , ?) AND fa.isdeleted = false GROUP BY fa.facility_id";
+        assertEquals(norm(want), norm(sql));
+        assertEquals(List.of("livelihood%", "ED/1", "ED/2"), params);
+    }
+
     // ---- helpers ----
 
     private static ActivityFacilitySearchCriteria criteria() {

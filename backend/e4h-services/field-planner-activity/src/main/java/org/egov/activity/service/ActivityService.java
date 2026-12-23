@@ -292,7 +292,7 @@ public class ActivityService {
     }
 
     /** Work out what the query needs from the request before it runs: the stored form of a phone typed in searchText. */
-    private void prepareSearch(ActivityFacilitySearchCriteria criteria) {
+    void prepareSearch(ActivityFacilitySearchCriteria criteria) {
         criteria.setSearchPhoneCipher(phoneCipherUtil.cipherOf(criteria.getSearchText()));
     }
 

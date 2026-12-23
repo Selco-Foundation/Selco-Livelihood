@@ -93,6 +93,34 @@ public class ActivityFacilityRepository extends GenericRepository<ActivityFacili
         return totals;
     }
 
+    /** Centres and assets matching the search. */
+    public CentreTotals getCentreTotals(ActivityFacilitySearchRequest request, String tenantId) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getCentreTotalsQuery(request, tenantId, preparedStmtList);
+        return jdbcTemplate.queryForObject(query, (rs, rowNum) -> new CentreTotals(rs.getInt("centres"), rs.getInt("assets")), preparedStmtList.toArray());
+    }
+
+    /** Facility ids of one page of centres, in sort order. */
+    public List<String> getCentrePage(ActivityFacilitySearchRequest request, String tenantId, Integer limit, Integer offset) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getCentrePageQuery(request, tenantId, limit, offset, preparedStmtList);
+        return jdbcTemplate.queryForList(query, String.class, preparedStmtList.toArray());
+    }
+
+    /** Facility id -> number of live assets, whatever their status. */
+    public Map<String, Integer> getAssetCounts(List<String> facilityIds, String tenantId) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getAssetCountQuery(facilityIds, tenantId, preparedStmtList);
+        Map<String, Integer> counts = new HashMap<>();
+        jdbcTemplate.query(query, rs -> {
+            counts.put(rs.getString("facility_id"), rs.getInt("total"));
+        }, preparedStmtList.toArray());
+        return counts;
+    }
+
+    public record CentreTotals(int centres, int assets) {
+    }
+
     public List<FacilityStatusAgregation> getStatusFacilitiesAgregation(String fieldPlanId) {
         List<Object> preparedStmtList = new ArrayList<>();
         String query = queryBuilder.getStatusFacilitiesOccurence(fieldPlanId, preparedStmtList);

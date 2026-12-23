@@ -34,15 +34,18 @@ public class ActivityApiController {
     private final ActivityFacilityUsersService facilityUsersService;
     private final FacilityWorkflowService facilityWorkflowService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final CentreSearchService centreSearchService;
 
     @Autowired
     public ActivityApiController(HttpServletRequest httpServletRequest,
-                                 ActivityService activityService, ActivityFacilityUsersService facilityUsersService, FacilityWorkflowService facilityWorkflowService, KafkaTemplate<String, Object> kafkaTemplate) {
+                                 ActivityService activityService, ActivityFacilityUsersService facilityUsersService, FacilityWorkflowService facilityWorkflowService, KafkaTemplate<String, Object> kafkaTemplate,
+                                 CentreSearchService centreSearchService) {
         this.httpServletRequest = httpServletRequest;
         this.activityService = activityService;
         this.facilityUsersService = facilityUsersService;
         this.facilityWorkflowService = facilityWorkflowService;
         this.kafkaTemplate = kafkaTemplate;
+        this.centreSearchService = centreSearchService;
     }
 
     @RequestMapping(value = "/_create", method = RequestMethod.POST)
@@ -170,6 +173,15 @@ public class ActivityApiController {
         Map<String, Integer> totals = activityService.getStatusSummary(request, tenantId);
         ResponseInfo responseInfo = ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true);
         return ResponseEntity.ok(ActivitySummaryResponse.of(responseInfo, totals));
+    }
+
+    /** The installation list grouped by centre: the same request and paging as _search, one entry per centre. */
+    @RequestMapping(value = "/centre/_search", method = RequestMethod.POST)
+    public ResponseEntity<CentreSearchResponse> searchCentres(@Valid @RequestBody ActivityFacilitySearchRequest request,
+                                                              @Valid @ModelAttribute URLParams urlParams) {
+        CentreSearchResponse response = centreSearchService.search(request, urlParams.getLimit(), urlParams.getOffset(), urlParams.getTenantId());
+        response.setResponseInfo(ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true));
+        return ResponseEntity.ok(response);
     }
 
     @RequestMapping(value = "/_assign-activity", method = RequestMethod.POST)
