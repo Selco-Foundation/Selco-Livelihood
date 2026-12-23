@@ -586,14 +586,20 @@ void main() {
       {'bom_battery_quantity': null},
       {'bom_battery_product': 'BATTERY-ITEM'},
     ]) {
-      expect(solarTypesRequiredByBom(bom), SolarAssetType.values,
+      expect(
+          solarTypesRequiredByBom(bom),
+          [
+            SolarAssetType.battery,
+            SolarAssetType.inverter,
+            SolarAssetType.panel,
+          ],
           reason: '$bom');
     }
     expect(solarTypesRequiredByBom({'bom_solar_panel_quantity': 3}),
         [SolarAssetType.inverter, SolarAssetType.panel]);
     expect(
       solarTypesRequiredByBom({}, alsoInclude: [SolarAssetType.battery]),
-      SolarAssetType.values,
+      [SolarAssetType.battery, SolarAssetType.inverter, SolarAssetType.panel],
     );
   });
 
@@ -877,7 +883,7 @@ void main() {
     expect(draft.assets[SolarAssetType.inverter]!.selectedBrandCode,
         'Inverter Make');
     expect(draft.assets[SolarAssetType.panel]!.selectedBrandCode, 'Panel Make');
-    for (final type in SolarAssetType.values) {
+    for (final type in draft.applicableTypes) {
       expect(draft.countFor(type), 1);
       expect(draft.assets[type]!.totalCapacity, isNotEmpty);
       expect(draft.assets[type]!.assets.single.itemCode, isNotEmpty);
