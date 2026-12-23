@@ -6,6 +6,8 @@ import { DEFAULT_ASSESSMENT_FORM } from "../../constants/assessment-forms/defaul
 import { SAMPLE_ASSESSMENT_FORMS } from "../../constants/assessment-forms/sample-forms";
 import { useAssessmentForms } from "../../hooks/use-assessment-forms";
 import { sortFormSummaries, toFormSummary } from "../../utils/assessment-form";
+import { useFormLifecycle } from "../../hooks/use-form-lifecycle";
+import userEvent from "@testing-library/user-event";
 import { AssessmentFormsPage } from "./AssessmentFormsPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -17,6 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("../../hooks/use-assessment-forms", () => ({ useAssessmentForms: vi.fn() }));
+vi.mock("../../hooks/use-form-lifecycle", () => ({ useFormLifecycle: vi.fn() }));
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -29,7 +32,13 @@ function renderPage() {
 
 const rows = sortFormSummaries(SAMPLE_ASSESSMENT_FORMS.map(toFormSummary));
 
+const createForm = vi.fn();
+const copyForm = vi.fn();
+
 beforeEach(() => {
+  createForm.mockReset();
+  copyForm.mockReset();
+  vi.mocked(useFormLifecycle).mockReturnValue({ createForm, copyForm, isCreating: false, isCopying: false } as never);
   useAuthStore.setState({ user: { roles: [{ code: "PROJECT_MANAGER" }] } });
   vi.mocked(useAssessmentForms).mockReturnValue({ data: rows, isLoading: false } as never);
 });
@@ -59,6 +68,18 @@ describe("AssessmentFormsPage", () => {
     expect(pilot.getByText("Draft")).toBeInTheDocument();
     expect(pilot.getByText("Copy of Livelihood site assessment v3")).toBeInTheDocument();
     expect(pilot.getByText("58")).toBeInTheDocument();
+  });
+
+  it("creates a new form and copies published forms only", async () => {
+    renderPage();
+    await userEvent.click(screen.getAllByRole("button", { name: /Create new form/ })[0]);
+    expect(createForm).toHaveBeenCalledTimes(1);
+
+    const bodyRows = screen.getAllByRole("row").slice(1);
+    await userEvent.click(within(bodyRows[0]).getByRole("button", { name: "Customise a copy" }));
+    expect(copyForm).toHaveBeenCalledWith(expect.objectContaining({ formCode: "LIVELIHOOD_SITE_ASSESSMENT", version: 3 }));
+    expect(within(bodyRows[1]).queryByRole("button", { name: "Customise a copy" })).not.toBeInTheDocument();
+    expect(within(bodyRows[1]).getByRole("link", { name: "Edit" })).toBeInTheDocument();
   });
 
   it("shows an empty state", () => {

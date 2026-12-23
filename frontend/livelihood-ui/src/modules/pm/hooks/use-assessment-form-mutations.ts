@@ -4,7 +4,9 @@ import {
   type AssessmentFormKey,
   createAssessmentForm,
   discardAssessmentForm,
+  getAssessmentForm,
   publishAssessmentForm,
+  searchAssessmentForms,
   updateAssessmentForm,
 } from "../services/assessment-form";
 import type { AssessmentForm } from "../types/assessment-form";
@@ -28,8 +30,11 @@ export function useCreateAssessmentForm() {
   const { accessToken, user } = useAuth();
   const invalidate = useInvalidateForms();
   return useMutation({
-    mutationFn: async (input: { defaultForm: AssessmentForm; texts: Parameters<typeof buildNewForm>[1] }) => {
-      const response = await createAssessmentForm(buildNewForm(input.defaultForm, input.texts), accessToken, user);
+    mutationFn: async (texts: Parameters<typeof buildNewForm>[1]) => {
+      const { AssessmentForms } = await searchAssessmentForms(accessToken, user);
+      const defaultForm = AssessmentForms.find((form) => form.isDefault);
+      if (!defaultForm) throw new Error("ASSESSMENT_DEFAULT_FORM_MISSING");
+      const response = await createAssessmentForm(buildNewForm(defaultForm, texts), accessToken, user);
       return response.AssessmentForms[0];
     },
     onSuccess: invalidate,
@@ -41,8 +46,9 @@ export function useCopyAssessmentForm() {
   const { accessToken, user } = useAuth();
   const invalidate = useInvalidateForms();
   return useMutation({
-    mutationFn: async (input: { source: AssessmentForm; copyName: string }) => {
-      const response = await createAssessmentForm(buildFormCopy(input.source, input.copyName), accessToken, user);
+    mutationFn: async (input: { source: AssessmentFormKey; copySuffix: string }) => {
+      const source = (await getAssessmentForm(input.source, accessToken, user)).AssessmentForms[0];
+      const response = await createAssessmentForm(buildFormCopy(source, `${source.name} ${input.copySuffix}`), accessToken, user);
       return response.AssessmentForms[0];
     },
     onSuccess: invalidate,

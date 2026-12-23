@@ -237,3 +237,25 @@ export function buildNewForm(
     ],
   };
 }
+
+/** One line per publish problem, e.g. "B6n has no question text". */
+export function publishProblemText(form: AssessmentForm, problem: PublishProblem, translate: Translate): string {
+  const sectionNumber = form.sections.findIndex((section) => section.code === problem.sectionCode) + 1;
+  const who = problem.questionId ?? "";
+  switch (problem.code) {
+    case "FORM_NO_NAME":
+      return translate("ES_PM_ASSESSMENT_PROBLEM_NO_NAME", "The form has no name");
+    case "SECTION_NO_TITLE":
+      return `${translate("ES_PM_ASSESSMENT_SECTION", "Section")} ${sectionNumber} ${translate("ES_PM_ASSESSMENT_PROBLEM_NO_TITLE", "has no title")}`;
+    case "QUESTION_NO_TEXT":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_NO_TEXT", "has no question text")}`;
+    case "TOO_FEW_OPTIONS":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_FEW_OPTIONS", "needs at least two options")}`;
+    case "RULE_INCOMPLETE":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_INCOMPLETE", "has an unfinished rule")}`;
+    case "RULE_UNKNOWN_QUESTION":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_UNKNOWN", "has a rule on a question that no longer exists")}`;
+    case "RULE_NOT_EARLIER":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_LATER", "has a rule on a question that comes after it")}`;
+  }
+}

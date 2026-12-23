@@ -4,13 +4,13 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
 import { DEFAULT_ASSESSMENT_FORM } from "../constants/assessment-forms/default-form";
-import { createAssessmentForm, publishAssessmentForm, updateAssessmentForm } from "../services/assessment-form";
+import { createAssessmentForm, getAssessmentForm, publishAssessmentForm, updateAssessmentForm } from "../services/assessment-form";
 import { useCopyAssessmentForm, usePublishAssessmentForm } from "./use-assessment-form-mutations";
 import { pmKeys } from "./query-keys";
 
 vi.mock("../services/assessment-form", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/assessment-form")>();
-  return { ...actual, createAssessmentForm: vi.fn(), updateAssessmentForm: vi.fn(), publishAssessmentForm: vi.fn() };
+  return { ...actual, createAssessmentForm: vi.fn(), getAssessmentForm: vi.fn(), updateAssessmentForm: vi.fn(), publishAssessmentForm: vi.fn() };
 });
 
 function createWrapper() {
@@ -35,14 +35,15 @@ afterEach(() => {
 
 describe("useCopyAssessmentForm", () => {
   it("creates a draft copy one version up and refreshes the forms", async () => {
+    vi.mocked(getAssessmentForm).mockResolvedValue({ AssessmentForms: [DEFAULT_ASSESSMENT_FORM] });
     vi.mocked(createAssessmentForm).mockImplementation(async (form) => ({ AssessmentForms: [form] }));
     const { wrapper, invalidateQueries } = createWrapper();
     const { result } = renderHook(() => useCopyAssessmentForm(), { wrapper });
 
-    result.current.mutate({ source: DEFAULT_ASSESSMENT_FORM, copyName: "Copy" });
+    result.current.mutate({ source: { formCode: "LIVELIHOOD_SITE_ASSESSMENT", version: 3 }, copySuffix: "(copy)" });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toMatchObject({ name: "Copy", version: 4, status: "DRAFT" });
+    expect(result.current.data).toMatchObject({ name: "Livelihood site assessment (copy)", version: 4, status: "DRAFT" });
     expect(vi.mocked(createAssessmentForm).mock.calls[0][1]).toBe("token-1");
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: pmKeys.assessmentForms() });
   });

@@ -8,6 +8,7 @@ import { useAssessmentForm } from "../../hooks/use-assessment-form";
 import { useSaveAssessmentFormDraft } from "../../hooks/use-assessment-form-mutations";
 import type { AssessmentForm } from "../../types/assessment-form";
 import { findQuestion } from "../../utils/assessment-form";
+import { useFormLifecycle } from "../../hooks/use-form-lifecycle";
 import { AssessmentFormPage } from "./AssessmentFormPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -17,7 +18,9 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   useSearch: () => ({ formCode: "F", version: 1 }),
+  useBlocker: () => ({ status: "idle" }),
 }));
+vi.mock("../../hooks/use-form-lifecycle", () => ({ useFormLifecycle: vi.fn() }));
 vi.mock("../../hooks/use-assessment-form", () => ({ useAssessmentForm: vi.fn() }));
 vi.mock("../../hooks/use-assessment-form-mutations", () => ({ useSaveAssessmentFormDraft: vi.fn() }));
 
@@ -35,7 +38,20 @@ function renderPage() {
 
 const savedForm = () => mutate.mock.calls.at(-1)?.[0] as AssessmentForm;
 
+const lifecycle = {
+  createForm: vi.fn(),
+  copyForm: vi.fn(),
+  publishForm: vi.fn(),
+  discardForm: vi.fn(),
+  isCreating: false,
+  isCopying: false,
+  isPublishing: false,
+  isDiscarding: false,
+};
+
 beforeEach(() => {
+  Object.values(lifecycle).forEach((value) => typeof value === "function" && value.mockReset());
+  vi.mocked(useFormLifecycle).mockReturnValue(lifecycle);
   Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => {});
   mutate.mockReset();
@@ -110,6 +126,38 @@ describe("AssessmentFormPage builder (drafts)", () => {
     await user.click(screen.getByRole("button", { name: "+ Add a rule" }));
     expect(screen.getByText("Show this question only when…")).toBeInTheDocument();
     expect(screen.getAllByTestId("rule-condition")).toHaveLength(1);
+  });
+
+  it("lists the publish problems, jumps to them and publishes after confirming once fixed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: "Edit" }));
+    await user.clear(screen.getByRole("textbox", { name: "Question text" }));
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+
+    expect(screen.getByText("Fix these before publishing:")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "B6n has no question text" })).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox", { name: "Question text" }), "Group name");
+    expect(screen.queryByText("Fix these before publishing:")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByText("Publish this form as v4?")).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Publish" }));
+    const published = lifecycle.publishForm.mock.calls[0][0] as AssessmentForm;
+    expect(findQuestion(published, "B6n")?.label).toBe("Group name");
+  });
+
+  it("discards the draft after confirming", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Discard draft" }));
+    const dialog = within(screen.getByRole("alertdialog"));
+    expect(dialog.getByText(`Discard "${pilotDraft.name}"?`)).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Discard draft" }));
+    expect(lifecycle.discardForm).toHaveBeenCalledTimes(1);
   });
 
   it("keeps published forms read-only", () => {

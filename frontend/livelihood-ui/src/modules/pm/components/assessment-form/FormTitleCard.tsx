@@ -20,6 +20,7 @@ export function FormTitleCard({ form, onChange, onExpandAll, onCollapseAll }: Re
         {onChange ? (
           <>
             <Input
+              data-form-name
               className="h-11 text-xl font-semibold md:text-xl"
               value={form.name}
               placeholder={translateOr(t, "ES_PM_ASSESSMENT_FORM_NAME", "Form name")}

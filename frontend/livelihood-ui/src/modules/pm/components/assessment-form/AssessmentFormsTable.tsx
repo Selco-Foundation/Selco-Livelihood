@@ -9,9 +9,12 @@ import { AssessmentFormStatusBadge } from "./AssessmentFormStatusBadge";
 interface AssessmentFormsTableProps {
   forms: AssessmentFormSummary[];
   isLoading: boolean;
+  /** "Customise a copy" on published rows. */
+  onCopy?: (form: AssessmentFormSummary) => void;
+  copyDisabled?: boolean;
 }
 
-export function AssessmentFormsTable({ forms, isLoading }: Readonly<AssessmentFormsTableProps>) {
+export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }: Readonly<AssessmentFormsTableProps>) {
   const { t } = useTranslate();
 
   const columns = [
@@ -90,13 +93,20 @@ export function AssessmentFormsTable({ forms, isLoading }: Readonly<AssessmentFo
                 <td>{form.usedInPlans}</td>
                 <td>{formatDate(form.lastModifiedTime)}</td>
                 <td>
-                  <Link
-                    to={pmAssessmentFormPath()}
-                    search={{ formCode: form.formCode, version: form.version }}
-                    className="livelihood-link-button"
-                  >
-                    {translateOr(t, "ES_PM_ASSESSMENT_VIEW", "View")}
-                  </Link>
+                  <div className="flex items-center justify-end gap-4 whitespace-nowrap">
+                    <Link
+                      to={pmAssessmentFormPath()}
+                      search={{ formCode: form.formCode, version: form.version }}
+                      className="livelihood-link-button"
+                    >
+                      {form.status === "DRAFT" ? translateOr(t, "ES_PM_ASSESSMENT_EDIT", "Edit") : translateOr(t, "ES_PM_ASSESSMENT_VIEW", "View")}
+                    </Link>
+                    {onCopy && form.status === "PUBLISHED" ? (
+                      <button type="button" className="livelihood-link-button" disabled={copyDisabled} onClick={() => onCopy(form)}>
+                        {translateOr(t, "ES_PM_ASSESSMENT_CUSTOMISE_COPY", "Customise a copy")}
+                      </button>
+                    ) : null}
+                  </div>
                 </td>
               </tr>
             ))}

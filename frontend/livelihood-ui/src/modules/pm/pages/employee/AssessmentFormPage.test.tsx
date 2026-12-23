@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
 import { SAMPLE_ASSESSMENT_FORMS } from "../../constants/assessment-forms/sample-forms";
 import { useAssessmentForm } from "../../hooks/use-assessment-form";
+import { useFormLifecycle } from "../../hooks/use-form-lifecycle";
 import { AssessmentFormPage } from "./AssessmentFormPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -14,7 +15,9 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   useSearch: () => ({ formCode: "F", version: 1 }),
+  useBlocker: () => ({ status: "idle" }),
 }));
+vi.mock("../../hooks/use-form-lifecycle", () => ({ useFormLifecycle: vi.fn() }));
 
 vi.mock("../../hooks/use-assessment-form", () => ({ useAssessmentForm: vi.fn() }));
 
@@ -29,7 +32,20 @@ function renderPage() {
   );
 }
 
+const lifecycle = {
+  createForm: vi.fn(),
+  copyForm: vi.fn(),
+  publishForm: vi.fn(),
+  discardForm: vi.fn(),
+  isCreating: false,
+  isCopying: false,
+  isPublishing: false,
+  isDiscarding: false,
+};
+
 beforeEach(() => {
+  Object.values(lifecycle).forEach((value) => typeof value === "function" && value.mockReset());
+  vi.mocked(useFormLifecycle).mockReturnValue(lifecycle);
   useAuthStore.setState({ user: { roles: [{ code: "PROJECT_MANAGER" }] } });
   vi.mocked(useAssessmentForm).mockReturnValue({ data: defaultForm, isLoading: false } as never);
 });
@@ -89,6 +105,12 @@ describe("AssessmentFormPage (read mode)", () => {
     expect(sheet.getByText("Productivity indicators")).toBeInTheDocument();
     expect(sheet.queryByText("Busiest months of the year")).not.toBeInTheDocument();
     expect(sheet.getByText("Current average output volume (off-peak)")).toBeInTheDocument();
+  });
+
+  it("offers Customise a copy on a published form", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Customise a copy" }));
+    expect(lifecycle.copyForm).toHaveBeenCalledWith(defaultForm);
   });
 
   it("says when the form does not exist", () => {
