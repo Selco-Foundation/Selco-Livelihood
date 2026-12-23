@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { fetchBoundaryRelations } from "../api/boundary";
 import { useAuthStore } from "../stores/auth-store";
 
@@ -25,8 +25,28 @@ export function useBoundaryHierarchy() {
   const user = useAuthStore((state) => state.user);
 
   return useQuery({
-    queryKey: ["boundary-hierarchy"],
+    queryKey: BOUNDARY_HIERARCHY_QUERY_KEY,
     enabled: Boolean(accessToken),
     queryFn: () => fetchBoundaryRelations([], accessToken!, user),
+    // The whole tree rarely changes: anything that adds or changes a boundary or an
+    // end user site calls refreshBoundaryHierarchy() below.
+    staleTime: 30 * 60_000,
   });
+}
+
+export const BOUNDARY_HIERARCHY_QUERY_KEY = ["boundary-hierarchy"] as const;
+
+/** boundary-service saves new boundaries through Kafka and the persister, a moment after it answers. */
+export const BOUNDARY_PERSIST_DELAY_MS = 10_000;
+
+/**
+ * Refetches the full boundary tree after a boundary or end user site was added or changed: now,
+ * and once more after BOUNDARY_PERSIST_DELAY_MS so a refetch that ran before the persister saved
+ * the new boundary does not stay cached for the whole staleTime. Runs in the background.
+ */
+export function refreshBoundaryHierarchy(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: BOUNDARY_HIERARCHY_QUERY_KEY });
+  setTimeout(() => {
+    void queryClient.invalidateQueries({ queryKey: BOUNDARY_HIERARCHY_QUERY_KEY });
+  }, BOUNDARY_PERSIST_DELAY_MS);
 }

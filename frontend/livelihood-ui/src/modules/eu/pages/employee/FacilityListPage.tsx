@@ -29,7 +29,11 @@ export function FacilityListPage() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [showAddFacility, setShowAddFacility] = useState(false);
 
-  const { data: boundaryData } = useBoundaryHierarchy();
+  const {
+    data: boundaryData,
+    isLoading: isBoundaryLoading,
+    isError: isBoundaryError,
+  } = useBoundaryHierarchy();
   const { data, isLoading, isError, error } = useFacilities(filters, boundaryData, pageSize, pageOffset);
 
   if (!hasEuAccess(user?.roles)) {
@@ -56,6 +60,8 @@ export function FacilityListPage() {
 
       <FacilityFilterPanel
         boundaryData={boundaryData}
+        isBoundaryLoading={isBoundaryLoading}
+        isBoundaryError={isBoundaryError}
         filters={filters}
         onFilterChange={handleFilterChange}
         onAddFacility={() => setShowAddFacility(true)}

@@ -23,7 +23,7 @@ function createWrapper() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return { wrapper };
+  return { wrapper, queryClient };
 }
 
 const user = { uuid: "user-1" };
@@ -61,6 +61,26 @@ describe("useCreateBoundary", () => {
     );
     expect(stateUpsertCall?.[0].messages[0].code).toBe("BOUNDARY_INDIA_STATE/A");
     expect(stateUpsertCall?.[0].messages[0].message).toBe("State A");
+  });
+
+  it("refreshes the boundary tree even when a later step fails after a tier was created", async () => {
+    useAuthStore.setState({ accessToken: "token-1", user });
+    vi.mocked(upsertLocalization).mockRejectedValue(new Error("localization down"));
+    const { wrapper, queryClient } = createWrapper();
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result } = renderHook(() => useCreateBoundary(), { wrapper });
+    result.current.mutate({
+      state: "",
+      district: "",
+      block: "Some Block",
+      isStateTextMode: false,
+      isDistrictTextMode: false,
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(createBoundaryRelationship).toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["boundary-hierarchy"] });
   });
 });
 
