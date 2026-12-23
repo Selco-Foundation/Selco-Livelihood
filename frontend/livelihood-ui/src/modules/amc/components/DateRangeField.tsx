@@ -37,7 +37,7 @@ export function DateRangeField({ label, value, onChange }: Readonly<DateRangeFie
             type="button"
             aria-label={label}
             className={cn(
-              "livelihood-field flex h-9 cursor-pointer items-center justify-start gap-2 px-3 whitespace-nowrap [&_svg]:shrink-0",
+              "livelihood-field flex h-8 cursor-pointer items-center justify-start gap-2 px-3 whitespace-nowrap [&_svg]:shrink-0",
               !hasValue && "text-muted-foreground",
             )}
           >

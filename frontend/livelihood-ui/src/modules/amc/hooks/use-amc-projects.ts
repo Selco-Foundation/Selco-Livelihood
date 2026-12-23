@@ -1,20 +1,20 @@
 import { useAuthStore } from "@/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { searchAmcProjectSummaries } from "../services/amc-visits";
+import { searchAmcProjectSummaries, type AmcProjectSearchCriteria } from "../services/amc-visits";
 import { hasAmcReviewerAccess } from "../utils/access";
 import { toAmcProjectSummary } from "../utils/visit-mapping";
 import { amcKeys } from "./query-keys";
 
 /** Projects with submitted AMC reports, with their review counts (Project-Specific view). */
-export function useAmcProjects(page: { offset: number; limit: number }) {
+export function useAmcProjects(criteria: AmcProjectSearchCriteria) {
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
 
   return useQuery({
-    queryKey: amcKeys.projects(page),
+    queryKey: amcKeys.projects(criteria),
     enabled: Boolean(accessToken) && hasAmcReviewerAccess(user?.roles),
     placeholderData: keepPreviousData,
-    queryFn: () => searchAmcProjectSummaries(page, accessToken!, user),
+    queryFn: () => searchAmcProjectSummaries(criteria, accessToken!, user),
     select: (response) => ({
       projects: (response.ProjectSummaries ?? []).map(toAmcProjectSummary),
       totalCount: response.TotalCount ?? 0,

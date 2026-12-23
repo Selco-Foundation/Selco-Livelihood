@@ -1,7 +1,7 @@
 import { extractApiErrorMessage, translateOr, useTranslate } from "@/shared";
 import { Skeleton } from "@/ui";
 import { useState } from "react";
-import { CategoryFilterPopover, type FilterCategoryDef } from "../CategoryFilterPopover";
+import { CategoryFilterPopover, type FilterCategoryDef } from "@/ui";
 import { useAssetTypeOptions } from "../../hooks/use-asset-type-options";
 import { useFacilityAmcs } from "../../hooks/use-facility-amcs";
 import { useFacilityAssets } from "../../hooks/use-facility-assets";

@@ -2,11 +2,17 @@ import {
   employeeHomePath,
   translateOr,
   useAuthStore,
+  useDebouncedValue,
   useTranslate,
 } from "@/shared";
 import { Pagination, Skeleton, TopBar } from "@/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import {
+  AmcProjectFilter,
+  EMPTY_AMC_PROJECT_FILTERS,
+  type AmcProjectFilterState,
+} from "../../components/AmcProjectFilter";
 import { useAmcProjects } from "../../hooks/use-amc-projects";
 import { hasAmcReviewerAccess } from "../../utils/access";
 import { amcProjectReportsPath } from "../../utils/paths";
@@ -20,13 +26,26 @@ export function AmcProjectsPage() {
   const { t } = useTranslate();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const [filters, setFilters] = useState<AmcProjectFilterState>(EMPTY_AMC_PROJECT_FILTERS);
+  const [searchText, setSearchText] = useState("");
+  const projectName = useDebouncedValue(searchText).trim();
+  // The page belongs to the search it was chosen for: when the debounced name changes, the new
+  // search starts on the first page even if Next was clicked while the name was still pending.
+  const [paging, setPaging] = useState({ projectName: "", page: 0 });
+  const currentPage = paging.projectName === projectName ? paging.page : 0;
+  const setCurrentPage = (page: number) => setPaging({ projectName, page });
   const { data, isLoading } = useAmcProjects({
+    projectName: projectName || undefined,
+    states: filters.states,
+    districts: filters.districts,
+    blocks: filters.blocks,
     offset: currentPage * pageSize,
     limit: pageSize,
   });
   const projects = data?.projects ?? [];
+  const filtered =
+    Boolean(projectName) || filters.states.length > 0 || filters.districts.length > 0 || filters.blocks.length > 0;
 
   if (!hasAmcReviewerAccess(user?.roles)) return null;
 
@@ -53,6 +72,19 @@ export function AmcProjectsPage() {
         ]}
       />
 
+      <AmcProjectFilter
+        filters={filters}
+        onFilterChange={(next) => {
+          setFilters(next);
+          setCurrentPage(0);
+        }}
+        searchText={searchText}
+        onSearchTextChange={(text) => {
+          setSearchText(text);
+          setCurrentPage(0);
+        }}
+      />
+
       {isLoading ? (
         <div className="livelihood-card p-6">
           <Skeleton className="h-48 w-full" />
@@ -60,11 +92,13 @@ export function AmcProjectsPage() {
       ) : null}
       {!isLoading && projects.length === 0 ? (
         <div className="livelihood-card px-6 py-12 text-center text-sm text-muted-foreground">
-          {translateOr(
-            t,
-            "ES_AMC_NO_PROJECTS",
-            "No projects with AMC reports yet",
-          )}
+          {filtered
+            ? translateOr(t, "ES_AMC_NO_PROJECTS_MATCH", "No projects match these filters")
+            : translateOr(
+                t,
+                "ES_AMC_NO_PROJECTS",
+                "No projects with AMC reports yet",
+              )}
         </div>
       ) : null}
       {!isLoading && projects.length > 0 ? (

@@ -63,7 +63,7 @@ export function ProjectFilter({ value, onChange, searchSlot }: Readonly<ProjectF
   }
 
   return (
-    <div className="livelihood-card p-4 md:p-5">
+    <div className="livelihood-card p-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <Popover
           open={open}

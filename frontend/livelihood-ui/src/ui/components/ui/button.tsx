@@ -40,7 +40,7 @@ const buttonVariants = cva(
         large: "h-11 rounded-[10px] px-6 py-2 text-lg has-[>svg]:px-6",
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         // Figma "Small Button": 32px, 6px radius, 12px padding (not used for text buttons since 2026-12-22)
-        sm: "h-8 gap-1.5 rounded-md px-3 text-sm has-[>svg]:px-2.5",
+        sm: "h-8 gap-2 rounded-md px-3 text-sm has-[>svg]:px-3", // Figma Small 32px r6 4/12 gap 8: buttons inside the filter bar card
         icon: "size-9 rounded-md",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8 rounded-md",
