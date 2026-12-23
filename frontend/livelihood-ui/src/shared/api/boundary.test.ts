@@ -41,6 +41,22 @@ describe("fetchBoundaryRelations", () => {
     );
   });
 
+  it("asks for the whole tree without parents when no codes are given (parents only repeat subtrees)", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+    await fetchBoundaryRelations([], "token-1");
+
+    expect(apiClient.post).toHaveBeenCalledWith("/boundary-service/boundary-relationships/v2/_search", {
+      RequestInfo: expect.anything(),
+      BoundaryRelationship: {
+        tenantId: "state-tenant",
+        includeChildren: true,
+        includeParents: false,
+        hierarchyType: "SELCO",
+      },
+    });
+  });
+
   it("compiles a nested boundary tree into a hierarchy grouped by boundaryType, tracking each node's parentCode", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: {

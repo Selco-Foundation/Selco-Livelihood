@@ -1,4 +1,5 @@
-import { translateOr, useAuthStore, useTranslate } from "@/shared";
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshBoundaryHierarchy, translateOr, useAuthStore, useTranslate } from "@/shared";
 import { createScopeFromSheet, downloadScopeTemplate, validateScopeSheet } from "../services/installation-scope";
 import type { InstallationPlanScopeEntry } from "../types/installation-plan";
 import type { GeographyDetails } from "../types/project";
@@ -16,6 +17,7 @@ export function useInstallationScopeIngestion(
   const canDownload = Boolean(planId && projectId && accessToken);
   const canUpload = Boolean(planId && accessToken);
   const { t } = useTranslate();
+  const queryClient = useQueryClient();
 
   return useExcelRoundTrip<InstallationPlanScopeEntry[]>({
     // Sectors and geography arrive from queries that resolve after the wizard's own plan/project
@@ -32,8 +34,13 @@ export function useInstallationScopeIngestion(
     validate: canUpload ? (file) => validateScopeSheet(file, planId!, accessToken!, user) : null,
     create: canUpload
       ? async (validated) => {
-          const { entries, file } = await createScopeFromSheet(validated, planId!, accessToken!, user);
-          return { result: entries, file };
+          try {
+            const { entries, file } = await createScopeFromSheet(validated, planId!, accessToken!, user);
+            return { result: entries, file };
+          } finally {
+            // The scope sheet can add end user sites, which are new Facility boundaries.
+            refreshBoundaryHierarchy(queryClient);
+          }
         }
       : null,
     messages: {

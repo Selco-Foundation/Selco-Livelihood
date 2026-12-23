@@ -1,4 +1,5 @@
-import { translateOr, useAuthStore, useTranslate } from "@/shared";
+import { useQueryClient } from "@tanstack/react-query";
+import { refreshBoundaryHierarchy, translateOr, useAuthStore, useTranslate } from "@/shared";
 import {
   createFacilitiesAndUpdateProject,
   downloadFacilityIngestionTemplate,
@@ -13,6 +14,7 @@ export function useFacilityIngestion(projectId: string | undefined, geographyDet
   const user = useAuthStore((state) => state.user);
   const ready = Boolean(projectId && accessToken);
   const { t } = useTranslate();
+  const queryClient = useQueryClient();
 
   return useExcelRoundTrip({
     download: ready
@@ -21,8 +23,13 @@ export function useFacilityIngestion(projectId: string | undefined, geographyDet
     validate: ready ? (file) => validateFacilitiesExcel(file, projectId!, accessToken!, user) : null,
     create: ready
       ? async (validated) => {
-          const file = await createFacilitiesAndUpdateProject(validated, projectId!, accessToken!, user);
-          return { result: undefined, file };
+          try {
+            const file = await createFacilitiesAndUpdateProject(validated, projectId!, accessToken!, user);
+            return { result: undefined, file };
+          } finally {
+            // New end user sites are new Facility boundaries (some may exist even if the call failed).
+            refreshBoundaryHierarchy(queryClient);
+          }
         }
       : null,
     messages: {
