@@ -103,6 +103,18 @@ public class ActivityFacility {
     @JsonProperty("billOfMaterial")
     private BillOfMaterial billOfMaterial = null;
 
+    /** Search only, from the BOM: what is installed ("Solar" or the machine product). */
+    @JsonProperty("assetName")
+    private String assetName;
+
+    /** Search only, from the BOM: system type, e.g. AC / DC. */
+    @JsonProperty("systemType")
+    private String systemType;
+
+    /** Search only, SOLAR rows: panel watts x panel count / 1000; null when the BOM lacks them. */
+    @JsonProperty("systemCapacityKwp")
+    private Double systemCapacityKwp;
+
     @JsonProperty("conditionsMet")
     private Object conditionsMet = null;
 

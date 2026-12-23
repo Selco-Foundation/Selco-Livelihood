@@ -7,6 +7,7 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.egov.activity.repository.ActivityAssignmentRepository;
 import org.egov.activity.repository.BomRepository;
 import org.egov.activity.util.ActivityServiceUtil;
+import org.egov.activity.util.AssetIdentity;
 import org.egov.activity.util.BoundaryUtil;
 import org.egov.activity.util.PhoneCipherUtil;
 import org.egov.common.contract.models.AuditDetails;
@@ -261,6 +262,7 @@ public class ActivityService {
             log.info("processing get activity code", activityFacility);
             activityEnrichment.enrichActivityFacilityOnSearch(request, activityFacility);
             enrichBillOfMaterialOnSearch(request.getRequestInfo(), activityFacility, tenantId);
+            addAssetIdentity(activityFacility);
 
             if(activityFacility.getFacility() == null)
                 continue;
@@ -292,6 +294,14 @@ public class ActivityService {
     /** Work out what the query needs from the request before it runs: the stored form of a phone typed in searchText. */
     private void prepareSearch(ActivityFacilitySearchCriteria criteria) {
         criteria.setSearchPhoneCipher(phoneCipherUtil.cipherOf(criteria.getSearchText()));
+    }
+
+    /** Asset name, system type and solar kWp from the row's BOM, so the app does not work them out itself. */
+    private static void addAssetIdentity(ActivityFacility activityFacility) {
+        AssetIdentity identity = AssetIdentity.of(activityFacility.getComponentType(), activityFacility.getBillOfMaterial());
+        activityFacility.setAssetName(identity.assetName());
+        activityFacility.setSystemType(identity.systemType());
+        activityFacility.setSystemCapacityKwp(identity.systemCapacityKwp());
     }
 
     private void enrichBillOfMaterialOnSearch(RequestInfo requestInfo, ActivityFacility activityFacility, String tenantId) {
