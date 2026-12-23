@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
@@ -70,5 +70,15 @@ describe("AmcProjectsPage", () => {
     await user.click(screen.getByText("JUS-12345-26-26"));
 
     expect(navigate).toHaveBeenCalledWith({ to: expect.stringContaining("/employee/amc/projects/amc-proj-1") });
+  });
+
+  it("searches by project name and resets to the first page", async () => {
+    renderPage();
+    await userEvent.type(screen.getByRole("textbox", { name: "Search project name" }), "JUS-1");
+    await waitFor(() =>
+      expect(vi.mocked(useAmcProjects)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ projectName: "JUS-1", states: [], districts: [], blocks: [], offset: 0 }),
+      ),
+    );
   });
 });

@@ -34,7 +34,7 @@ export function ProjectSearch({ initialSearchText = "", onSearch }: Readonly<Pro
           name="project-search"
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
-          className="pl-9 pr-9"
+          className="h-8 pl-9 pr-9"
         />
         {searchText ? (
           <Button

@@ -14,7 +14,8 @@ export function OrganisationToolbar({ orgType, search, onSearchChange, onAdd }: 
   const { t } = useTranslate();
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    // Filter bar card as on the other list pages (Figma "Open filters": white card, 16px padding).
+    <div className="livelihood-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative w-full sm:max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -22,7 +23,7 @@ export function OrganisationToolbar({ orgType, search, onSearchChange, onAdd }: 
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={translateOr(t, "ORG_SEARCH_NAME_PLACEHOLDER", "Search by organisation name")}
           aria-label={translateOr(t, "ORG_SEARCH_NAME", "Search organisation")}
-          className="pr-9 pl-9"
+          className="h-8 pr-9 pl-9"
         />
         {search ? (
           <button
@@ -36,7 +37,7 @@ export function OrganisationToolbar({ orgType, search, onSearchChange, onAdd }: 
         ) : null}
       </div>
 
-      <Button type="button" onClick={onAdd}>
+      <Button type="button" variant="outline" size="sm" onClick={onAdd}>
         <Plus className="size-4" />
         {orgType === "PLATFORM"
           ? translateOr(t, "ADD_PLATFORM_ORG", "Add Platform Organisation")
