@@ -59,3 +59,21 @@ export function pruneAmcGeography<T extends { districts: string[]; blocks: strin
     blocks: filters.blocks.filter((code) => blockCodes.has(code)),
   };
 }
+
+/**
+ * Prunes a geography selection against the boundary tree: districts that don't belong to the
+ * selected states go first, then blocks are checked against the districts that remain. Doing both
+ * from one set of options can keep a hidden block whose district was just removed.
+ */
+export function pruneAmcGeographySelection<T extends { states: string[]; districts: string[]; blocks: string[] }>(
+  hierarchy: BoundaryHierarchy | undefined,
+  next: T,
+): T {
+  const codeOnly = (code: string) => code;
+  const forStates = buildGeographyOptions(hierarchy, { states: next.states, districts: [] }, codeOnly);
+  const districtCodes = new Set(forStates.districts.map((option) => option.code));
+  const districts = next.districts.filter((code) => districtCodes.has(code));
+  const forDistricts = buildGeographyOptions(hierarchy, { states: next.states, districts }, codeOnly);
+  const blockCodes = new Set(forDistricts.blocks.map((option) => option.code));
+  return { ...next, districts, blocks: next.blocks.filter((code) => blockCodes.has(code)) };
+}

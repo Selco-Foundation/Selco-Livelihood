@@ -2,7 +2,7 @@ import { componentTypeLabel, extractApiErrorMessage, translateOr, useTranslate }
 import { Pagination, Skeleton } from "@/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { CategoryFilterPopover, type FilterCategoryDef } from "../CategoryFilterPopover";
+import { CategoryFilterPopover, type FilterCategoryDef } from "@/ui";
 import { useActivityTypeOptions } from "../../hooks/use-activity-type-options";
 import { useFacilityActivities } from "../../hooks/use-facility-activities";
 import { EMPTY_ACTIVITY_FILTERS, type ActivityFilters } from "../../types/activity";

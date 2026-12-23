@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGeographyOptions, pruneAmcGeography, toVendorOptions } from "./filter-options";
+import { buildGeographyOptions, pruneAmcGeography, pruneAmcGeographySelection, toVendorOptions } from "./filter-options";
 
 const hierarchy = {
   states: [{ code: "KA", parentCode: "IN" }, { code: "AS", parentCode: "IN" }],
@@ -44,5 +44,17 @@ describe("toVendorOptions", () => {
       { code: "1", name: "Alpha" },
       { code: "2", name: "Zed" },
     ]);
+  });
+});
+
+describe("pruneAmcGeographySelection", () => {
+  it("drops a block whose district no longer fits the chosen state", () => {
+    const next = { states: ["AS"], districts: ["KA_HV"], blocks: ["KA_HV_1"] };
+    expect(pruneAmcGeographySelection(hierarchy as never, next)).toEqual({ states: ["AS"], districts: [], blocks: [] });
+  });
+
+  it("keeps a district and block that still fit", () => {
+    const next = { states: ["KA"], districts: ["KA_HV"], blocks: ["KA_HV_1"] };
+    expect(pruneAmcGeographySelection(hierarchy as never, next)).toEqual(next);
   });
 });

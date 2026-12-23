@@ -1,6 +1,10 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
 import { useState } from "react";
+import { FilterSplitTrigger } from "./filter-split-trigger";
+import { SearchInput } from "./search-input";
+import { Checkbox } from "./ui/checkbox";
+import { FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { ScrollArea } from "./ui/scroll-area";
 
 export interface FilterOption {
   code: string;
@@ -18,6 +22,12 @@ interface CategoryFilterPopoverProps {
   selected: Record<string, string[]>;
   onToggle: (categoryKey: string, code: string) => void;
   onClearAll: () => void;
+  /** Trigger text; defaults to "Filter". */
+  label?: string;
+  /** Leave out the "clear all filters" link when the page shows its own next to a search box. */
+  hideClearAll?: boolean;
+  /** Shown instead of the option list, e.g. while the options are loading or failed to load. */
+  optionsMessage?: { text: string; isError: boolean };
 }
 
 /**
@@ -31,6 +41,9 @@ export function CategoryFilterPopover({
   selected,
   onToggle,
   onClearAll,
+  label,
+  hideClearAll = false,
+  optionsMessage,
 }: CategoryFilterPopoverProps) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
@@ -61,7 +74,7 @@ export function CategoryFilterPopover({
         }}
       >
         <PopoverTrigger asChild>
-          <FilterSplitTrigger label={translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
+          <FilterSplitTrigger label={label ?? translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
         </PopoverTrigger>
         <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
           <div className="flex">
@@ -89,7 +102,11 @@ export function CategoryFilterPopover({
               />
               <ScrollArea className="h-56 pr-3">
                 <div className="space-y-3">
-                  {visibleOptions.length === 0 ? (
+                  {optionsMessage ? (
+                    <p className={optionsMessage.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+                      {optionsMessage.text}
+                    </p>
+                  ) : visibleOptions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
                     </p>
@@ -114,14 +131,16 @@ export function CategoryFilterPopover({
         </PopoverContent>
       </Popover>
 
-      <button
-        type="button"
-        disabled={!hasActiveFilters}
-        onClick={onClearAll}
-        className="livelihood-link-button"
-      >
-        {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
-      </button>
+      {hideClearAll ? null : (
+        <button
+          type="button"
+          disabled={!hasActiveFilters}
+          onClick={onClearAll}
+          className="livelihood-link-button"
+        >
+          {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
+        </button>
+      )}
     </div>
   );
 }
