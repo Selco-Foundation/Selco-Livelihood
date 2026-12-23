@@ -10,10 +10,8 @@ export function useUploadBoundary() {
 
   return useMutation({
     mutationFn: (file: File) => uploadBoundaryData(file, accessToken!, user),
-    onSuccess: async (result) => {
-      if (!result.success) {
-        return;
-      }
+    // A workbook with some failed rows still creates the valid ones, so refresh either way.
+    onSuccess: async () => {
       void queryClient.invalidateQueries({ queryKey: [BOUNDARIES_QUERY_KEY] });
       refreshBoundaryHierarchy(queryClient);
       await reloadModule("livelihood");

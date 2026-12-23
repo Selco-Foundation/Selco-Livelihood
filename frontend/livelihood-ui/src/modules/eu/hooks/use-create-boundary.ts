@@ -101,7 +101,8 @@ export function useCreateBoundary() {
 
       await reloadModule("livelihood");
     },
-    onSuccess: () => {
+    // A tier can be created before a later step fails, so refresh after errors too.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: [BOUNDARIES_QUERY_KEY] });
       refreshBoundaryHierarchy(queryClient);
     },

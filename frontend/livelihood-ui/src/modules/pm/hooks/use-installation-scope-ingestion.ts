@@ -34,10 +34,13 @@ export function useInstallationScopeIngestion(
     validate: canUpload ? (file) => validateScopeSheet(file, planId!, accessToken!, user) : null,
     create: canUpload
       ? async (validated) => {
-          const { entries, file } = await createScopeFromSheet(validated, planId!, accessToken!, user);
-          // The scope sheet can add end user sites, which are new Facility boundaries.
-          refreshBoundaryHierarchy(queryClient);
-          return { result: entries, file };
+          try {
+            const { entries, file } = await createScopeFromSheet(validated, planId!, accessToken!, user);
+            return { result: entries, file };
+          } finally {
+            // The scope sheet can add end user sites, which are new Facility boundaries.
+            refreshBoundaryHierarchy(queryClient);
+          }
         }
       : null,
     messages: {

@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { renderHookWithClient } from "../../../test/query-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
 import { useInstallationScopeIngestion } from "./use-installation-scope-ingestion";
@@ -34,19 +33,9 @@ afterEach(() => {
 });
 
 
-let queryClient: QueryClient;
-
-function renderWithClient<T>(hook: () => T) {
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-  return renderHook(hook, { wrapper });
-}
-
 describe("useInstallationScopeIngestion", () => {
   it("fails with a loading-guidance message and skips downloading when sectorCodes is empty", async () => {
-    const { result } = renderWithClient(() =>
+    const { result } = renderHookWithClient(() =>
       useInstallationScopeIngestion("plan-1", "project-1", [], geography),
     );
 
@@ -58,7 +47,7 @@ describe("useInstallationScopeIngestion", () => {
   });
 
   it("fails the same way when the project geography has no blocks yet", async () => {
-    const { result } = renderWithClient(() =>
+    const { result } = renderHookWithClient(() =>
       useInstallationScopeIngestion("plan-1", "project-1", ["SOLAR"], {}),
     );
 
@@ -70,7 +59,7 @@ describe("useInstallationScopeIngestion", () => {
 
   it("downloads the scope template once sectors and geography are ready", async () => {
     vi.mocked(downloadScopeTemplate).mockResolvedValue({ blob: new Blob(["x"]), filename: "scope.xlsx" });
-    const { result } = renderWithClient(() =>
+    const { result } = renderHookWithClient(() =>
       useInstallationScopeIngestion("plan-1", "project-1", ["SOLAR"], geography),
     );
 
@@ -86,7 +75,7 @@ describe("useInstallationScopeIngestion", () => {
     vi.mocked(validateScopeSheet).mockResolvedValue({ file: { blob: new Blob(["v"]), filename: "v.xlsx" }, errorCount: 0 });
     const entries = [{ siteId: "f1", included: true }];
     vi.mocked(createScopeFromSheet).mockResolvedValue({ entries, file: { blob: new Blob(["r"]), filename: "r.xlsx" } });
-    const { result } = renderWithClient(() =>
+    const { result, queryClient } = renderHookWithClient(() =>
       useInstallationScopeIngestion("plan-1", "project-1", ["SOLAR"], geography),
     );
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -100,7 +89,7 @@ describe("useInstallationScopeIngestion", () => {
   });
 
   it("cannot upload when planId is missing", async () => {
-    const { result } = renderWithClient(() =>
+    const { result } = renderHookWithClient(() =>
       useInstallationScopeIngestion(undefined, "project-1", ["SOLAR"], geography),
     );
 

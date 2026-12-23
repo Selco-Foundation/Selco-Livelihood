@@ -39,6 +39,14 @@ describe("FacilityFilterPanel", () => {
     expect(screen.queryByText("No options found")).not.toBeInTheDocument();
   });
 
+  it("keeps showing cached options when a later background refetch fails", async () => {
+    renderPanel({ isBoundaryError: true, boundaryData: { states: [{ code: "KA", parentCode: "IN" }] } });
+    await openFilter();
+
+    expect(screen.getByText("KA")).toBeInTheDocument();
+    expect(screen.queryByText(/could not load the filter options/i)).not.toBeInTheDocument();
+  });
+
   it("lists the boundary options once loaded", async () => {
     renderPanel({ boundaryData: { states: [{ code: "KA", parentCode: "IN" }] } });
     await openFilter();

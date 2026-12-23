@@ -23,10 +23,13 @@ export function useFacilityIngestion(projectId: string | undefined, geographyDet
     validate: ready ? (file) => validateFacilitiesExcel(file, projectId!, accessToken!, user) : null,
     create: ready
       ? async (validated) => {
-          const file = await createFacilitiesAndUpdateProject(validated, projectId!, accessToken!, user);
-          // New end user sites are new Facility boundaries.
-          refreshBoundaryHierarchy(queryClient);
-          return { result: undefined, file };
+          try {
+            const file = await createFacilitiesAndUpdateProject(validated, projectId!, accessToken!, user);
+            return { result: undefined, file };
+          } finally {
+            // New end user sites are new Facility boundaries (some may exist even if the call failed).
+            refreshBoundaryHierarchy(queryClient);
+          }
         }
       : null,
     messages: {

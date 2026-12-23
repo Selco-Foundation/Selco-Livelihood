@@ -11,7 +11,7 @@ interface FacilityFilterPanelProps {
   boundaryData: BoundaryHierarchy | undefined;
   /** The boundary tree is still loading: say so instead of "No options found". */
   isBoundaryLoading?: boolean;
-  /** The boundary tree failed to load. */
+  /** The boundary tree failed to load. Ignored while an earlier tree is still cached. */
   isBoundaryError?: boolean;
   filters: FacilitySearchFilters;
   onFilterChange: (filters: FacilitySearchFilters) => void;
@@ -139,7 +139,7 @@ export function FacilityFilterPanel({
                       <p className="text-sm text-muted-foreground">
                         {translateOr(t, "CORE_COMMON_LOADING", "Loading...")}
                       </p>
-                    ) : isBoundaryError ? (
+                    ) : isBoundaryError && !boundaryData ? (
                       <p className="text-sm text-destructive">
                         {translateOr(
                           t,
