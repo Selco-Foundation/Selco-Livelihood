@@ -1,0 +1,239 @@
+import type {
+  AssessmentForm,
+  AssessmentFormSummary,
+  FieldType,
+  FormQuestion,
+  PublishProblem,
+  QuestionRule,
+  RuleOperator,
+} from "../types/assessment-form";
+
+/** Field types whose answer is one or more of the question's options. */
+export const CHOICE_FIELD_TYPES: readonly FieldType[] = ["single", "multi", "dropdown", "picture", "grouped"];
+
+/** Operators that compare against a value (the others only check whether there is an answer). */
+export const VALUE_OPERATORS: readonly RuleOperator[] = ["is", "isNot", "answeredAndNot", "notIncludes", "countGreaterThan"];
+
+/** Field types that can be the source of a rule (auto fields and the equipment list cannot). */
+export function canBeRuleSource(question: FormQuestion): boolean {
+  return question.type !== "auto" && question.type !== "equip";
+}
+
+export function hasOwnOptions(question: FormQuestion): boolean {
+  return CHOICE_FIELD_TYPES.includes(question.type) && !question.optionsFrom;
+}
+
+/** Every question in form order. */
+export function allQuestions(form: AssessmentForm): FormQuestion[] {
+  return form.sections.flatMap((section) => section.questions);
+}
+
+export function findQuestion(form: AssessmentForm, questionId: string): FormQuestion | undefined {
+  return allQuestions(form).find((question) => question.id === questionId);
+}
+
+export interface FormCounts {
+  sections: number;
+  questions: number;
+  shown: number;
+  required: number;
+}
+
+export function countForm(form: AssessmentForm): FormCounts {
+  const questions = allQuestions(form);
+  return {
+    sections: form.sections.length,
+    questions: questions.length,
+    shown: questions.filter((question) => question.shown).length,
+    required: questions.filter((question) => question.shown && question.required).length,
+  };
+}
+
+export function toFormSummary(form: AssessmentForm): AssessmentFormSummary {
+  const counts = countForm(form);
+  return {
+    formCode: form.formCode,
+    version: form.version,
+    status: form.status,
+    isDefault: form.isDefault,
+    name: form.name,
+    description: form.description,
+    base: form.base,
+    usedInPlans: form.usedInPlans,
+    lastModifiedTime: form.lastModifiedTime,
+    sectionCount: counts.sections,
+    questionCount: counts.questions,
+    shownQuestionCount: counts.shown,
+  };
+}
+
+/** Default form first, then the most recently changed. */
+export function sortFormSummaries(forms: AssessmentFormSummary[]): AssessmentFormSummary[] {
+  return [...forms].sort((a, b) => {
+    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+    return b.lastModifiedTime - a.lastModifiedTime;
+  });
+}
+
+/** IDs of the questions whose rules use `questionId`. */
+export function questionsUsing(form: AssessmentForm, questionId: string): string[] {
+  return allQuestions(form)
+    .filter((question) => question.rule?.conditions.some((condition) => condition.questionId === questionId))
+    .map((question) => question.id);
+}
+
+/** Questions that come before `questionId` and can be used in its rule. */
+export function ruleSourcesFor(form: AssessmentForm, questionId: string): FormQuestion[] {
+  const questions = allQuestions(form);
+  const index = questions.findIndex((question) => question.id === questionId);
+  return questions.slice(0, Math.max(index, 0)).filter(canBeRuleSource);
+}
+
+/** Label of an option code, looking at the question's own options and extra options. */
+export function optionLabel(question: FormQuestion | undefined, code: string | undefined): string {
+  if (!code) return "";
+  const option = [...(question?.options ?? []), ...(question?.extraOptions ?? [])].find((item) => item.code === code);
+  if (option) return option.label;
+  if (code === "OTHER") return "Other";
+  return code;
+}
+
+type Translate = (key: string, fallback: string) => string;
+
+const OPERATOR_TEXT: Record<RuleOperator, [key: string, fallback: string]> = {
+  is: ["ES_PM_ASSESSMENT_RULE_IS", "is"],
+  isNot: ["ES_PM_ASSESSMENT_RULE_IS_NOT", "is not"],
+  answered: ["ES_PM_ASSESSMENT_RULE_ANSWERED", "is answered"],
+  notAnswered: ["ES_PM_ASSESSMENT_RULE_NOT_ANSWERED", "is not answered"],
+  answeredAndNot: ["ES_PM_ASSESSMENT_RULE_ANSWERED_AND_NOT", "is answered and is not"],
+  notIncludes: ["ES_PM_ASSESSMENT_RULE_NOT_INCLUDES", "does not include"],
+  countGreaterThan: ["ES_PM_ASSESSMENT_RULE_COUNT_GREATER_THAN", "has more than"],
+};
+
+export function operatorText(operator: RuleOperator, translate: Translate): string {
+  const [key, fallback] = OPERATOR_TEXT[operator];
+  return translate(key, fallback);
+}
+
+/** Plain-language rule, e.g. "Only when B4a is Yes" or "Only when E4 is answered and E4 does not include None". */
+export function describeRule(form: AssessmentForm, rule: QuestionRule, translate: Translate): string {
+  const parts = rule.conditions.map((condition) => {
+    const source = findQuestion(form, condition.questionId);
+    const operator = operatorText(condition.operator, translate);
+    if (!VALUE_OPERATORS.includes(condition.operator)) return `${condition.questionId} ${operator}`;
+    const value =
+      condition.operator === "countGreaterThan"
+        ? `${condition.value ?? ""} ${translate("ES_PM_ASSESSMENT_RULE_ITEMS", "item(s)")}`
+        : optionLabel(source, condition.value);
+    return `${condition.questionId} ${operator} ${value}`.trim();
+  });
+  const joiner =
+    rule.join === "any" ? ` ${translate("ES_PM_ASSESSMENT_RULE_OR", "or")} ` : ` ${translate("ES_PM_ASSESSMENT_RULE_AND", "and")} `;
+  return `${translate("ES_PM_ASSESSMENT_RULE_ONLY_WHEN", "Only when")} ${parts.join(joiner)}`;
+}
+
+/**
+ * Publish checks (PRD §7): every section has a title, every shown question has text, every choice
+ * question with its own options has at least two, and every rule is complete and points to an
+ * existing earlier question. Switched-off questions are not checked.
+ */
+export function validateForPublish(form: AssessmentForm): PublishProblem[] {
+  const problems: PublishProblem[] = [];
+  if (!form.name.trim()) problems.push({ sectionCode: form.sections[0]?.code ?? "", code: "FORM_NO_NAME" });
+
+  const seen = new Set<string>();
+  for (const section of form.sections) {
+    if (!section.title.trim()) problems.push({ sectionCode: section.code, code: "SECTION_NO_TITLE" });
+    for (const question of section.questions) {
+      const at = { sectionCode: section.code, questionId: question.id };
+      if (question.shown) {
+        if (!question.label.trim()) problems.push({ ...at, code: "QUESTION_NO_TEXT" });
+        if (hasOwnOptions(question)) {
+          const filled = (question.options ?? []).filter((option) => option.label.trim());
+          if (filled.length < 2) problems.push({ ...at, code: "TOO_FEW_OPTIONS" });
+        }
+        for (const condition of question.rule?.conditions ?? []) {
+          if (!condition.questionId || (VALUE_OPERATORS.includes(condition.operator) && !condition.value?.trim())) {
+            problems.push({ ...at, code: "RULE_INCOMPLETE" });
+          } else if (!findQuestion(form, condition.questionId)) {
+            problems.push({ ...at, code: "RULE_UNKNOWN_QUESTION" });
+          } else if (!seen.has(condition.questionId)) {
+            problems.push({ ...at, code: "RULE_NOT_EARLIER" });
+          }
+        }
+      }
+      seen.add(question.id);
+    }
+  }
+  return problems;
+}
+
+/** Next free ID for a question added in the builder: X1, X2, … */
+export function nextQuestionId(form: AssessmentForm): string {
+  const ids = new Set(allQuestions(form).map((question) => question.id));
+  let n = 1;
+  while (ids.has(`X${n}`)) n += 1;
+  return `X${n}`;
+}
+
+/** Next free section code: SECTION_1, SECTION_2, … */
+export function nextSectionCode(form: AssessmentForm): string {
+  const codes = new Set(form.sections.map((section) => section.code));
+  let n = 1;
+  while (codes.has(`SECTION_${n}`)) n += 1;
+  return `SECTION_${n}`;
+}
+
+/** A new form code, unique enough for the static store; the real service will assign its own. */
+export function newFormCode(now: number = Date.now()): string {
+  return `FORM_${now.toString(36).toUpperCase()}`;
+}
+
+function clone<T>(value: T): T {
+  return structuredClone(value);
+}
+
+/** Draft copy of a form: version + 1, "(copy)" name, points back to the form it came from. */
+export function buildFormCopy(source: AssessmentForm, copyName: string, now: number = Date.now()): AssessmentForm {
+  return {
+    ...clone(source),
+    formCode: newFormCode(now),
+    version: source.version + 1,
+    status: "DRAFT",
+    isDefault: false,
+    name: copyName,
+    base: { formCode: source.formCode, version: source.version, name: source.name },
+    usedInPlans: 0,
+    lastModifiedTime: now,
+  };
+}
+
+/**
+ * A near-blank draft (decision 2a): keeps only the parts the platform needs on every form, taken
+ * from the default form: the auto-filled end user details, B4a in an empty first section, and the
+ * review section with I9.
+ */
+export function buildNewForm(
+  defaultForm: AssessmentForm,
+  texts: { name: string; description: string; firstSectionTitle: string },
+  now: number = Date.now(),
+): AssessmentForm {
+  const first = defaultForm.sections[0];
+  const last = defaultForm.sections[defaultForm.sections.length - 1];
+  const b4a = findQuestion(defaultForm, "B4a");
+  return {
+    formCode: newFormCode(now),
+    version: 1,
+    status: "DRAFT",
+    isDefault: false,
+    name: texts.name,
+    description: texts.description,
+    usedInPlans: 0,
+    lastModifiedTime: now,
+    sections: [
+      clone(first),
+      { code: "SECTION_1", title: texts.firstSectionTitle, questions: b4a ? [clone(b4a)] : [] },
+      clone(last),
+    ],
+  };
+}
