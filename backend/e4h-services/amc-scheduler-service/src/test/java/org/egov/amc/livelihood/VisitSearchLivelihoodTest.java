@@ -117,6 +117,9 @@ class VisitSearchLivelihoodTest {
         assertTrue(q.contains("sv.latest_submission_date >= ?") && q.contains("sv.latest_submission_date <= ?"));
         assertTrue(q.contains("COALESCE(sv.facility_name, f.facility_name) ILIKE ?") && params.contains("%Nipe%"));
         assertTrue(q.contains("OR f.facility_poc_phone = ?") && params.contains("691872|abc"), "exact encrypted phone");
+        assertTrue(q.contains("OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = f.addressid AND fadr.addressline1 ILIKE ?)"),
+                "the end user's address (village, block, district, state)");
+        assertEquals(2, params.stream().filter("%Nipe%"::equals).count(), "name and address share the text");
         assertTrue(q.contains("ac.activity_facility_id IN ("));
         assertTrue(q.contains("sv.vendor_id IN ("), "the org that did the visit (review A16)");
         assertTrue(q.contains("sv_next.is_active"));
@@ -146,5 +149,17 @@ class VisitSearchLivelihoodTest {
                 ScheduledVisitSearchCriteria.builder().statuses(List.of("SCHEDULED")).sortDirection("desc").build()), "sort_direction honoured");
         String q = query(builder(true), ScheduledVisitSearchCriteria.builder().statuses(List.of("SCHEDULED")).build(), new ArrayList<>());
         assertTrue(q.contains("ORDER BY sv_scheduled_date ASC") && q.contains("ORDER BY offset_"));
+    }
+
+    @Test
+    void nameAndPlaceSort() {
+        assertEquals("LOWER(COALESCE(sv_facility_name, facility_name)) ASC NULLS LAST, sv_visit_id", ScheduledVisitQueryBuilder.livelihoodOrder(
+                ScheduledVisitSearchCriteria.builder().statuses(List.of("SCHEDULED")).sortBy("NAME").build()), "end user A-Z, also on New lists");
+        assertEquals("boundary_code ASC NULLS LAST, sv_visit_id", ScheduledVisitQueryBuilder.livelihoodOrder(
+                ScheduledVisitSearchCriteria.builder().sortBy("place").build()), "state, district, block");
+        assertEquals("boundary_code DESC NULLS LAST, sv_visit_id", ScheduledVisitQueryBuilder.livelihoodOrder(
+                ScheduledVisitSearchCriteria.builder().sortBy("place").sortDirection("desc").build()));
+        assertEquals("sv_last_modified_time DESC NULLS LAST, sv_visit_id", ScheduledVisitQueryBuilder.livelihoodOrder(
+                ScheduledVisitSearchCriteria.builder().sortBy("unknown").build()), "unknown values keep the default");
     }
 }

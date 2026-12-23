@@ -42,10 +42,10 @@ public class ScheduledVisitSearchCriteria {
     private Boolean slaBreached;
     private Long latestSubmissionFrom;
     private Long latestSubmissionTo;
-    /** End-user name (contains, any case) or an exact 10-digit phone. */
+    /** End-user name or address (contains, any case), or an exact 10-digit phone. */
     private String searchText;
     private List<String> activityFacilityIds;
-    /** scheduledDate | lastModifiedTime | latestSubmissionDate; default scheduledDate for New lists, else lastModifiedTime. */
+    /** scheduledDate | lastModifiedTime | latestSubmissionDate | name | place; default scheduledDate for New lists, else lastModifiedTime. */
     private String sortBy;
     /** G1: add siteDetails to every visit in the page (one batched read per page). */
     private Boolean includeSiteDetails;

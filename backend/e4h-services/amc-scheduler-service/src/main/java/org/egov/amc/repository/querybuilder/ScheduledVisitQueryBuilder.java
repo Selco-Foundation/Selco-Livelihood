@@ -401,8 +401,12 @@ public class ScheduledVisitQueryBuilder {
         }
         if (StringUtils.isNotBlank(criteria.getSearchText())) {
             addClauseIfRequired(preparedStmtList, queryBuilder);
+            String like = "%" + criteria.getSearchText().trim() + "%";
             queryBuilder.append(" (COALESCE(sv.facility_name, f.facility_name) ILIKE ? ");
-            preparedStmtList.add("%" + criteria.getSearchText().trim() + "%");
+            preparedStmtList.add(like);
+            // the end user's address (village, block, district, state); EXISTS keeps the GROUP BY and the count as they are
+            queryBuilder.append(" OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = f.addressid AND fadr.addressline1 ILIKE ?) ");
+            preparedStmtList.add(like);
             if (StringUtils.isNotBlank(criteria.getSearchPhoneCipher())) {
                 queryBuilder.append(" OR f.facility_poc_phone = ? ");
                 preparedStmtList.add(criteria.getSearchPhoneCipher());
@@ -418,7 +422,8 @@ public class ScheduledVisitQueryBuilder {
 
     /**
      * Livelihood order (LLD §6.9): New lists (only SCHEDULED) by due date, soonest first; everything else by last
-     * action, newest first; reviewers may ask for latestSubmissionDate. sort_direction overrides the direction.
+     * action, newest first; reviewers may ask for latestSubmissionDate; name (end user, A-Z) and place (boundary code:
+     * state, district, block) for the mobile list. sort_direction overrides the direction.
      */
     public static String livelihoodOrder(ScheduledVisitSearchCriteria criteria) {
         String by = criteria.getSortBy();
@@ -428,6 +433,12 @@ public class ScheduledVisitQueryBuilder {
         String defaultDir;
         if ("latestSubmissionDate".equalsIgnoreCase(by)) {
             column = "sv_latest_submission_date";
+            defaultDir = "ASC";
+        } else if ("name".equalsIgnoreCase(by)) {
+            column = "LOWER(COALESCE(sv_facility_name, facility_name))";
+            defaultDir = "ASC";
+        } else if ("place".equalsIgnoreCase(by)) {
+            column = "boundary_code";
             defaultDir = "ASC";
         } else if ("scheduledDate".equalsIgnoreCase(by) || (by == null && onlyNew)) {
             column = "sv_scheduled_date";
