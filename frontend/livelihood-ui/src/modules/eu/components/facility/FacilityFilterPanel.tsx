@@ -1,7 +1,6 @@
 import { translateOr, useTranslate, type BoundaryHierarchy } from "@/shared";
-import { Button, Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger, cn } from "@/ui";
+import { Button, CategoryFilterPopover } from "@/ui";
 
-import { useState } from "react";
 import { cascadeByParent, boundaryDisplayName } from "../../utils/boundary";
 import type { FacilitySearchFilters } from "../../types/facility";
 
@@ -29,9 +28,6 @@ export function FacilityFilterPanel({
   onBulkAdd,
 }: FacilityFilterPanelProps) {
   const { t } = useTranslate();
-  const [open, setOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<FilterCategory>("state");
-  const [categorySearch, setCategorySearch] = useState("");
 
   const districtsForSelectedStates = cascadeByParent(boundaryData?.districts ?? [], filters.state);
   const blocksForSelectedDistricts = cascadeByParent(boundaryData?.blocks ?? [], filters.district);
@@ -43,18 +39,6 @@ export function FacilityFilterPanel({
     { key: "block", label: translateOr(t, "CS_BLOCK", "Block"), options: blocksForSelectedDistricts },
     { key: "facility", label: translateOr(t, "CS_END_USER_SITE", "End User Site"), options: facilitiesForSelectedBlocks },
   ];
-
-  const activeOptions = categories.find((category) => category.key === activeCategory)?.options ?? [];
-  const searchLower = categorySearch.trim().toLowerCase();
-  const visibleOptions = activeOptions
-    .map((option) => ({ code: option.code, name: boundaryDisplayName(option.code, t) }))
-    .filter((option) => (searchLower ? option.name.toLowerCase().includes(searchLower) : true))
-    .sort((a, b) => {
-      const aSelected = filters[activeCategory].includes(a.code);
-      const bSelected = filters[activeCategory].includes(b.code);
-      if (aSelected !== bSelected) return aSelected ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
 
   function toggleOption(category: FilterCategory, code: string) {
     const current = filters[category];
@@ -86,7 +70,7 @@ export function FacilityFilterPanel({
     onFilterChange(next);
   }
 
-  // Shown instead of the option list: still loading, failed with nothing cached, or no matches.
+  // Shown instead of the option list: still loading, or failed with nothing cached.
   let optionsMessage: { text: string; isError: boolean } | undefined;
   if (isBoundaryLoading) {
     optionsMessage = { text: translateOr(t, "CORE_COMMON_LOADING", "Loading..."), isError: false };
@@ -95,8 +79,6 @@ export function FacilityFilterPanel({
       text: translateOr(t, "CS_BOUNDARY_FILTER_FETCH_FAILED", "Could not load the filter options. Please refresh the page."),
       isError: true,
     };
-  } else if (visibleOptions.length === 0) {
-    optionsMessage = { text: translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found"), isError: false };
   }
 
   const hasActiveFilters =
@@ -113,75 +95,17 @@ export function FacilityFilterPanel({
     // Filter bar card as on the other list pages (Figma "Open filters": white card, 16px padding).
     <div className="livelihood-card flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">
-        <Popover
-          open={open}
-          onOpenChange={(nextOpen) => {
-            setOpen(nextOpen);
-            if (nextOpen) setCategorySearch("");
-          }}
-        >
-          <PopoverTrigger asChild>
-            <FilterSplitTrigger label={translateOr(t, "CORE_COMMON_FILTER", "Filter")} open={open} />
-          </PopoverTrigger>
-          <PopoverContent align="start" sideOffset={FILTER_POPOVER_OFFSET} className="w-auto rounded-lg p-0">
-            <div className="flex">
-              <div className="livelihood-filter-tabs w-36">
-                {categories.map((category) => (
-                  <button
-                    key={category.key}
-                    type="button"
-                    onClick={() => {
-                      setActiveCategory(category.key);
-                      setCategorySearch("");
-                    }}
-                    className="livelihood-filter-tab"
-                    data-active={activeCategory === category.key}
-                  >
-                    {category.label}
-                  </button>
-                ))}
-              </div>
-              <div className="w-64 shrink-0 space-y-4 p-4">
-                <SearchInput
-                  value={categorySearch}
-                  onChange={(event) => setCategorySearch(event.target.value)}
-                  placeholder={translateOr(t, "ES_COMMON_SEARCH", "Search")}
-                />
-                <ScrollArea className="h-56 pr-3">
-                  <div className="space-y-3">
-                    {optionsMessage ? (
-                      <p className={cn("text-sm", optionsMessage.isError ? "text-destructive" : "text-muted-foreground")}>
-                        {optionsMessage.text}
-                      </p>
-                    ) : (
-                      visibleOptions.map((option) => (
-                        <label
-                          key={option.code}
-                          className="flex cursor-pointer items-center gap-2 text-sm"
-                        >
-                          <Checkbox
-                            checked={filters[activeCategory].includes(option.code)}
-                            onCheckedChange={() => toggleOption(activeCategory, option.code)}
-                          />
-                          {option.name}
-                        </label>
-                      ))
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-
-        <button
-          type="button"
-          disabled={!hasActiveFilters}
-          onClick={clearAll}
-          className="livelihood-link-button"
-        >
-          {translateOr(t, "ES_IM_CLEAR_ALL_FILTERS", "clear all filters")}
-        </button>
+        <CategoryFilterPopover
+          categories={categories.map((category) => ({
+            key: category.key,
+            label: category.label,
+            options: category.options.map((option) => ({ code: option.code, name: boundaryDisplayName(option.code, t) })),
+          }))}
+          selected={{ ...filters }}
+          onToggle={(category, code) => toggleOption(category as FilterCategory, code)}
+          onClearAll={clearAll}
+          optionsMessage={optionsMessage}
+        />
       </div>
 
       <div className="flex items-center gap-3">

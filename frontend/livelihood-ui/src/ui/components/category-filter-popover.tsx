@@ -26,6 +26,8 @@ interface CategoryFilterPopoverProps {
   label?: string;
   /** Leave out the "clear all filters" link when the page shows its own next to a search box. */
   hideClearAll?: boolean;
+  /** Shown instead of the option list, e.g. while the options are loading or failed to load. */
+  optionsMessage?: { text: string; isError: boolean };
 }
 
 /**
@@ -41,6 +43,7 @@ export function CategoryFilterPopover({
   onClearAll,
   label,
   hideClearAll = false,
+  optionsMessage,
 }: CategoryFilterPopoverProps) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
@@ -99,7 +102,11 @@ export function CategoryFilterPopover({
               />
               <ScrollArea className="h-56 pr-3">
                 <div className="space-y-3">
-                  {visibleOptions.length === 0 ? (
+                  {optionsMessage ? (
+                    <p className={optionsMessage.isError ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
+                      {optionsMessage.text}
+                    </p>
+                  ) : visibleOptions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
                     </p>
