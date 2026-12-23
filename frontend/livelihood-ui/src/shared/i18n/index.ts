@@ -36,6 +36,11 @@ function getActiveTenantId(explicitTenantId?: string): string {
 
 /** Downloads in progress, keyed by locale + module, so calls that fire together share one. */
 const backgroundDownloads = new Map<string, Promise<void>>();
+/**
+ * Bumped by `reloadModule` per locale + module, so a background download started before an
+ * explicit reload can't overwrite the newer copy that reload saved.
+ */
+const moduleGenerations = new Map<string, number>();
 /** Every background refresh not yet finished, including ones still waiting for the MDMS settings. */
 const pendingRefreshes = new Set<Promise<void>>();
 
@@ -69,8 +74,12 @@ function refreshInBackground(
       return;
     }
 
+    const generation = moduleGenerations.get(key) ?? 0;
     const download = (async () => {
       const resources = await fetchLocalization({ locale, tenantId: tenant, modules: [module] });
+      if ((moduleGenerations.get(key) ?? 0) !== generation) {
+        return;
+      }
       i18n.addResources(locale, TRANSLATIONS_NS, resources);
       // Only a saved payload counts as fresh; if the save failed, the next trigger retries.
       if (writeModulePayload(locale, module, resources)) {
@@ -228,6 +237,8 @@ export async function reloadModule(
   const fullModuleName = `rainmaker-${moduleCode.toLowerCase()}`;
   const activeLocale = normalizeLocale(locale ?? readActiveLocale());
 
+  const key = `${activeLocale}|${fullModuleName}`;
+  moduleGenerations.set(key, (moduleGenerations.get(key) ?? 0) + 1);
   removeModuleFromLocale(activeLocale, fullModuleName);
   await loadModules([fullModuleName], activeLocale, tenantId);
 }

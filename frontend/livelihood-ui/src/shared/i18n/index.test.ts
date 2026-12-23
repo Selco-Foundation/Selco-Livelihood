@@ -471,6 +471,32 @@ describe("shared/i18n/index", () => {
       expect(mockedWriteModuleFetchedAt).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood");
     });
 
+    it("drops a background download that a reloadModule overtook, keeping the reloaded copy", async () => {
+      saveModules("rainmaker-livelihood");
+      let finishBackground: (value: Record<string, string>) => void = () => {};
+      mockedFetchLocalization.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishBackground = resolve;
+        }),
+      );
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await vi.waitFor(() => expect(mockedFetchLocalization).toHaveBeenCalledTimes(1));
+
+      mockedGetLoadedModulesForLocale.mockReturnValue([]);
+      mockedFetchLocalization.mockResolvedValueOnce({ BOUNDARY_NEW_SITE: "Rina Nayak" });
+      await reloadModule("livelihood", "en_IN", "livelihood");
+
+      finishBackground({ BOUNDARY_OLD: "old" });
+      await settleBackgroundRefreshes();
+
+      expect(mockedWriteModulePayload).toHaveBeenCalledTimes(1);
+      expect(mockedWriteModulePayload).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood", {
+        BOUNDARY_NEW_SITE: "Rina Nayak",
+      });
+      expect(mockI18n.addResources).not.toHaveBeenCalledWith("en_IN", "translations", { BOUNDARY_OLD: "old" });
+    });
+
     it("doesn't mark a module fresh when saving its payload fails, so the next trigger retries", async () => {
       saveModules("rainmaker-livelihood");
       mockedWriteModulePayload.mockReturnValue(false);
