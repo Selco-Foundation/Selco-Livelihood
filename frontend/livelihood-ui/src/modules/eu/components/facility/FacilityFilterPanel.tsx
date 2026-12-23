@@ -1,7 +1,8 @@
 import { translateOr, useTranslate, type BoundaryHierarchy } from "@/shared";
-import { Button, CategoryFilterPopover } from "@/ui";
+import { Button } from "@/ui";
 
-import { cascadeByParent, boundaryDisplayName } from "../../utils/boundary";
+import { BoundaryCategoryFilter } from "../boundary/BoundaryCategoryFilter";
+import { cascadeByParent } from "../../utils/boundary";
 import type { FacilitySearchFilters } from "../../types/facility";
 
 type FilterCategory = "state" | "district" | "block" | "facility";
@@ -95,14 +96,10 @@ export function FacilityFilterPanel({
     // Filter bar card as on the other list pages (Figma "Open filters": white card, 16px padding).
     <div className="livelihood-card flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">
-        <CategoryFilterPopover
-          categories={categories.map((category) => ({
-            key: category.key,
-            label: category.label,
-            options: category.options.map((option) => ({ code: option.code, name: boundaryDisplayName(option.code, t) })),
-          }))}
-          selected={{ ...filters }}
-          onToggle={(category, code) => toggleOption(category as FilterCategory, code)}
+        <BoundaryCategoryFilter
+          categories={categories}
+          filters={filters}
+          onToggle={toggleOption}
           onClearAll={clearAll}
           optionsMessage={optionsMessage}
         />
