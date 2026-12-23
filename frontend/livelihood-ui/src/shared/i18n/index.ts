@@ -92,7 +92,7 @@ function refreshInBackground(
 
 /** Resolves once every background refresh started so far has finished. For tests. */
 export async function settleBackgroundRefreshes(): Promise<void> {
-  await Promise.all([...pendingRefreshes]);
+  await Promise.all(pendingRefreshes);
 }
 
 async function fetchAndApplyModules(
