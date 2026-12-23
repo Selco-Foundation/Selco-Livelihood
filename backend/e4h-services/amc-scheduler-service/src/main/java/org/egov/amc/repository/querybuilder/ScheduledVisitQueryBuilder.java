@@ -22,6 +22,10 @@ import static org.egov.amc.util.AmcConstants.DOT;
 @RequiredArgsConstructor
 public class ScheduledVisitQueryBuilder {
 
+    /** The tables every visit query reads; the visit WHERE (filteredQuery) refers to these aliases. */
+    private static final String SCHEDULED_VISIT_FROM = "FROM scheduled_visits sv LEFT JOIN amc_configuration ac ON sv.amc_configuration_id = ac.id LEFT JOIN facility f ON sv.facility_id = f.id LEFT JOIN scheduled_visit_assignments sva ON sv.id = sva.scheduled_visit_id " +
+            "LEFT JOIN scheduled_visits sv_next ON sv_next.amc_configuration_id = sv.amc_configuration_id AND sv_next.visit_number = sv.visit_number + 1 AND sv_next.is_active ";
+
     private static final String FETCH_SCHEDULED_VISIT_QUERY = "SELECT sv.id AS sv_visit_id, sv.tenant_id AS sv_tenant_id, sv.amc_configuration_id AS sv_amc_configuration_id, sv.facility_id AS sv_facility_id, " +
             "sv.facility_name AS sv_facility_name, sv.project_id AS sv_project_id, sv.visit_number AS sv_visit_number, sv.scheduled_date AS sv_scheduled_date, sv.actual_visit_date AS sv_actual_visit_date, sv.last_scheduled_visit_date AS sv_last_scheduled_visit_date," +
             " sv.status AS sv_status, sv.is_active AS sv_is_active, sv.visit_report AS sv_visit_report, sv.created_by AS sv_created_by, sv.created_time AS sv_created_time, sv.last_modified_by AS sv_last_modified_by, sv.last_modified_time AS sv_last_modified_time, " +
@@ -49,11 +53,10 @@ public class ScheduledVisitQueryBuilder {
             "        ) FILTER (WHERE sva.id IS NOT NULL), " +
             "        '[]'::jsonb " +
             "    ) AS assignments " +
-            " " +
-            "FROM scheduled_visits sv LEFT JOIN amc_configuration ac ON sv.amc_configuration_id = ac.id LEFT JOIN facility f ON sv.facility_id = f.id LEFT JOIN scheduled_visit_assignments sva ON sv.id = sva.scheduled_visit_id " +
-            "LEFT JOIN scheduled_visits sv_next ON sv_next.amc_configuration_id = sv.amc_configuration_id AND sv_next.visit_number = sv.visit_number + 1 AND sv_next.is_active ";
-    private static final String SCHEDULED_VISIT_COUNT_QUERY = "SELECT COUNT(DISTINCT sv.id) FROM scheduled_visits sv LEFT JOIN amc_configuration ac ON sv.amc_configuration_id = ac.id LEFT JOIN facility f ON sv.facility_id = f.id LEFT JOIN scheduled_visit_assignments sva ON sv.id = sva.scheduled_visit_id " +
-            "LEFT JOIN scheduled_visits sv_next ON sv_next.amc_configuration_id = sv.amc_configuration_id AND sv_next.visit_number = sv.visit_number + 1 AND sv_next.is_active ";
+            " " + SCHEDULED_VISIT_FROM;
+    private static final String SCHEDULED_VISIT_COUNT_QUERY = "SELECT COUNT(DISTINCT sv.id) " + SCHEDULED_VISIT_FROM;
+
+    private static final String BOUNDARY_CODES_QUERY = "SELECT DISTINCT f.boundary_code AS boundary_code " + SCHEDULED_VISIT_FROM;
 
     private final String paginationWrapper = "SELECT * FROM " +
             "(SELECT *, DENSE_RANK() OVER (" +
@@ -139,30 +142,7 @@ public class ScheduledVisitQueryBuilder {
         log.trace("Entering getScheduledVisitSearchQuery method, isCountQuery: {}", criteria.isCountQuery());
         //This uses a ternary operator to choose between SCHEDULED_VISIT_COUNT_QUERY or FETCH_FIELDPLAN_QUERY based on the value of isCountQuery.
         String query = criteria.isCountQuery() ? SCHEDULED_VISIT_COUNT_QUERY : FETCH_SCHEDULED_VISIT_QUERY;
-        StringBuilder queryBuilder = new StringBuilder(query);
-        log.debug("Building scheduled visit search query, tenantId: {}", criteria.getTenantId());
-
-        // Get user info
-        var userInfo = request.getRequestInfo().getUserInfo();
-        String userUuid = userInfo.getUuid();
-        // "isProjectManager" = may see every visit. E4H allowed only PROJECT_MANAGER, which hid every
-        // report from reviewers and from the service's own system user; the list is a setting now
-        // (amc.search.see.all.roles, default PROJECT_MANAGER, AMC_REVIEWER, SYSTEM_USER).
-        boolean isProjectManager = hasSeeAllRole(userInfo.getRoles());
-
-//        if (!isProjectManager) {
-//            queryBuilder.append("JOIN project_staff ps ON ps.projectid = prj.id ");
-//        }
-
-        addClause(criteria.getTenantId(), preparedStmtList, queryBuilder);
-        long nowMillis = System.currentTimeMillis();
-        extracted(urlParams.getLastChangedSince(), preparedStmtList, criteria, queryBuilder, nowMillis, userUuid, isProjectManager);
-
-        // Visits of a soft-deleted configuration must disappear with it - otherwise a field agent
-        // would keep seeing visits to carry out for a contract that no longer exists. The rows stay in
-        // the database (that is the point of the soft delete); they are simply filtered out here.
-        // ac.id IS NULL keeps pre-existing visits whose configuration link was lost from vanishing.
-        addIsActiveConfigurationCondition(queryBuilder, preparedStmtList, urlParams.getIncludeDeleted());
+        StringBuilder queryBuilder = new StringBuilder(filteredQuery(query, request, urlParams, preparedStmtList));
 
         if (criteria.isCountQuery()) {
             return queryBuilder.toString();
@@ -186,6 +166,45 @@ public class ScheduledVisitQueryBuilder {
 
         //Wrap constructed SQL query with where criteria in pagination query
         return addPaginationWrapper(queryBuilder.toString(), preparedStmtList, urlParams.getLimit(), urlParams.getOffset(), criteria.getSortDirection(), criteria);
+    }
+
+    /**
+     * {@code select} (a SELECT ... + SCHEDULED_VISIT_FROM) followed by the caller's scope and every visit criterion. The
+     * visit search, its count and the filter options go through here, so they filter and scope visits the same way.
+     */
+    private String filteredQuery(String select, ScheduledVisitSearchRequest request, URLParams urlParams, List<Object> preparedStmtList) {
+        ScheduledVisitSearchCriteria criteria = request.getSearchCriteria();
+        StringBuilder queryBuilder = new StringBuilder(select);
+        log.debug("Building scheduled visit search query, tenantId: {}", criteria.getTenantId());
+
+        // Get user info
+        var userInfo = request.getRequestInfo().getUserInfo();
+        String userUuid = userInfo.getUuid();
+        // "isProjectManager" = may see every visit. E4H allowed only PROJECT_MANAGER, which hid every
+        // report from reviewers and from the service's own system user; the list is a setting now
+        // (amc.search.see.all.roles, default PROJECT_MANAGER, AMC_REVIEWER, SYSTEM_USER).
+        boolean isProjectManager = hasSeeAllRole(userInfo.getRoles());
+
+//        if (!isProjectManager) {
+//            queryBuilder.append("JOIN project_staff ps ON ps.projectid = prj.id ");
+//        }
+
+        addClause(criteria.getTenantId(), preparedStmtList, queryBuilder);
+        long nowMillis = System.currentTimeMillis();
+        extracted(urlParams.getLastChangedSince(), preparedStmtList, criteria, queryBuilder, nowMillis, userUuid, isProjectManager);
+
+        // Visits of a soft-deleted configuration must disappear with it - otherwise a field agent
+        // would keep seeing visits to carry out for a contract that no longer exists. The rows stay in
+        // the database (that is the point of the soft delete); they are simply filtered out here.
+        // ac.id IS NULL keeps pre-existing visits whose configuration link was lost from vanishing.
+        addIsActiveConfigurationCondition(queryBuilder, preparedStmtList, urlParams.getIncludeDeleted());
+        return queryBuilder.toString();
+    }
+
+    /** The distinct facility codes of the caller's visits that match the criteria: the AMC filter choices. */
+    public String getBoundaryCodesQuery(ScheduledVisitSearchRequest request, String tenantId, List<Object> preparedStmtList) {
+        URLParams urlParams = URLParams.builder().tenantId(tenantId).includeDeleted(false).build();
+        return filteredQuery(BOUNDARY_CODES_QUERY, request, urlParams, preparedStmtList);
     }
 
     private void extracted(Long lastChangedSince, List<Object> preparedStmtList, ScheduledVisitSearchCriteria criteria, StringBuilder queryBuilder, long nowMillis, String userUuid, boolean isProjectManager) {

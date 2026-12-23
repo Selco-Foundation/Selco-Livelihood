@@ -64,6 +64,13 @@ public class ScheduledVisitRepository extends GenericRepository<ScheduledVisit> 
         return scheduledVisitList;
     }
 
+    /** Distinct facility codes of the caller's visits matching the criteria (the AMC filter choices). */
+    public List<String> getBoundaryCodes(ScheduledVisitSearchRequest request, String tenantId) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getBoundaryCodesQuery(request, tenantId, preparedStmtList);
+        return jdbcTemplate.queryForList(query, String.class, preparedStmtList.toArray());
+    }
+
     public Integer getScheduledVisitCount(ScheduledVisitSearchRequest request, String tenantId, Long lastChangedSince, Boolean includeDeleted) {
         log.trace("Entering getScheduledVisitCount method, tenantId: {}", tenantId);
         List<Object> preparedStatement = new ArrayList<>();

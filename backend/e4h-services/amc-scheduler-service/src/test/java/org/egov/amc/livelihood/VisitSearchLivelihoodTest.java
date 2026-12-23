@@ -151,6 +151,40 @@ class VisitSearchLivelihoodTest {
         assertTrue(q.contains("ORDER BY sv_scheduled_date ASC") && q.contains("ORDER BY offset_"));
     }
 
+    /** Step 9 moved the FROM and the WHERE into shared pieces; the visit search SQL must stay byte for byte the same. */
+    @Test
+    void visitSearchSqlUnchangedBySharingTheWhere() {
+        List<Object> params = new ArrayList<>();
+        ScheduledVisitSearchCriteria c = fieldStaffCriteria();
+        c.setCountQuery(true);
+        String sql = builder(true).getScheduledVisitSearchQuery(fieldStaffRequest(c), URLParams.builder().tenantId("livelihood").limit(10).offset(0).includeDeleted(false).build(), params);
+
+        assertEquals("SELECT COUNT(DISTINCT sv.id) FROM scheduled_visits sv LEFT JOIN amc_configuration ac ON sv.amc_configuration_id = ac.id LEFT JOIN facility f ON sv.facility_id = f.id LEFT JOIN scheduled_visit_assignments sva ON sv.id = sva.scheduled_visit_id LEFT JOIN scheduled_visits sv_next ON sv_next.amc_configuration_id = sv.amc_configuration_id AND sv_next.visit_number = sv.visit_number + 1 AND sv_next.is_active  WHERE  sv.tenant_id like ?  AND sv.status IN (?)  AND ( starts_with(f.boundary_code, ?) )  AND (COALESCE(sv.facility_name, f.facility_name) ILIKE ?  OR EXISTS (SELECT 1 FROM facility_address fadr WHERE fadr.id = f.addressid AND fadr.addressline1 ILIKE ?)  OR f.facility_poc_phone = ? )  AND sva.assigned_user = ?  AND sva.is_active = true  AND sv.is_active = true ", sql);
+        assertEquals(List.of("livelihood%", "SCHEDULED", "India_KA_UK_Sirsi_", "%Nipe%", "%Nipe%", "691872|abc", "u1"), params);
+    }
+
+    @Test
+    void boundaryCodesUseTheSameWhereAndScope() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder(true).getBoundaryCodesQuery(fieldStaffRequest(fieldStaffCriteria()), "livelihood", params);
+
+        assertTrue(sql.startsWith("SELECT DISTINCT f.boundary_code AS boundary_code FROM scheduled_visits sv LEFT JOIN amc_configuration ac"));
+        assertTrue(sql.contains("sva.assigned_user = ?  AND sva.is_active = true") && sql.endsWith("AND sv.is_active = true "), "field staff scope, live configurations");
+        assertFalse(sql.contains("GROUP BY") || sql.contains("DENSE_RANK"), "no paging");
+        assertEquals(List.of("livelihood%", "SCHEDULED", "India_KA_UK_Sirsi_", "%Nipe%", "%Nipe%", "691872|abc", "u1"), params);
+    }
+
+    private static ScheduledVisitSearchCriteria fieldStaffCriteria() {
+        return ScheduledVisitSearchCriteria.builder().tenantId("livelihood").statuses(List.of("SCHEDULED")).blocks(List.of("India_KA_UK_Sirsi"))
+                .searchText("Nipe").searchPhoneCipher("691872|abc").sortBy("name").build();
+    }
+
+    private static ScheduledVisitSearchRequest fieldStaffRequest(ScheduledVisitSearchCriteria c) {
+        RequestInfo ri = RequestInfo.builder().userInfo(org.egov.common.contract.request.User.builder().uuid("u1")
+                .roles(List.of(Role.builder().code("AMC_FIELD_STAFF").tenantId("livelihood").build())).build()).build();
+        return ScheduledVisitSearchRequest.builder().RequestInfo(ri).searchCriteria(c).build();
+    }
+
     @Test
     void nameAndPlaceSort() {
         assertEquals("LOWER(COALESCE(sv_facility_name, facility_name)) ASC NULLS LAST, sv_visit_id", ScheduledVisitQueryBuilder.livelihoodOrder(

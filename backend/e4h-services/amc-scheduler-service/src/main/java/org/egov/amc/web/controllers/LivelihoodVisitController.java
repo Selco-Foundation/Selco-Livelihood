@@ -6,7 +6,11 @@ import org.egov.amc.livelihood.LivelihoodSystemStatus;
 import org.egov.amc.livelihood.ProjectSummaryService;
 import org.egov.amc.livelihood.ReminderService;
 import org.egov.amc.livelihood.SystemStatusService;
+import org.egov.amc.livelihood.VisitFilterOptionsService;
+import org.egov.amc.web.models.ScheduledVisitSearchRequest;
+import org.egov.amc.web.models.VisitFilterOptionsResponse;
 import org.egov.common.contract.request.RequestInfo;
+import org.egov.common.utils.ResponseInfoFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,11 +30,14 @@ public class LivelihoodVisitController {
     private final SystemStatusService systemStatus;
     private final ProjectSummaryService projectSummary;
     private final ReminderService reminders;
+    private final VisitFilterOptionsService visitFilterOptions;
 
-    public LivelihoodVisitController(SystemStatusService systemStatus, ProjectSummaryService projectSummary, ReminderService reminders) {
+    public LivelihoodVisitController(SystemStatusService systemStatus, ProjectSummaryService projectSummary, ReminderService reminders,
+                                     VisitFilterOptionsService visitFilterOptions) {
         this.systemStatus = systemStatus;
         this.projectSummary = projectSummary;
         this.reminders = reminders;
+        this.visitFilterOptions = visitFilterOptions;
     }
 
     /**
@@ -59,6 +66,14 @@ public class LivelihoodVisitController {
         private List<String> blocks;
         private Integer offset;
         private Integer limit;
+    }
+
+    /** District and block choices for the mobile visit list filters. Only searchCriteria.statuses is used; it is optional. */
+    @RequestMapping(value = "/_filter-options", method = RequestMethod.POST)
+    public ResponseEntity<VisitFilterOptionsResponse> filterOptions(@RequestBody ScheduledVisitSearchRequest request, @RequestParam String tenantId) {
+        VisitFilterOptionsResponse response = visitFilterOptions.getFilterOptions(request, tenantId);
+        response.setResponseInfo(ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true));
+        return ResponseEntity.ok(response);
     }
 
     /** Reviewer's project view: five counts per project (AMC_REVIEWER; LLD §6.9). */
