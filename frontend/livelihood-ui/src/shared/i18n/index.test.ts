@@ -55,6 +55,7 @@ import {
   initI18n,
   loadModules,
   reloadModule,
+  BACKGROUND_DOWNLOAD_TIMEOUT_MS,
   setLocale,
   settleBackgroundRefreshes,
 } from "./index";
@@ -518,6 +519,28 @@ describe("shared/i18n/index", () => {
       await loadModules(["rainmaker-im"], "en_IN", "livelihood");
 
       expect(mockedWriteModuleFetchedAt).not.toHaveBeenCalled();
+    });
+
+    it("gives up on a stalled background download so a later trigger can download again", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        saveModules("rainmaker-livelihood");
+        mockedFetchLocalization.mockReturnValueOnce(new Promise(() => {}));
+
+        await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+        await vi.advanceTimersByTimeAsync(BACKGROUND_DOWNLOAD_TIMEOUT_MS);
+        await settleBackgroundRefreshes();
+        expect(mockedWriteModuleFetchedAt).not.toHaveBeenCalled();
+
+        await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+        await vi.advanceTimersByTimeAsync(0);
+        await settleBackgroundRefreshes();
+        expect(mockedFetchLocalization).toHaveBeenCalledTimes(2);
+        expect(mockedWriteModuleFetchedAt).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

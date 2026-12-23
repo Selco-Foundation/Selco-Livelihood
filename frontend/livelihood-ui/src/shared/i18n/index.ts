@@ -21,6 +21,7 @@ import {
   resetRefreshConfig,
   type RefreshTrigger,
 } from "./refresh-config";
+import { withTimeout } from "./with-timeout";
 import { getDefaultLocalizationModules, normalizeLocale } from "./locale-utils";
 
 const TRANSLATIONS_NS = "translations";
@@ -33,6 +34,9 @@ function getActiveTenantId(explicitTenantId?: string): string {
   const employeeTenant = useAuthStore.getState().employeeTenantId;
   return employeeTenant ?? resolveTenantId(getViteEnv("VITE_STATE_LEVEL_TENANT_ID"));
 }
+
+/** Past this a background download counts as failed, so a stalled request can't block later refreshes. */
+export const BACKGROUND_DOWNLOAD_TIMEOUT_MS = 60_000;
 
 /** Downloads in progress, keyed by locale + module, so calls that fire together share one. */
 const backgroundDownloads = new Map<string, Promise<void>>();
@@ -76,7 +80,10 @@ function refreshInBackground(
 
     const generation = moduleGenerations.get(key) ?? 0;
     const download = (async () => {
-      const resources = await fetchLocalization({ locale, tenantId: tenant, modules: [module] });
+      const resources = await withTimeout(
+        fetchLocalization({ locale, tenantId: tenant, modules: [module] }),
+        BACKGROUND_DOWNLOAD_TIMEOUT_MS,
+      );
       if ((moduleGenerations.get(key) ?? 0) !== generation) {
         return;
       }
