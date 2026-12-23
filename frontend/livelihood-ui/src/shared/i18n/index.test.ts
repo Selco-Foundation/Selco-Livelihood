@@ -26,7 +26,7 @@ vi.mock("./module-cache", () => ({
   markModuleLoaded: vi.fn(),
   removeModuleFromLocale: vi.fn(),
   readModulePayload: vi.fn(() => null),
-  writeModulePayload: vi.fn(),
+  writeModulePayload: vi.fn(() => true),
   readModuleFetchedAt: vi.fn(() => null),
   writeModuleFetchedAt: vi.fn(),
 }));
@@ -80,6 +80,7 @@ describe("shared/i18n/index", () => {
     resetRefreshConfig();
     mockedFetchRefreshConfig.mockResolvedValue([]);
     mockedReadModuleFetchedAt.mockReturnValue(null);
+    mockedWriteModulePayload.mockReturnValue(true);
     mockI18n.use.mockReturnValue(mockI18n);
     mockI18n.init.mockResolvedValue(undefined);
     mockI18n.changeLanguage.mockResolvedValue(undefined);
@@ -468,6 +469,29 @@ describe("shared/i18n/index", () => {
         expect.objectContaining({ modules: ["rainmaker-livelihood"] }),
       );
       expect(mockedWriteModuleFetchedAt).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood");
+    });
+
+    it("doesn't mark a module fresh when saving its payload fails, so the next trigger retries", async () => {
+      saveModules("rainmaker-livelihood");
+      mockedWriteModulePayload.mockReturnValue(false);
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockI18n.addResources).toHaveBeenLastCalledWith("en_IN", "translations", { SAVED_X: "fresh" });
+      expect(mockedWriteModuleFetchedAt).not.toHaveBeenCalled();
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(2);
+    });
+
+    it("doesn't mark a first download fresh when saving it fails", async () => {
+      mockedWriteModulePayload.mockReturnValue(false);
+
+      await loadModules(["rainmaker-im"], "en_IN", "livelihood");
+
+      expect(mockedWriteModuleFetchedAt).not.toHaveBeenCalled();
     });
   });
 });

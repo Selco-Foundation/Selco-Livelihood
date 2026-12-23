@@ -142,4 +142,21 @@ describe("module-cache", () => {
       expect(readModuleFetchedAt("en_IN", "rainmaker-im")).toBeNull();
     });
   });
+
+  describe("writeModulePayload result", () => {
+    it("returns true when the payload is saved", () => {
+      expect(writeModulePayload("en_IN", "rainmaker-im", { A: "a" })).toBe(true);
+      expect(readModulePayload("en_IN", "rainmaker-im")).toEqual({ A: "a" });
+    });
+
+    it("returns false when localStorage refuses the write", () => {
+      const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+
+      expect(writeModulePayload("en_IN", "rainmaker-im", { A: "a" })).toBe(false);
+
+      setItemSpy.mockRestore();
+    });
+  });
 });

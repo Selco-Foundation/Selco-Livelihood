@@ -72,8 +72,10 @@ function refreshInBackground(
     const download = (async () => {
       const resources = await fetchLocalization({ locale, tenantId: tenant, modules: [module] });
       i18n.addResources(locale, TRANSLATIONS_NS, resources);
-      writeModulePayload(locale, module, resources);
-      writeModuleFetchedAt(locale, module);
+      // Only a saved payload counts as fresh; if the save failed, the next trigger retries.
+      if (writeModulePayload(locale, module, resources)) {
+        writeModuleFetchedAt(locale, module);
+      }
     })().finally(() => {
       backgroundDownloads.delete(key);
     });
@@ -124,8 +126,9 @@ async function fetchAndApplyModules(
         modules: [module],
       });
 
-      writeModulePayload(normalizedLocale, module, resources);
-      writeModuleFetchedAt(normalizedLocale, module);
+      if (writeModulePayload(normalizedLocale, module, resources)) {
+        writeModuleFetchedAt(normalizedLocale, module);
+      }
       i18n.addResources(normalizedLocale, TRANSLATIONS_NS, resources);
       markModuleLoaded(normalizedLocale, module);
     } catch (error) {

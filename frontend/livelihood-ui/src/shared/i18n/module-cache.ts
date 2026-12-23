@@ -90,19 +90,22 @@ export function readModulePayload(locale: string, module: string): Record<string
   }
 }
 
+/** Saves a module's payload; returns false when localStorage refused it (e.g. quota full). */
 export function writeModulePayload(
   locale: string,
   module: string,
   resources: Record<string, string>,
-): void {
+): boolean {
   if (typeof window === "undefined") {
-    return;
+    return false;
   }
 
   try {
     window.localStorage.setItem(modulePayloadKey(locale, module), JSON.stringify(resources));
+    return true;
   } catch {
     // localStorage write failures (e.g. private mode quota) are non-fatal
+    return false;
   }
 }
 
