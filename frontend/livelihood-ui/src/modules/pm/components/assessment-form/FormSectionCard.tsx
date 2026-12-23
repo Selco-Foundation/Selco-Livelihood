@@ -1,7 +1,18 @@
 import { translateOr, useTranslate } from "@/shared";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Button, Input } from "@/ui";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import type { Dispatch } from "react";
 import type { AssessmentForm, FormSection } from "../../types/assessment-form";
+import { type BuilderAction, canMoveSection, isFixedSection, FIXED_FIRST_SECTION } from "../../utils/form-builder";
 import { QuestionCard } from "./QuestionCard";
+import { QuestionEditor } from "./QuestionEditor";
+
+/** Builder props: present only when the form is a draft being edited. */
+export interface SectionBuilder {
+  selectedId: string | null;
+  dispatch: Dispatch<BuilderAction>;
+  onDeleteQuestion: (questionId: string) => void;
+}
 
 interface FormSectionCardProps {
   form: AssessmentForm;
@@ -9,26 +20,108 @@ interface FormSectionCardProps {
   index: number;
   open: boolean;
   onToggle: () => void;
+  builder?: SectionBuilder;
 }
 
 /** A section: "Section 2 of 10" line with the open/close arrow, the title card, then its question cards. */
-export function FormSectionCard({ form, section, index, open, onToggle }: Readonly<FormSectionCardProps>) {
+export function FormSectionCard({ form, section, index, open, onToggle, builder }: Readonly<FormSectionCardProps>) {
   const { t } = useTranslate();
+  const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
   const shown = section.questions.filter((question) => question.shown).length;
   const contentId = `section-${section.code}`;
+  const fixed = isFixedSection(section.code);
+  const optionLabels: [string, string] = [`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 1`, `${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 2`];
+  const canAddQuestions = section.code !== FIXED_FIRST_SECTION;
+
+  const addLinks = (afterQuestionId?: string) =>
+    builder ? (
+      <div className="flex flex-wrap gap-6 px-1">
+        {canAddQuestions ? (
+          <button
+            type="button"
+            className="livelihood-link-button"
+            onClick={() => builder.dispatch({ type: "addQuestion", sectionCode: section.code, afterQuestionId, optionLabels })}
+          >
+            + {tr("ES_PM_ASSESSMENT_ADD_QUESTION", "Add question")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="livelihood-link-button"
+          onClick={() => builder.dispatch({ type: "addSection", afterSectionCode: section.code, title: "" })}
+        >
+          + {tr("ES_PM_ASSESSMENT_ADD_SECTION", "Add section")}
+        </button>
+      </div>
+    ) : null;
 
   return (
-    <section className="space-y-3" aria-labelledby={`${contentId}-title`}>
-      <div className="flex items-center gap-3">
+    <section className="space-y-3" aria-labelledby={`${contentId}-title`} data-section-code={section.code}>
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold text-ink-950">
-          {translateOr(t, "ES_PM_ASSESSMENT_SECTION", "Section")} {index + 1} {translateOr(t, "ES_PM_ASSESSMENT_OF", "of")}{" "}
-          {form.sections.length}
+          {tr("ES_PM_ASSESSMENT_SECTION", "Section")} {index + 1} {tr("ES_PM_ASSESSMENT_OF", "of")} {form.sections.length}
         </span>
         <span className="text-sm text-ink-600">
-          {shown} {translateOr(t, "ES_PM_ASSESSMENT_OF", "of")} {section.questions.length}{" "}
-          {translateOr(t, "ES_PM_ASSESSMENT_QUESTIONS_ON", "questions on")}
+          {shown} {tr("ES_PM_ASSESSMENT_OF", "of")} {section.questions.length} {tr("ES_PM_ASSESSMENT_QUESTIONS_ON", "questions on")}
         </span>
         <span className="flex-1" />
+        {builder ? (
+          <>
+            {fixed ? null : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={tr("ES_PM_ASSESSMENT_MOVE_SECTION_UP", "Move section up")}
+                  title={tr("ES_PM_ASSESSMENT_MOVE_SECTION_UP", "Move section up")}
+                  disabled={!canMoveSection(form, section.code, -1)}
+                  onClick={() => builder.dispatch({ type: "moveSection", sectionCode: section.code, direction: -1 })}
+                >
+                  <ArrowUp />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={tr("ES_PM_ASSESSMENT_MOVE_SECTION_DOWN", "Move section down")}
+                  title={tr("ES_PM_ASSESSMENT_MOVE_SECTION_DOWN", "Move section down")}
+                  disabled={!canMoveSection(form, section.code, 1)}
+                  onClick={() => builder.dispatch({ type: "moveSection", sectionCode: section.code, direction: 1 })}
+                >
+                  <ArrowDown />
+                </Button>
+              </>
+            )}
+            {section.questions.some((question) => !question.locked) ? (
+              <>
+                <button
+                  type="button"
+                  className="livelihood-link-button"
+                  onClick={() => builder.dispatch({ type: "setSectionRequired", sectionCode: section.code, required: true })}
+                >
+                  {tr("ES_PM_ASSESSMENT_MAKE_ALL_REQUIRED", "Make all required")}
+                </button>
+                <button
+                  type="button"
+                  className="livelihood-link-button"
+                  onClick={() => builder.dispatch({ type: "setSectionRequired", sectionCode: section.code, required: false })}
+                >
+                  {tr("ES_PM_ASSESSMENT_MAKE_ALL_OPTIONAL", "Make all optional")}
+                </button>
+              </>
+            ) : null}
+            {!fixed && section.questions.length === 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={() => builder.dispatch({ type: "deleteSection", sectionCode: section.code })}
+              >
+                <Trash2 />
+                {tr("ES_PM_ASSESSMENT_DELETE_SECTION", "Delete section")}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
         <button
           type="button"
           className="livelihood-link-button gap-1"
@@ -36,21 +129,65 @@ export function FormSectionCard({ form, section, index, open, onToggle }: Readon
           aria-controls={contentId}
           onClick={onToggle}
         >
-          {open ? translateOr(t, "ES_PM_ASSESSMENT_COLLAPSE", "Collapse") : translateOr(t, "ES_PM_ASSESSMENT_EXPAND", "Expand")}
+          {open ? tr("ES_PM_ASSESSMENT_COLLAPSE", "Collapse") : tr("ES_PM_ASSESSMENT_EXPAND", "Expand")}
           {open ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
         </button>
       </div>
       <div className="livelihood-card border-l-4 border-l-brand-primary px-6 py-4">
-        <h3 id={`${contentId}-title`} className="livelihood-group-title">
-          {section.title || translateOr(t, "ES_PM_ASSESSMENT_UNTITLED_SECTION", "Untitled section")}
-        </h3>
+        {builder ? (
+          <Input
+            id={`${contentId}-title`}
+            className="h-10 text-lg font-semibold md:text-lg"
+            value={section.title}
+            placeholder={tr("ES_PM_ASSESSMENT_SECTION_TITLE", "Section title")}
+            aria-label={`${tr("ES_PM_ASSESSMENT_SECTION_TITLE", "Section title")} ${index + 1}`}
+            onChange={(event) => builder.dispatch({ type: "setSectionTitle", sectionCode: section.code, title: event.target.value })}
+          />
+        ) : (
+          <h3 id={`${contentId}-title`} className="livelihood-group-title">
+            {section.title || tr("ES_PM_ASSESSMENT_UNTITLED_SECTION", "Untitled section")}
+          </h3>
+        )}
       </div>
       {open ? (
         <div id={contentId} className="space-y-3">
           {section.questions.length === 0 ? (
-            <p className="text-sm text-ink-600">{translateOr(t, "ES_PM_ASSESSMENT_NO_QUESTIONS", "No questions in this section yet.")}</p>
+            <>
+              <p className="text-sm text-ink-600">{tr("ES_PM_ASSESSMENT_NO_QUESTIONS", "No questions in this section yet.")}</p>
+              {addLinks()}
+            </>
           ) : (
-            section.questions.map((question) => <QuestionCard key={question.id} form={form} question={question} />)
+            section.questions.map((question) =>
+              builder?.selectedId === question.id ? (
+                <div key={question.id} className="space-y-3">
+                  <article
+                    className="livelihood-card border-l-4 border-l-brand-primary px-6 py-5 shadow-active"
+                    data-question-id={question.id}
+                    aria-label={`${question.id} ${question.label}`}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-medium text-ink-600">{question.id}</span>
+                      <button
+                        type="button"
+                        className="livelihood-link-button"
+                        onClick={() => builder.dispatch({ type: "select", questionId: null })}
+                      >
+                        {tr("ES_PM_ASSESSMENT_DONE", "Done")}
+                      </button>
+                    </div>
+                    <QuestionEditor form={form} question={question} dispatch={builder.dispatch} onDelete={builder.onDeleteQuestion} />
+                  </article>
+                  {addLinks(question.id)}
+                </div>
+              ) : (
+                <QuestionCard
+                  key={question.id}
+                  form={form}
+                  question={question}
+                  onEdit={builder ? () => builder.dispatch({ type: "select", questionId: question.id }) : undefined}
+                />
+              ),
+            )
           )}
         </div>
       ) : null}

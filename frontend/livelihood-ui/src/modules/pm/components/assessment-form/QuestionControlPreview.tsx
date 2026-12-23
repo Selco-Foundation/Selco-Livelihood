@@ -2,6 +2,7 @@ import { translateOr, useTranslate } from "@/shared";
 import { Checkbox, RadioGroup, RadioGroupItem } from "@/ui";
 import { Camera, ChevronDown, ImageIcon, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
 import type { FormQuestion, SectorListName } from "../../types/assessment-form";
 
 /**
@@ -12,13 +13,6 @@ import type { FormQuestion, SectorListName } from "../../types/assessment-form";
 
 const SLOTS = ["4 AM", "8 AM", "12 PM", "4 PM", "8 PM", "12 AM"];
 
-const SECTOR_LIST_TEXT: Record<SectorListName, [key: string, fallback: string]> = {
-  VALUE_CHAIN: ["ES_PM_ASSESSMENT_LIST_VALUE_CHAIN", "What they grow, rear or make, grouped by value chain (follows the sector)"],
-  SCALE_UNITS: ["ES_PM_ASSESSMENT_LIST_SCALE_UNITS", "Scale units of the sector (acres, animals, machines…)"],
-  OUTPUT_UNITS: ["ES_PM_ASSESSMENT_LIST_OUTPUT_UNITS", "Output units of the sector (kg, litres…)"],
-  RECOMMENDED_SOLUTIONS: ["ES_PM_ASSESSMENT_LIST_SOLUTIONS", "Recommended solutions of the sector"],
-  SELECTED_ITEMS: ["ES_PM_ASSESSMENT_LIST_SELECTED_ITEMS", "The items picked in B1b"],
-};
 
 function Field({ children, className = "" }: Readonly<{ children?: ReactNode; className?: string }>) {
   return (

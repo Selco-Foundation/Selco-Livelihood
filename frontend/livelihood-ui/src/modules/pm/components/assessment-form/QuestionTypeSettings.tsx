@@ -1,0 +1,283 @@
+import { translateOr, useTranslate } from "@/shared";
+import { Button, Checkbox, Input, Label, toast } from "@/ui";
+import { ImagePlus, X } from "lucide-react";
+import { type Dispatch, useRef } from "react";
+import { MAX_IMAGE_BYTES, SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
+import type { FormQuestion } from "../../types/assessment-form";
+import { hasOwnOptions } from "../../utils/assessment-form";
+import type { BuilderAction } from "../../utils/form-builder";
+
+/** Reads an image file as a data URL (images stay in the browser for now), refusing big files. */
+export function readImageFile(file: File | undefined, tooBig: () => void, done: (dataUrl: string) => void) {
+  if (!file) return;
+  if (file.size > MAX_IMAGE_BYTES) {
+    tooBig();
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => done(String(reader.result));
+  reader.readAsDataURL(file);
+}
+
+const splitList = (value: string) =>
+  value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+interface QuestionTypeSettingsProps {
+  question: FormQuestion;
+  dispatch: Dispatch<BuilderAction>;
+}
+
+/** The settings that depend on the field type: options, units, limits, photo tags. */
+export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTypeSettingsProps>) {
+  const { t } = useTranslate();
+  const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
+  const id = question.id;
+  const tooBig = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_TOO_BIG", "The picture is too big. Use one under 1 MB."));
+  const optionsRef = useRef<HTMLDivElement>(null);
+  // Puts the cursor in the option that was just added.
+  const addOption = () => {
+    dispatch({ type: "addOption", questionId: id, label: "" });
+    setTimeout(() => {
+      const inputs = optionsRef.current?.querySelectorAll<HTMLInputElement>("[data-option-input]");
+      inputs?.[inputs.length - 1]?.focus();
+    }, 0);
+  };
+
+  if (question.optionsFrom) {
+    const [key, fallback] = SECTOR_LIST_TEXT[question.optionsFrom];
+    return (
+      <p className="text-sm text-ink-600">
+        {tr("ES_PM_ASSESSMENT_LIST_FROM", "List comes from:")} {tr(key, fallback)}
+      </p>
+    );
+  }
+
+  if (hasOwnOptions(question)) {
+    const locked = Boolean(question.locked);
+    const marker = (index: number) =>
+      ({ single: "○", multi: "☐", dropdown: `${index + 1}.`, grouped: "•" } as Record<string, string>)[question.type] ?? "";
+    return (
+      <div className="space-y-2" ref={optionsRef}>
+        <Label className="text-sm font-medium">{tr("ES_PM_ASSESSMENT_OPTIONS", "Options")}</Label>
+        {(question.options ?? []).map((option, index) => (
+          <div key={option.code} className="flex max-w-2xl items-center gap-2">
+            {question.type === "picture" ? (
+              option.image ? (
+                <span className="relative">
+                  <img src={option.image} alt="" className="size-9 rounded-[4px] border border-border object-cover" />
+                  {locked ? null : (
+                    <button
+                      type="button"
+                      className="absolute -top-1.5 -right-1.5 rounded-full bg-card p-0.5 text-ink-600 shadow-default"
+                      aria-label={tr("ES_PM_ASSESSMENT_REMOVE_PICTURE", "Remove picture")}
+                      onClick={() => dispatch({ type: "updateOption", questionId: id, index, image: null })}
+                    >
+                      <X className="size-3" />
+                    </button>
+                  )}
+                </span>
+              ) : (
+                <label
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-dashed border-input text-brand-primary"
+                  title={tr("ES_PM_ASSESSMENT_ADD_PICTURE", "Add a picture")}
+                >
+                  <ImagePlus className="size-4" aria-hidden="true" />
+                  <span className="sr-only">{tr("ES_PM_ASSESSMENT_ADD_PICTURE", "Add a picture")}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    disabled={locked}
+                    onChange={(event) =>
+                      readImageFile(event.target.files?.[0], tooBig, (image) =>
+                        dispatch({ type: "updateOption", questionId: id, index, image }),
+                      )
+                    }
+                  />
+                </label>
+              )
+            ) : (
+              <span className="w-6 shrink-0 text-center text-sm text-ink-600" aria-hidden="true">
+                {marker(index)}
+              </span>
+            )}
+            <Input
+              data-option-input
+              className="h-9 flex-1"
+              value={option.label}
+              disabled={locked}
+              placeholder={`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} ${index + 1}`}
+              aria-label={`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} ${index + 1}`}
+              onChange={(event) => dispatch({ type: "updateOption", questionId: id, index, label: event.target.value })}
+            />
+            {locked ? null : (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${tr("ES_PM_ASSESSMENT_REMOVE_OPTION", "Remove option")} ${index + 1}`}
+                onClick={() => dispatch({ type: "removeOption", questionId: id, index })}
+              >
+                <X />
+              </Button>
+            )}
+          </div>
+        ))}
+        {locked ? (
+          <p className="text-xs text-ink-600">
+            {tr("ES_PM_ASSESSMENT_LOCKED_OPTIONS", "This question is locked: its options cannot change.")}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-6 pt-1">
+            <button type="button" className="livelihood-link-button" onClick={addOption}>
+              + {tr("ES_PM_ASSESSMENT_ADD_OPTION", "Add option")}
+            </button>
+            {question.type === "picture" ? null : (
+              <Label className="flex items-center gap-2 text-sm font-normal">
+                <Checkbox
+                  checked={Boolean(question.allowOther)}
+                  onCheckedChange={(checked) => dispatch({ type: "updateQuestion", questionId: id, patch: { allowOther: checked === true } })}
+                />
+                {tr("ES_PM_ASSESSMENT_ALLOW_OTHER", "Add \"Other\" with a text box")}
+              </Label>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  switch (question.type) {
+    case "number":
+      return (
+        <div className="grid max-w-xl grid-cols-3 gap-3">
+          <NumberField label={tr("ES_PM_ASSESSMENT_SMALLEST", "Smallest")} value={question.min} onChange={(min) => dispatch({ type: "updateQuestion", questionId: id, patch: { min } })} />
+          <NumberField label={tr("ES_PM_ASSESSMENT_LARGEST", "Largest")} value={question.max} onChange={(max) => dispatch({ type: "updateQuestion", questionId: id, patch: { max } })} />
+          <NumberField
+            label={tr("ES_PM_ASSESSMENT_CHECK_ABOVE", "Ask to check above")}
+            value={question.warnAbove}
+            onChange={(warnAbove) => dispatch({ type: "updateQuestion", questionId: id, patch: { warnAbove } })}
+          />
+        </div>
+      );
+
+    case "numunit":
+    case "qty":
+      return (
+        <div className="grid max-w-xl gap-3">
+          {question.unitsFrom ? (
+            <p className="text-sm text-ink-600">
+              {tr("ES_PM_ASSESSMENT_UNITS", "Units")}: {tr(...SECTOR_LIST_TEXT[question.unitsFrom])}
+            </p>
+          ) : (
+            <ListField
+              key={`${id}-units`}
+              label={tr("ES_PM_ASSESSMENT_UNITS_PICK", "Units the assessor can pick")}
+              value={question.units}
+              onCommit={(units) => dispatch({ type: "updateQuestion", questionId: id, patch: { units } })}
+            />
+          )}
+          {question.type === "qty" ? (
+            <ListField
+              key={`${id}-periods`}
+              label={tr("ES_PM_ASSESSMENT_PERIODS", "Periods")}
+              value={question.periods}
+              onCommit={(periods) => dispatch({ type: "updateQuestion", questionId: id, patch: { periods } })}
+            />
+          ) : null}
+        </div>
+      );
+
+    case "text":
+      return (
+        <Label className="flex items-center gap-2 text-sm font-normal">
+          <Checkbox
+            checked={Boolean(question.multiline)}
+            onCheckedChange={(checked) => dispatch({ type: "updateQuestion", questionId: id, patch: { multiline: checked === true } })}
+          />
+          {tr("ES_PM_ASSESSMENT_ALLOW_LONG", "Allow a long answer (several lines)")}
+        </Label>
+      );
+
+    case "photo":
+      return (
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">{tr("ES_PM_ASSESSMENT_PHOTO_TAGS", "Photo tags")}</Label>
+          {(question.photoTags ?? []).map((tag, index) => (
+            <div key={tag.code} className="flex max-w-2xl flex-wrap items-center gap-2">
+              <Input
+                className="h-9 min-w-48 flex-1"
+                value={tag.label}
+                aria-label={`${tr("ES_PM_ASSESSMENT_TAG", "Tag")} ${index + 1}`}
+                onChange={(event) => dispatch({ type: "updatePhotoTag", questionId: id, index, patch: { label: event.target.value } })}
+              />
+              <span className="text-xs text-ink-600">{tr("ES_PM_ASSESSMENT_MIN", "Min")}</span>
+              <Input
+                type="number"
+                min={0}
+                className="h-9 w-20"
+                value={tag.min}
+                aria-label={`${tag.label} ${tr("ES_PM_ASSESSMENT_MIN", "Min")}`}
+                onChange={(event) => dispatch({ type: "updatePhotoTag", questionId: id, index, patch: { min: Number(event.target.value) || 0 } })}
+              />
+              <span className="text-xs text-ink-600">{tr("ES_PM_ASSESSMENT_MAX", "Max")}</span>
+              <Input
+                type="number"
+                min={0}
+                className="h-9 w-20"
+                value={tag.max}
+                aria-label={`${tag.label} ${tr("ES_PM_ASSESSMENT_MAX", "Max")}`}
+                onChange={(event) => dispatch({ type: "updatePhotoTag", questionId: id, index, patch: { max: Number(event.target.value) || 0 } })}
+              />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${tr("ES_PM_ASSESSMENT_REMOVE_TAG", "Remove tag")} ${tag.label}`}
+                onClick={() => dispatch({ type: "removePhotoTag", questionId: id, index })}
+              >
+                <X />
+              </Button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="livelihood-link-button"
+            onClick={() => dispatch({ type: "addPhotoTag", questionId: id, label: tr("ES_PM_ASSESSMENT_NEW_TAG", "New tag") })}
+          >
+            + {tr("ES_PM_ASSESSMENT_ADD_TAG", "Add tag")}
+          </button>
+        </div>
+      );
+
+    default:
+      return null;
+  }
+}
+
+function NumberField({ label, value, onChange }: Readonly<{ label: string; value?: number; onChange: (value: number | undefined) => void }>) {
+  return (
+    <Label className="flex flex-col items-start gap-1 text-sm font-medium">
+      {label}
+      <Input
+        type="number"
+        className="h-9"
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value === "" ? undefined : Number(event.target.value))}
+      />
+    </Label>
+  );
+}
+
+/** Comma-separated list, saved when the field loses focus so typing "kg, " is not cut short. */
+function ListField({ label, value, onCommit }: Readonly<{ label: string; value?: string[]; onCommit: (value: string[]) => void }>) {
+  const { t } = useTranslate();
+  return (
+    <Label className="flex flex-col items-start gap-1 text-sm font-medium">
+      {label}
+      <Input className="h-9" defaultValue={(value ?? []).join(", ")} onBlur={(event) => onCommit(splitList(event.target.value))} />
+      <span className="text-xs font-normal text-ink-600">{translateOr(t, "ES_PM_ASSESSMENT_COMMA_HINT", "Separate with commas.")}</span>
+    </Label>
+  );
+}

@@ -8,10 +8,12 @@ import { QuestionControlPreview } from "./QuestionControlPreview";
 interface QuestionCardProps {
   form: AssessmentForm;
   question: FormQuestion;
+  /** Builder only: opens the question's editor. */
+  onEdit?: () => void;
 }
 
 /** One question in read mode: text, help, image, input preview and its chips. */
-export function QuestionCard({ form, question }: Readonly<QuestionCardProps>) {
+export function QuestionCard({ form, question, onEdit }: Readonly<QuestionCardProps>) {
   const { t } = useTranslate();
   const translate = (key: string, fallback: string) => translateOr(t, key, fallback);
   const ruleText = question.rule ? describeRule(form, question.rule, translate) : "";
@@ -21,9 +23,14 @@ export function QuestionCard({ form, question }: Readonly<QuestionCardProps>) {
 
   return (
     <article
-      className="livelihood-card space-y-3 px-6 py-5"
+      className={
+        onEdit
+          ? "livelihood-card cursor-pointer space-y-3 px-6 py-5 transition-colors hover:border-primary-100"
+          : "livelihood-card space-y-3 px-6 py-5"
+      }
       data-question-id={question.id}
       aria-label={`${question.id} ${question.label}`}
+      onClick={onEdit}
     >
       <div className={question.shown ? "space-y-3" : "space-y-3 opacity-60"}>
         <div className="space-y-1">
@@ -53,6 +60,18 @@ export function QuestionCard({ form, question }: Readonly<QuestionCardProps>) {
           <Badge variant="info" className="h-auto min-h-6 whitespace-normal" title={ruleText}>
             {ruleText}
           </Badge>
+        ) : null}
+        {onEdit ? (
+          <button
+            type="button"
+            className="livelihood-link-button ml-auto"
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit();
+            }}
+          >
+            {translate("ES_PM_ASSESSMENT_EDIT", "Edit")}
+          </button>
         ) : null}
         {usedByShown.length > 0 ? (
           <Badge variant="warning">
