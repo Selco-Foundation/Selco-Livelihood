@@ -445,12 +445,12 @@ public class ActivityValidator {
             throw new CustomException(errorMap);
     }
 
-    /* Validates the summary request: a logged-in user and a tenant; the search criteria are optional */
-    public void validateSummaryRequest(ActivityFacilitySearchRequest request, String tenantId) {
+    /* Validates a request whose search criteria are optional (summary, filter options): a logged-in user and a tenant */
+    public void validateOptionalCriteriaRequest(ActivityFacilitySearchRequest request, String tenantId) {
         validateRequestInfo(request.getRequestInfo());
         if (StringUtils.isBlank(tenantId)) {
-            log.error("tenantId is mandatory parameter in activity summary");
-            throw new CustomException("SUMMARY.TENANT_ID", "tenantId is mandatory for activity summary");
+            log.error("tenantId is mandatory parameter");
+            throw new CustomException("TENANT_ID", "tenantId is mandatory");
         }
     }
 

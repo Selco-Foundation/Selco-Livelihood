@@ -35,17 +35,19 @@ public class ActivityApiController {
     private final FacilityWorkflowService facilityWorkflowService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final CentreSearchService centreSearchService;
+    private final FilterOptionsService filterOptionsService;
 
     @Autowired
     public ActivityApiController(HttpServletRequest httpServletRequest,
                                  ActivityService activityService, ActivityFacilityUsersService facilityUsersService, FacilityWorkflowService facilityWorkflowService, KafkaTemplate<String, Object> kafkaTemplate,
-                                 CentreSearchService centreSearchService) {
+                                 CentreSearchService centreSearchService, FilterOptionsService filterOptionsService) {
         this.httpServletRequest = httpServletRequest;
         this.activityService = activityService;
         this.facilityUsersService = facilityUsersService;
         this.facilityWorkflowService = facilityWorkflowService;
         this.kafkaTemplate = kafkaTemplate;
         this.centreSearchService = centreSearchService;
+        this.filterOptionsService = filterOptionsService;
     }
 
     @RequestMapping(value = "/_create", method = RequestMethod.POST)
@@ -180,6 +182,15 @@ public class ActivityApiController {
     public ResponseEntity<CentreSearchResponse> searchCentres(@Valid @RequestBody ActivityFacilitySearchRequest request,
                                                               @Valid @ModelAttribute URLParams urlParams) {
         CentreSearchResponse response = centreSearchService.search(request, urlParams.getLimit(), urlParams.getOffset(), urlParams.getTenantId());
+        response.setResponseInfo(ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true));
+        return ResponseEntity.ok(response);
+    }
+
+    /** District, block and asset choices for the list filters. Only criteria.statuses is used; the criteria are optional. */
+    @RequestMapping(value = "/_filter-options", method = RequestMethod.POST)
+    public ResponseEntity<FilterOptionsResponse> filterOptions(@RequestBody ActivityFacilitySearchRequest request,
+                                                               @RequestParam String tenantId) {
+        FilterOptionsResponse response = filterOptionsService.getFilterOptions(request, tenantId);
         response.setResponseInfo(ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true));
         return ResponseEntity.ok(response);
     }

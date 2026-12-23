@@ -52,6 +52,9 @@ public class ActivityQueryBuilder {
 
     private static final String CENTRE_PAGE_QUERY = "SELECT fa.facility_id AS facility_id" + ACTIVITY_FROM;
 
+    private static final String FILTER_OPTIONS_QUERY = "SELECT DISTINCT fac.boundary_code AS boundary_code, fa.component_type AS component_type, b.name AS asset_name"
+            + ACTIVITY_FROM + " LEFT JOIN bom b ON b.activity_facility_id = fa.id";
+
     private static final String ASSET_COUNT_QUERY = "SELECT fa.facility_id AS facility_id, COUNT(*) AS total FROM facility_activities fa";
 
     private static final String PAGINATION_WRAPPER_TEMPLATE = "SELECT * FROM " +
@@ -356,6 +359,11 @@ public class ActivityQueryBuilder {
         preparedStmtList.addAll(facilityIds);
         addIsDeletedCondition(preparedStmtList, queryBuilder, false);
         return queryBuilder.append(" GROUP BY fa.facility_id").toString();
+    }
+
+    /** The distinct facility codes and assets behind the caller's rows (BOM is 1:1 with a row): the filter choices. */
+    public String getFilterOptionsQuery(ActivityFacilitySearchRequest request, String tenantId, List<Object> preparedStmtList) {
+        return filteredQuery(FILTER_OPTIONS_QUERY, request, liveRows(tenantId), preparedStmtList);
     }
 
     /* Not-deleted rows of the tenant; the aggregate queries take no paging or change-since filter. */

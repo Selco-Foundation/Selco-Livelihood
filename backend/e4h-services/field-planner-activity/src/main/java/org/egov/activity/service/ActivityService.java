@@ -1161,7 +1161,7 @@ public class ActivityService {
 
     /** Totals per tab status, with the search's scope and any search criteria given; the criteria are optional. */
     public Map<String, Integer> getStatusSummary(ActivityFacilitySearchRequest request, String tenantId) {
-        activityValidator.validateSummaryRequest(request, tenantId);
+        activityValidator.validateOptionalCriteriaRequest(request, tenantId);
         ActivityFacilitySearchCriteria criteria = Optional.ofNullable(request.getCriteria()).orElseGet(ActivityFacilitySearchCriteria::new);
         criteria.setTenantId(tenantId);
         criteria.setStatuses(ActivitySummaryResponse.STATUSES);

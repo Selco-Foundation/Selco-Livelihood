@@ -258,6 +258,21 @@ class ActivityQueryBuilderTest {
         assertEquals(List.of("livelihood%", "ED/1", "ED/2"), params);
     }
 
+    // ---- filter options ----
+
+    @Test
+    void fieldStaffFilterOptionsComeFromOwnRows() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getFilterOptionsQuery(request("FIELD_STAFF", criteria()), "livelihood", params);
+
+        String want = "SELECT DISTINCT fac.boundary_code AS boundary_code, fa.component_type AS component_type, b.name AS asset_name " + FROM
+                + " LEFT JOIN bom b ON b.activity_facility_id = fa.id"
+                + " JOIN activity_facility_users fu ON fu.activityfacilityid = fa.id "
+                + " WHERE fa.tenant_id like ? AND fa.status IN ( ? ) AND fu.userid = ? AND fa.isdeleted = false ";
+        assertEquals(norm(want), norm(sql));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "user-1"), params);
+    }
+
     // ---- helpers ----
 
     private static ActivityFacilitySearchCriteria criteria() {

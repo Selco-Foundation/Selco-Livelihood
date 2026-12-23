@@ -118,7 +118,18 @@ public class ActivityFacilityRepository extends GenericRepository<ActivityFacili
         return counts;
     }
 
+    /** Distinct (facility boundary code, component type, asset name) behind the caller's rows. */
+    public List<FilterOptionRow> getFilterOptionRows(ActivityFacilitySearchRequest request, String tenantId) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getFilterOptionsQuery(request, tenantId, preparedStmtList);
+        return jdbcTemplate.query(query, (rs, rowNum) -> new FilterOptionRow(
+                rs.getString("boundary_code"), rs.getString("component_type"), rs.getString("asset_name")), preparedStmtList.toArray());
+    }
+
     public record CentreTotals(int centres, int assets) {
+    }
+
+    public record FilterOptionRow(String boundaryCode, String componentType, String assetName) {
     }
 
     public List<FacilityStatusAgregation> getStatusFacilitiesAgregation(String fieldPlanId) {
