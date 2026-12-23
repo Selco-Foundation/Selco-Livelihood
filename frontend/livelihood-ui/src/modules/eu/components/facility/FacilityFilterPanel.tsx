@@ -1,5 +1,5 @@
 import { translateOr, useTranslate, type BoundaryHierarchy } from "@/shared";
-import { Button, Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger } from "@/ui";
+import { Button, Checkbox, FILTER_POPOVER_OFFSET, Popover, PopoverContent, PopoverTrigger, ScrollArea, SearchInput, FilterSplitTrigger, cn } from "@/ui";
 
 import { useState } from "react";
 import { cascadeByParent, boundaryDisplayName } from "../../utils/boundary";
@@ -86,6 +86,19 @@ export function FacilityFilterPanel({
     onFilterChange(next);
   }
 
+  // Shown instead of the option list: still loading, failed with nothing cached, or no matches.
+  let optionsMessage: { text: string; isError: boolean } | undefined;
+  if (isBoundaryLoading) {
+    optionsMessage = { text: translateOr(t, "CORE_COMMON_LOADING", "Loading..."), isError: false };
+  } else if (isBoundaryError && !boundaryData) {
+    optionsMessage = {
+      text: translateOr(t, "CS_BOUNDARY_FILTER_FETCH_FAILED", "Could not load the filter options. Please refresh the page."),
+      isError: true,
+    };
+  } else if (visibleOptions.length === 0) {
+    optionsMessage = { text: translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found"), isError: false };
+  }
+
   const hasActiveFilters =
     filters.state.length > 0 ||
     filters.district.length > 0 ||
@@ -135,21 +148,9 @@ export function FacilityFilterPanel({
                 />
                 <ScrollArea className="h-56 pr-3">
                   <div className="space-y-3">
-                    {isBoundaryLoading ? (
-                      <p className="text-sm text-muted-foreground">
-                        {translateOr(t, "CORE_COMMON_LOADING", "Loading...")}
-                      </p>
-                    ) : isBoundaryError && !boundaryData ? (
-                      <p className="text-sm text-destructive">
-                        {translateOr(
-                          t,
-                          "CS_BOUNDARY_FILTER_FETCH_FAILED",
-                          "Could not load the filter options. Please refresh the page.",
-                        )}
-                      </p>
-                    ) : visibleOptions.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
+                    {optionsMessage ? (
+                      <p className={cn("text-sm", optionsMessage.isError ? "text-destructive" : "text-muted-foreground")}>
+                        {optionsMessage.text}
                       </p>
                     ) : (
                       visibleOptions.map((option) => (
