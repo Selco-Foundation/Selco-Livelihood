@@ -20,3 +20,7 @@ export function pmCreateInstallationPlanPath() {
 export function pmEditAmcPath() {
   return `/${contextPath()}${PM_ROUTES.editAmc}`;
 }
+
+export function pmAssessmentFormsPath() {
+  return `/${contextPath()}${PM_ROUTES.assessmentForms}`;
+}

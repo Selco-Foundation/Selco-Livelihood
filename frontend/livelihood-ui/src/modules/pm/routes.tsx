@@ -9,10 +9,11 @@ import {
 } from "@/shared";
 import type { AnyRoute } from "@tanstack/react-router";
 import { createRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
-import { FolderKanban } from "lucide-react";
+import { ClipboardList, FolderKanban } from "lucide-react";
 import { PmKpis } from "./components/PmKpis";
 import { PmOverview } from "./components/PmOverview";
 import { PM_ROUTES } from "./constants/routes";
+import { AssessmentFormsPage } from "./pages/employee/AssessmentFormsPage";
 import { CreateInstallationPlanPage } from "./pages/employee/CreateInstallationPlanPage";
 import { CreateProjectPage } from "./pages/employee/CreateProjectPage";
 import { EditAmcPage } from "./pages/employee/EditAmcPage";
@@ -72,6 +73,7 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
   const projectDetailsPath = `/${basePath}${PM_ROUTES.projectDetails}`;
   const createInstallationPlanPath = `/${basePath}${PM_ROUTES.createInstallationPlan}`;
   const editAmcPath = `/${basePath}${PM_ROUTES.editAmc}`;
+  const assessmentFormsPath = `/${basePath}${PM_ROUTES.assessmentForms}`;
   const homePath = `/${basePath}/employee`;
 
   // Parent route — loads rainmaker-pm translations and gates the whole PM
@@ -149,6 +151,12 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
     component: EditAmcPage,
   });
 
+  const assessmentFormsRoute = createRoute({
+    getParentRoute: () => pmParentRoute,
+    path: assessmentFormsPath,
+    component: AssessmentFormsPage,
+  });
+
   return {
     routes: [
       pmParentRoute,
@@ -158,6 +166,7 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
       projectDetailsRoute,
       createInstallationPlanRoute,
       editAmcRoute,
+      assessmentFormsRoute,
     ],
     navItems: [
       {
@@ -167,6 +176,14 @@ function createPmRoutes(employeeLayoutRoute: AnyRoute) {
         to: myProjectsPath,
         icon: FolderKanban,
         matchPrefixes: [createProjectPath],
+        roles: [PROJECT_MANAGER_ROLE],
+      },
+      {
+        id: "pm-assessment-forms",
+        label: "Assessment Forms",
+        labelKey: "ES_PM_ASSESSMENT_FORMS",
+        to: assessmentFormsPath,
+        icon: ClipboardList,
         roles: [PROJECT_MANAGER_ROLE],
       },
     ],
