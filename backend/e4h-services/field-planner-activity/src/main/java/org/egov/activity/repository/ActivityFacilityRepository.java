@@ -17,7 +17,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
@@ -78,6 +80,17 @@ public class ActivityFacilityRepository extends GenericRepository<ActivityFacili
         Integer count = jdbcTemplate.queryForObject(query, preparedStatement.toArray(), Integer.class);
         log.info("Total FieldPlans count is : " + count);
         return count;
+    }
+
+    /** Status -> number of rows the caller would see on that status's search tab. */
+    public Map<String, Integer> getStatusSummary(ActivityFacilitySearchRequest request, String tenantId) {
+        List<Object> preparedStmtList = new ArrayList<>();
+        String query = queryBuilder.getStatusSummaryQuery(request, tenantId, preparedStmtList);
+        Map<String, Integer> totals = new HashMap<>();
+        jdbcTemplate.query(query, rs -> {
+            totals.put(rs.getString("status"), rs.getInt("total"));
+        }, preparedStmtList.toArray());
+        return totals;
     }
 
     public List<FacilityStatusAgregation> getStatusFacilitiesAgregation(String fieldPlanId) {

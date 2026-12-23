@@ -175,6 +175,33 @@ class ActivityQueryBuilderTest {
         return sql.substring(start, sql.indexOf(" ,", start)).trim();
     }
 
+    // ---- summary ----
+
+    @Test
+    void fieldStaffSummaryCountsOwnRowsPerStatus() {
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getStatusSummaryQuery(request("FIELD_STAFF", criteria()), "livelihood", params);
+
+        String want = "SELECT fa.status AS status, COUNT(DISTINCT fa.id) AS total " + FROM
+                + " JOIN activity_facility_users fu ON fu.activityfacilityid = fa.id "
+                + " WHERE fa.tenant_id like ? AND fa.status IN ( ? ) AND fu.userid = ? AND fa.isdeleted = false GROUP BY fa.status";
+        assertEquals(norm(want), norm(sql));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "user-1"), params);
+    }
+
+    @Test
+    void managerSummaryHasNoUserJoinAndKeepsFilters() {
+        ActivityFacilitySearchCriteria c = criteria();
+        c.setBlockCodes(List.of("INDIA_KA_UK_SIRSI"));
+        List<Object> params = new ArrayList<>();
+        String sql = builder.getStatusSummaryQuery(request("PROJECT_MANAGER", c), "livelihood", params);
+
+        assertFalse(norm(sql).contains("activity_facility_users"));
+        assertTrue(norm(sql).contains(norm("starts_with(fac.boundary_code, ?)")));
+        assertTrue(norm(sql).endsWith(norm("fa.isdeleted = false GROUP BY fa.status")));
+        assertEquals(List.of("livelihood%", "ASSIGNED_TO_FIELD_STAFF", "INDIA_KA_UK_SIRSI_"), params);
+    }
+
     // ---- helpers ----
 
     private static ActivityFacilitySearchCriteria criteria() {

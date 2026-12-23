@@ -163,6 +163,15 @@ public class ActivityApiController {
         return ResponseEntity.ok(projectResponse);
     }
 
+    /** Home tab counts in one call. Same body as _search, but the criteria are optional and there is no paging. */
+    @RequestMapping(value = "/_summary", method = RequestMethod.POST)
+    public ResponseEntity<ActivitySummaryResponse> summary(@RequestBody ActivityFacilitySearchRequest request,
+                                                           @RequestParam String tenantId) {
+        Map<String, Integer> totals = activityService.getStatusSummary(request, tenantId);
+        ResponseInfo responseInfo = ResponseInfoFactory.createResponseInfo(request.getRequestInfo(), true);
+        return ResponseEntity.ok(ActivitySummaryResponse.of(responseInfo, totals));
+    }
+
     @RequestMapping(value = "/_assign-activity", method = RequestMethod.POST)
     public ResponseEntity<ActivityAssignmentResponse> activityAssignmentV1CreatePost(@ApiParam(value = "Capture linkage of Project and facility.", required = true) @Valid @RequestBody ActivityAssignmentBulkRequest request) {
 

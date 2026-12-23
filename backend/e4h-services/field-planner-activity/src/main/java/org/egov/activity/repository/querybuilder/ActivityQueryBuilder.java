@@ -46,6 +46,8 @@ public class ActivityQueryBuilder {
             "FROM facility_activities fa where fa.isdeleted = false ";
     private static final String ACTIVITY_COUNT_QUERY = "SELECT COUNT(*)" + ACTIVITY_FROM;
 
+    private static final String STATUS_SUMMARY_QUERY = "SELECT fa.status AS status, COUNT(DISTINCT fa.id) AS total" + ACTIVITY_FROM;
+
     private static final String PAGINATION_WRAPPER_TEMPLATE = "SELECT * FROM " +
             "(SELECT *, DENSE_RANK() OVER (ORDER BY %s %s , fa_facilityactivityid) offset_ FROM " +
             "({})" +
@@ -325,6 +327,12 @@ public class ActivityQueryBuilder {
         criteria.setCountQuery(true);
         URLParams urlParams = URLParams.builder().tenantId(tenantId).includeDeleted(includeDeleted).lastChangedSince(lastChangedSince).build();
         return getActivityFacilitySearchQuery(activityFacilities, urlParams, preparedStatement);
+    }
+
+    /** Rows per status, with the same scope and filters as the search, so each total equals that tab's search count. */
+    public String getStatusSummaryQuery(ActivityFacilitySearchRequest request, String tenantId, List<Object> preparedStmtList) {
+        URLParams urlParams = URLParams.builder().tenantId(tenantId).includeDeleted(false).build();
+        return filteredQuery(STATUS_SUMMARY_QUERY, request, urlParams, preparedStmtList) + " GROUP BY fa.status";
     }
 
     private String createQuery(Collection<String> ids) {

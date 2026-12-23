@@ -1159,6 +1159,17 @@ public class ActivityService {
         return activityFacilityRepository.getActivitiesFacilityCount(request, tenantId, lastChangedSince, includeDeleted);
     }
 
+    /** Totals per tab status, with the search's scope and any search criteria given; the criteria are optional. */
+    public Map<String, Integer> getStatusSummary(ActivityFacilitySearchRequest request, String tenantId) {
+        activityValidator.validateSummaryRequest(request, tenantId);
+        ActivityFacilitySearchCriteria criteria = Optional.ofNullable(request.getCriteria()).orElseGet(ActivityFacilitySearchCriteria::new);
+        criteria.setTenantId(tenantId);
+        criteria.setStatuses(ActivitySummaryResponse.STATUSES);
+        request.setCriteria(criteria);
+        prepareSearch(criteria);
+        return activityFacilityRepository.getStatusSummary(request, tenantId);
+    }
+
     public Integer countAllAssignedActivities(ActivityAssignmentSearchRequest request, String tenantId, Long lastChangedSince, Boolean includeDeleted) {
         return activityAssignmentRepository.getActivitiesCount(request, tenantId, lastChangedSince, includeDeleted);
     }
