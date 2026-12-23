@@ -1,4 +1,5 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { renderHookWithClient } from "../../../test/query-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
 import { useFacilityIngestion } from "./use-facility-ingestion";
@@ -35,10 +36,11 @@ afterEach(() => {
   useAuthStore.setState({ accessToken: null, user: null });
 });
 
+
 describe("useFacilityIngestion", () => {
   it("downloads the facility template for the given project/geography when ready", async () => {
     vi.mocked(downloadFacilityIngestionTemplate).mockResolvedValue({ blob: new Blob(["x"]), filename: "f.xlsx" });
-    const { result } = renderHook(() => useFacilityIngestion("project-1", geography));
+    const { result } = renderHookWithClient(() => useFacilityIngestion("project-1", geography));
 
     await act(async () => result.current.downloadTemplate());
 
@@ -47,7 +49,7 @@ describe("useFacilityIngestion", () => {
   });
 
   it("is not ready (download does nothing) when projectId is undefined", async () => {
-    const { result } = renderHook(() => useFacilityIngestion(undefined, geography));
+    const { result } = renderHookWithClient(() => useFacilityIngestion(undefined, geography));
 
     await act(async () => result.current.downloadTemplate());
 
@@ -57,12 +59,15 @@ describe("useFacilityIngestion", () => {
   it("validates and then creates/updates the project on a clean upload", async () => {
     vi.mocked(validateFacilitiesExcel).mockResolvedValue({ file: { blob: new Blob(["v"]), filename: "v.xlsx" }, errorCount: 0 });
     vi.mocked(createFacilitiesAndUpdateProject).mockResolvedValue({ blob: new Blob(["r"]), filename: "r.xlsx" });
-    const { result } = renderHook(() => useFacilityIngestion("project-1", geography));
+    const { result, queryClient } = renderHookWithClient(() => useFacilityIngestion("project-1", geography));
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     await act(async () => result.current.uploadAndValidate(new File(["x"], "sites.xlsx")));
 
     expect(validateFacilitiesExcel).toHaveBeenCalledWith(expect.any(File), "project-1", "token-1", { uuid: "u1" });
     expect(createFacilitiesAndUpdateProject).toHaveBeenCalled();
     expect(result.current.status).toBe("done");
+    // New sites are new Facility boundaries: the cached boundary tree is refreshed.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["boundary-hierarchy"] });
   });
 });

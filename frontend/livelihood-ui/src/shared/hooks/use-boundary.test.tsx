@@ -69,3 +69,26 @@ describe("useBoundary", () => {
     await waitFor(() => expect(fetchBoundaryRelations).not.toHaveBeenCalled());
   });
 });
+
+describe("refreshBoundaryHierarchy", () => {
+  it("invalidates the boundary tree now and once more after the persister delay", async () => {
+    vi.useFakeTimers();
+    try {
+      const { QueryClient } = await import("@tanstack/react-query");
+      const { refreshBoundaryHierarchy, BOUNDARY_PERSIST_DELAY_MS, BOUNDARY_HIERARCHY_QUERY_KEY } = await import(
+        "./use-boundary"
+      );
+      const queryClient = new QueryClient();
+      const invalidate = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+
+      refreshBoundaryHierarchy(queryClient);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(invalidate).toHaveBeenLastCalledWith({ queryKey: BOUNDARY_HIERARCHY_QUERY_KEY });
+
+      vi.advanceTimersByTime(BOUNDARY_PERSIST_DELAY_MS);
+      expect(invalidate).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
