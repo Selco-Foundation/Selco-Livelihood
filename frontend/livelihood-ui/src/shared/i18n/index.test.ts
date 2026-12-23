@@ -16,6 +16,10 @@ vi.mock("../api/localization", () => ({
   fetchLocalization: vi.fn(),
 }));
 
+vi.mock("../api/mdms", () => ({
+  fetchLocalizationRefreshConfig: vi.fn(),
+}));
+
 vi.mock("./module-cache", () => ({
   getLoadedModulesForLocale: vi.fn(() => []),
   getAllKnownModules: vi.fn(() => []),
@@ -23,6 +27,8 @@ vi.mock("./module-cache", () => ({
   removeModuleFromLocale: vi.fn(),
   readModulePayload: vi.fn(() => null),
   writeModulePayload: vi.fn(),
+  readModuleFetchedAt: vi.fn(() => null),
+  writeModuleFetchedAt: vi.fn(),
 }));
 
 vi.mock("./locale-persistence", () => ({
@@ -31,17 +37,27 @@ vi.mock("./locale-persistence", () => ({
 }));
 
 import { fetchLocalization } from "../api/localization";
+import { fetchLocalizationRefreshConfig } from "../api/mdms";
 import { useAuthStore } from "../stores/auth-store";
 import {
   getAllKnownModules,
   getLoadedModulesForLocale,
   markModuleLoaded,
+  readModuleFetchedAt,
   readModulePayload,
   removeModuleFromLocale,
+  writeModuleFetchedAt,
   writeModulePayload,
 } from "./module-cache";
 import { persistActiveLocale } from "./locale-persistence";
-import { initI18n, loadModules, reloadModule, setLocale } from "./index";
+import { resetRefreshConfig } from "./refresh-config";
+import {
+  initI18n,
+  loadModules,
+  reloadModule,
+  setLocale,
+  settleBackgroundRefreshes,
+} from "./index";
 
 const mockedFetchLocalization = vi.mocked(fetchLocalization);
 const mockedGetLoadedModulesForLocale = vi.mocked(getLoadedModulesForLocale);
@@ -51,10 +67,19 @@ const mockedMarkModuleLoaded = vi.mocked(markModuleLoaded);
 const mockedWriteModulePayload = vi.mocked(writeModulePayload);
 const mockedRemoveModuleFromLocale = vi.mocked(removeModuleFromLocale);
 const mockedPersistActiveLocale = vi.mocked(persistActiveLocale);
+const mockedReadModuleFetchedAt = vi.mocked(readModuleFetchedAt);
+const mockedWriteModuleFetchedAt = vi.mocked(writeModuleFetchedAt);
+const mockedFetchRefreshConfig = vi.mocked(fetchLocalizationRefreshConfig);
+
+const MINUTE = 60_000;
 
 describe("shared/i18n/index", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await settleBackgroundRefreshes();
     vi.clearAllMocks();
+    resetRefreshConfig();
+    mockedFetchRefreshConfig.mockResolvedValue([]);
+    mockedReadModuleFetchedAt.mockReturnValue(null);
     mockI18n.use.mockReturnValue(mockI18n);
     mockI18n.init.mockResolvedValue(undefined);
     mockI18n.changeLanguage.mockResolvedValue(undefined);
@@ -81,13 +106,16 @@ describe("shared/i18n/index", () => {
         ES_HELLO: "Hello",
       });
       expect(mockedMarkModuleLoaded).toHaveBeenCalledWith("en_IN", "rainmaker-im");
+      expect(mockedWriteModuleFetchedAt).toHaveBeenCalledWith("en_IN", "rainmaker-im");
     });
 
-    it("applies the cached payload without refetching when the module is already loaded", async () => {
+    it("applies the cached payload without refetching when the module is already loaded and recently downloaded", async () => {
       mockedGetLoadedModulesForLocale.mockReturnValue(["rainmaker-im"]);
       mockedReadModulePayload.mockReturnValue({ ES_HELLO: "Cached hello" });
+      mockedReadModuleFetchedAt.mockReturnValue(Date.now() - MINUTE);
 
       await loadModules(["rainmaker-im"], "en_IN", "pb.amritsar");
+      await settleBackgroundRefreshes();
 
       expect(mockedFetchLocalization).not.toHaveBeenCalled();
       expect(mockI18n.addResources).toHaveBeenCalledWith("en_IN", "translations", {
@@ -207,6 +235,239 @@ describe("shared/i18n/index", () => {
       );
       expect(mockI18n.changeLanguage).toHaveBeenCalledWith("hi_IN");
       expect(mockedPersistActiveLocale).toHaveBeenCalledWith("hi_IN");
+    });
+  });
+
+  describe("background refresh of saved modules", () => {
+    let fetchedAt: Map<string, number>;
+
+    function saveModules(...modules: string[]) {
+      mockedGetLoadedModulesForLocale.mockReturnValue(modules);
+      mockedReadModulePayload.mockImplementation((_locale, module) => ({ [`SAVED_${module}`]: "saved" }));
+    }
+
+    function setRefreshConfig(record: Record<string, unknown>) {
+      mockedFetchRefreshConfig.mockResolvedValue([{ code: "DEFAULT", ...record }]);
+    }
+
+    function downloadedModules(): string[] {
+      return mockedFetchLocalization.mock.calls.map(([params]) => params.modules[0]);
+    }
+
+    beforeEach(() => {
+      fetchedAt = new Map();
+      mockedReadModuleFetchedAt.mockImplementation((locale, module) => fetchedAt.get(`${locale}|${module}`) ?? null);
+      mockedWriteModuleFetchedAt.mockImplementation((locale, module) => {
+        fetchedAt.set(`${locale}|${module}`, Date.now());
+      });
+      mockedFetchLocalization.mockResolvedValue({ SAVED_X: "fresh" });
+    });
+
+    it("applies the saved copy and returns before the background download finishes", async () => {
+      saveModules("rainmaker-livelihood");
+      let finishDownload: (value: Record<string, string>) => void = () => {};
+      mockedFetchLocalization.mockReturnValue(
+        new Promise((resolve) => {
+          finishDownload = resolve;
+        }),
+      );
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+
+      expect(mockI18n.addResources).toHaveBeenCalledTimes(1);
+      expect(mockI18n.addResources).toHaveBeenCalledWith("en_IN", "translations", {
+        "SAVED_rainmaker-livelihood": "saved",
+      });
+      expect(mockedWriteModulePayload).not.toHaveBeenCalled();
+
+      await vi.waitFor(() => expect(mockedFetchLocalization).toHaveBeenCalled());
+      finishDownload({ BOUNDARY_NEW_SITE: "Rina Nayak" });
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).toHaveBeenCalledWith({
+        locale: "en_IN",
+        tenantId: "livelihood",
+        modules: ["rainmaker-livelihood"],
+      });
+      expect(mockI18n.addResources).toHaveBeenLastCalledWith("en_IN", "translations", {
+        BOUNDARY_NEW_SITE: "Rina Nayak",
+      });
+      expect(mockedWriteModulePayload).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood", {
+        BOUNDARY_NEW_SITE: "Rina Nayak",
+      });
+      expect(mockedWriteModuleFetchedAt).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood");
+    });
+
+    it("refreshes every saved module, not only the one the section asked for", async () => {
+      saveModules("rainmaker-im", "rainmaker-livelihood");
+      mockedGetAllKnownModules.mockReturnValue(["rainmaker-im", "rainmaker-livelihood"]);
+
+      await loadModules(["rainmaker-im"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(downloadedModules().sort()).toEqual(["rainmaker-im", "rainmaker-livelihood"]);
+    });
+
+    it("keeps the saved copy and its time when the download fails, so the next trigger tries again", async () => {
+      const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      saveModules("rainmaker-livelihood");
+      mockedFetchLocalization.mockRejectedValueOnce(new Error("network down"));
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedWriteModulePayload).not.toHaveBeenCalled();
+      expect(mockedWriteModuleFetchedAt).not.toHaveBeenCalled();
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("rainmaker-livelihood"),
+        expect.any(Error),
+      );
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(2);
+      expect(mockedWriteModuleFetchedAt).toHaveBeenCalledTimes(1);
+    });
+
+    it("skips the download within the interval and downloads once it has passed", async () => {
+      saveModules("rainmaker-livelihood");
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now() - 9 * MINUTE);
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).not.toHaveBeenCalled();
+
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now() - 11 * MINUTE);
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses the interval from MDMS", async () => {
+      setRefreshConfig({ refreshOnAppStart: true, refreshOnSectionChange: true, intervalMinutes: 30 });
+      saveModules("rainmaker-livelihood");
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now() - 20 * MINUTE);
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).not.toHaveBeenCalled();
+    });
+
+    it("treats a saved copy with a time in the future as out of date", async () => {
+      saveModules("rainmaker-livelihood");
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now() + 60 * MINUTE);
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(1);
+    });
+
+    it("shares one download per module between calls that fire together", async () => {
+      saveModules("rainmaker-im", "rainmaker-livelihood");
+      mockedGetAllKnownModules.mockReturnValue(["rainmaker-im", "rainmaker-livelihood"]);
+
+      await Promise.all([
+        loadModules(["rainmaker-im"], "en_IN", "livelihood"),
+        loadModules(["rainmaker-eu"], "en_IN", "livelihood"),
+        initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] }),
+      ]);
+      await settleBackgroundRefreshes();
+
+      // rainmaker-eu isn't saved, so it is a normal first download, not a background one.
+      expect(downloadedModules().sort()).toEqual(["rainmaker-eu", "rainmaker-im", "rainmaker-livelihood"]);
+    });
+
+    it("shares the interval between app start and section changes", async () => {
+      saveModules("rainmaker-livelihood");
+
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await settleBackgroundRefreshes();
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not refresh on app start or language switch when refreshOnAppStart is off, but still on a section change", async () => {
+      setRefreshConfig({ refreshOnAppStart: false, refreshOnSectionChange: true, intervalMinutes: 10 });
+      saveModules("rainmaker-common", "rainmaker-livelihood");
+
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await setLocale("en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).not.toHaveBeenCalled();
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not refresh on a section change when refreshOnSectionChange is off, but still on app start", async () => {
+      setRefreshConfig({ refreshOnAppStart: true, refreshOnSectionChange: false, intervalMinutes: 10 });
+      saveModules("rainmaker-common", "rainmaker-livelihood");
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now());
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await settleBackgroundRefreshes();
+      fetchedAt.clear();
+
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(mockedFetchLocalization).not.toHaveBeenCalled();
+
+      await setLocale("en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+      expect(downloadedModules().sort()).toEqual(["rainmaker-common", "rainmaker-livelihood"]);
+    });
+
+    it("never downloads a saved module in the background when both switches are off", async () => {
+      setRefreshConfig({ refreshOnAppStart: false, refreshOnSectionChange: false, intervalMinutes: 10 });
+      saveModules("rainmaker-common", "rainmaker-livelihood");
+
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await setLocale("en_IN", "livelihood");
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).not.toHaveBeenCalled();
+    });
+
+    it("lets a section change download when an app start that fired with it is switched off", async () => {
+      setRefreshConfig({ refreshOnAppStart: false, refreshOnSectionChange: true, intervalMinutes: 10 });
+      saveModules("rainmaker-livelihood");
+
+      await Promise.all([
+        initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] }),
+        loadModules(["rainmaker-livelihood"], "en_IN", "livelihood"),
+      ]);
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchLocalization).toHaveBeenCalledTimes(1);
+    });
+
+    it("re-reads the MDMS settings on every app start but not on a section change", async () => {
+      saveModules("rainmaker-livelihood");
+      fetchedAt.set("en_IN|rainmaker-livelihood", Date.now());
+
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await loadModules(["rainmaker-livelihood"], "en_IN", "livelihood");
+      await initI18n({ locale: "en_IN", tenantId: "livelihood", modules: ["rainmaker-livelihood"] });
+      await settleBackgroundRefreshes();
+
+      expect(mockedFetchRefreshConfig).toHaveBeenCalledTimes(2);
+    });
+
+    it("still downloads at once on reloadModule when both switches are off", async () => {
+      setRefreshConfig({ refreshOnAppStart: false, refreshOnSectionChange: false, intervalMinutes: 10 });
+
+      await reloadModule("livelihood", "en_IN", "livelihood");
+
+      expect(mockedFetchLocalization).toHaveBeenCalledWith(
+        expect.objectContaining({ modules: ["rainmaker-livelihood"] }),
+      );
+      expect(mockedWriteModuleFetchedAt).toHaveBeenCalledWith("en_IN", "rainmaker-livelihood");
     });
   });
 });

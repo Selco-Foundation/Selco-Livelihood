@@ -10,6 +10,11 @@ function modulePayloadKey(locale: string, module: string): string {
   return `livelihood-i18n.${locale}.${module}`;
 }
 
+/** When a module's payload was last downloaded from the server (ms since epoch). */
+function moduleFetchedAtKey(locale: string, module: string): string {
+  return `livelihood-i18n.${locale}.${module}.__fetchedAt`;
+}
+
 function readStringArray(key: string): string[] {
   if (typeof window === "undefined") {
     return [];
@@ -65,6 +70,7 @@ export function removeModuleFromLocale(locale: string, module: string): void {
 
   try {
     window.localStorage.removeItem(modulePayloadKey(locale, module));
+    window.localStorage.removeItem(moduleFetchedAtKey(locale, module));
   } catch {
     // localStorage removal failures are non-fatal
   }
@@ -95,6 +101,37 @@ export function writeModulePayload(
 
   try {
     window.localStorage.setItem(modulePayloadKey(locale, module), JSON.stringify(resources));
+  } catch {
+    // localStorage write failures (e.g. private mode quota) are non-fatal
+  }
+}
+
+/**
+ * When the saved payload was last downloaded, or null if unknown — payloads saved before
+ * this was recorded have no time, so callers treat them as out of date.
+ */
+export function readModuleFetchedAt(locale: string, module: string): number | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(moduleFetchedAtKey(locale, module));
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeModuleFetchedAt(locale: string, module: string, time: number = Date.now()): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(moduleFetchedAtKey(locale, module), String(time));
   } catch {
     // localStorage write failures (e.g. private mode quota) are non-fatal
   }
