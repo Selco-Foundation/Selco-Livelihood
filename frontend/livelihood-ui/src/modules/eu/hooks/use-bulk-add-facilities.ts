@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/shared";
+import { refreshBoundaryHierarchy, useAuthStore } from "@/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { uploadFacilityData, validateFacilityData } from "../services/ingestion";
 import { FACILITIES_QUERY_KEY } from "./use-facilities";
@@ -37,6 +37,7 @@ export function useBulkAddFacilities() {
         return;
       }
       void queryClient.invalidateQueries({ queryKey: [FACILITIES_QUERY_KEY] });
+      refreshBoundaryHierarchy(queryClient);
     },
   });
 }

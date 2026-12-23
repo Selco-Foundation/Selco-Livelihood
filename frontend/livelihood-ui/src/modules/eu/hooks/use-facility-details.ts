@@ -1,4 +1,4 @@
-import { tenantId, useAuthStore } from "@/shared";
+import { refreshBoundaryHierarchy, tenantId, useAuthStore } from "@/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { searchFacilities, updateFacility, type FacilitySearchCriteria } from "../services/facility";
 import { FACILITIES_QUERY_KEY } from "./use-facilities";
@@ -37,6 +37,7 @@ export function useUpdateFacility(facilityId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [FACILITY_DETAILS_QUERY_KEY, facilityId] });
       void queryClient.invalidateQueries({ queryKey: [FACILITIES_QUERY_KEY] });
+      refreshBoundaryHierarchy(queryClient);
     },
   });
 }

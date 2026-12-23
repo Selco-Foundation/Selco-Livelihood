@@ -77,12 +77,14 @@ export async function fetchBoundaryRelations(
       BoundaryRelationship: {
         tenantId: tenantId(),
         includeChildren: true,
-        includeParents: true,
         hierarchyType: "SELCO",
         // Omitting `codes` entirely (rather than sending `codes: []`) fetches every
         // boundary under the tenant's hierarchy — used to seed cascading
         // state/district/block selects that don't start from a known code.
-        ...(codes.length > 0 ? { codes } : {}),
+        // Parents are asked for only with codes: for the whole tree they add nothing
+        // (parentCode comes from each node's place in the tree) but repeat every
+        // subtree under every parent -- on prod 56 MB instead of 2 MB.
+        ...(codes.length > 0 ? { codes, includeParents: true } : { includeParents: false }),
       },
     },
   );
