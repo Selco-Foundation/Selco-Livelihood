@@ -1,4 +1,4 @@
-import { reloadModule, tenantId, upsertLocalization, useAuthStore } from "@/shared";
+import { refreshBoundaryHierarchy, reloadModule, tenantId, upsertLocalization, useAuthStore } from "@/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createBoundary, createBoundaryRelationship, fetchBoundaryLgdCodes } from "../services/boundary";
 import { computeGeographyCodes } from "../utils/boundary-codes";
@@ -101,9 +101,10 @@ export function useCreateBoundary() {
 
       await reloadModule("livelihood");
     },
-    onSuccess: () => {
+    // A tier can be created before a later step fails, so refresh after errors too.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: [BOUNDARIES_QUERY_KEY] });
-      void queryClient.invalidateQueries({ queryKey: ["boundary-hierarchy"] });
+      refreshBoundaryHierarchy(queryClient);
     },
   });
 }

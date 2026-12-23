@@ -49,7 +49,7 @@ describe("useUploadBoundary", () => {
     expect(reloadModule).toHaveBeenCalledWith("livelihood");
   });
 
-  it("does not reload any module when the upload reports row-level failures", async () => {
+  it("still reloads boundary labels when some rows failed, since the valid rows are created", async () => {
     vi.mocked(uploadBoundaryData).mockResolvedValue({
       success: false,
       errorCount: 2,
@@ -63,6 +63,6 @@ describe("useUploadBoundary", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(reloadModule).not.toHaveBeenCalled();
+    expect(reloadModule).toHaveBeenCalledWith("livelihood");
   });
 });
