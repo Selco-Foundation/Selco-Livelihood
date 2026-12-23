@@ -26,11 +26,15 @@ export function AmcProjectsPage() {
   const { t } = useTranslate();
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [filters, setFilters] = useState<AmcProjectFilterState>(EMPTY_AMC_PROJECT_FILTERS);
   const [searchText, setSearchText] = useState("");
   const projectName = useDebouncedValue(searchText).trim();
+  // The page belongs to the search it was chosen for: when the debounced name changes, the new
+  // search starts on the first page even if Next was clicked while the name was still pending.
+  const [paging, setPaging] = useState({ projectName: "", page: 0 });
+  const currentPage = paging.projectName === projectName ? paging.page : 0;
+  const setCurrentPage = (page: number) => setPaging({ projectName, page });
   const { data, isLoading } = useAmcProjects({
     projectName: projectName || undefined,
     states: filters.states,
