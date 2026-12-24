@@ -1,10 +1,7 @@
 import {
-  aggregateBoundaryCodes,
   translateOr,
   useAuthStore,
-  useBoundary,
-  useFacility,
-  useJurisdictionStore,
+  useJurisdictionBoundary,
   useTranslate,
 } from "@/shared";
 import {
@@ -60,6 +57,8 @@ function areAllStatusesSelected(
 
 type PgrFilterKey = "assetType" | "facility" | "state" | "district" | "block";
 
+const BOUNDARY_CATEGORIES: ReadonlySet<string> = new Set(["state", "district", "block", "facility"]);
+
 interface InboxFilterProps {
   complaints?: InboxDataResult;
   searchParams: { filters?: ImInboxFilters };
@@ -74,8 +73,6 @@ export function InboxFilter({
   const user = useAuthStore((state) => state.user);
   const userUuid = user?.uuid ?? "";
   const roles = user?.roles;
-  const boundaries = useJurisdictionStore((state) => state.boundaries);
-  const jurisdictionCodes = aggregateBoundaryCodes(boundaries);
 
   const assignedToOptions = useMemo(
     () => [
@@ -128,12 +125,12 @@ export function InboxFilter({
   const [districtMenu, setDistrictMenu] = useState<FilterOption[]>([]);
   const [blockMenu, setBlockMenu] = useState<FilterOption[]>([]);
   const [facilityMenu, setFacilityMenu] = useState<FilterOption[]>([]);
-  const [facilityOptions, setFacilityOptions] = useState<FilterOption[]>([]);
-  const [facilityBoundaries, setFacilityBoundaries] = useState<FilterOption[]>([]);
-  const [facilityBoundaryCodes, setFacilityBoundaryCodes] = useState<string[]>(["-"]);
 
-  const { data: boundaryData } = useBoundary(jurisdictionCodes);
-  const { data: facilityData } = useFacility(facilityBoundaryCodes);
+  const {
+    data: boundaryData,
+    isLoading: isBoundaryLoading,
+    isError: isBoundaryError,
+  } = useJurisdictionBoundary();
   const { data: assetTypes } = useImAssetTypes();
 
   const assetTypeMenu = useMemo(
@@ -156,35 +153,20 @@ export function InboxFilter({
     [t],
   );
 
-  useEffect(() => {
-    if (boundaryData?.facilities) {
-      setFacilityBoundaries(
-        boundaryData.facilities.map((facility) => ({
+  // End user sites come straight from the boundary tree. They used to be narrowed to O&M-ready
+  // sites by a facility-service lookup over every site code, which took ~22 s for a national
+  // jurisdiction on prod (2,034 of 2,039 sites); a site that isn't O&M ready just matches no tickets.
+  const facilityOptions = useMemo<FilterOption[]>(
+    () =>
+      (boundaryData?.facilities ?? [])
+        .filter((facility) => Boolean(facility.code))
+        .map((facility) => ({
           code: facility.code,
           name: facility.code,
           parentCode: facility.parentCode,
         })),
-      );
-      setFacilityBoundaryCodes(
-        boundaryData.facilities.map((facility) => facility.code).filter(Boolean),
-      );
-    }
-  }, [boundaryData]);
-
-  useEffect(() => {
-    if (facilityBoundaries.length && facilityData?.facilities?.length) {
-      const parentMap = new Map(
-        facilityBoundaries.map((facility) => [facility.code, facility.parentCode]),
-      );
-      setFacilityOptions(
-        facilityData.facilities.map((facility) => ({
-          code: facility.boundaryCode,
-          name: facility.boundaryCode,
-          parentCode: parentMap.get(facility.boundaryCode),
-        })),
-      );
-    }
-  }, [facilityBoundaries, facilityData]);
+    [boundaryData],
+  );
 
   useEffect(() => {
     if (boundaryData?.states) {
@@ -436,8 +418,23 @@ export function InboxFilter({
       return a.name.localeCompare(b.name);
     });
 
+  // State/District/Block/End User options come from the boundary tree: while it loads, or if it
+  // failed with nothing cached, say so instead of "No options found".
+  const isBoundaryCategory = BOUNDARY_CATEGORIES.has(activeCategory);
   let optionsContent: ReactNode;
-  if (visibleOptions.length === 0) {
+  if (visibleOptions.length === 0 && isBoundaryCategory && isBoundaryLoading) {
+    optionsContent = (
+      <p className="text-sm text-muted-foreground">
+        {translateOr(t, "CORE_COMMON_LOADING", "Loading...")}
+      </p>
+    );
+  } else if (visibleOptions.length === 0 && isBoundaryCategory && isBoundaryError && !boundaryData) {
+    optionsContent = (
+      <p className="text-sm text-destructive">
+        {translateOr(t, "CS_BOUNDARY_FILTER_FETCH_FAILED", "Could not load the filter options. Please refresh the page.")}
+      </p>
+    );
+  } else if (visibleOptions.length === 0) {
     optionsContent = (
       <p className="text-sm text-muted-foreground">
         {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
