@@ -82,6 +82,7 @@ export {
   refreshBoundaryHierarchy,
   useBoundary,
   useBoundaryHierarchy,
+  useJurisdictionBoundary,
 } from "./hooks/use-boundary";
 export { useDebouncedValue } from "./hooks/use-debounced-value";
 export { useFacility } from "./hooks/use-facility";
