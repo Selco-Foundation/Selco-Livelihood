@@ -42,9 +42,6 @@ export const pmKeys = {
   planAmcSchedules: (planId: string | undefined) => [...pmKeys.plan(planId), "amc-schedules"] as const,
 
   // Reference data — tenant-wide, not scoped to one project or plan.
-  /** `boundaryCodes` is the caller's pre-sorted, comma-joined code list, so the key stays
-   *  stable across renders that rebuild the underlying array. */
-  boundaryTree: (boundaryCodes: string) => [...pmKeys.all, "boundary-tree", boundaryCodes] as const,
   installationSolutions: () => [...pmKeys.all, "installation-solutions"] as const,
   reviewerOptions: () => [...pmKeys.all, "reviewer-options"] as const,
   vendorOrganisations: () => [...pmKeys.all, "vendor-organisations"] as const,
