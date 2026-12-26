@@ -24,6 +24,9 @@ const badgeVariants = cva(
         warning: "bg-chip-warning text-chip-warning-foreground",
         failed: "bg-chip-failed text-chip-failed-foreground",
         neutral: "bg-neutral-100 text-neutral-500",
+        // Not in the guide's Chips: blue for informational labels (assessment rule chips), from the
+        // guide's info Toast (#EBF4FA fill, #25648E text; 4.5:1 at 12px).
+        info: "bg-info text-info-strong",
       },
     },
     defaultVariants: {

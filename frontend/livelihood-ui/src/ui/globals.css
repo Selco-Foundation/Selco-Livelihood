@@ -346,13 +346,11 @@
     @apply h-9 w-full cursor-pointer appearance-none px-3 pr-9;
   }
 
+  /* Style guide Controls / Radio for native radio inputs (same look as RadioGroupItem): 16px circle,
+     white fill, 1.5px Brand/primary border; checked = 4px Brand/primary border so the white centre is
+     the dot; disabled = Neutral_300 border. */
   .livelihood-radio {
-    @apply size-4 appearance-none rounded-full border-2 border-input bg-card;
-  }
-
-  .livelihood-radio:checked {
-    @apply border-primary;
-    background-image: radial-gradient(circle, hsl(163 58% 18%) 40%, transparent 45%);
+    @apply size-4 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-brand-primary bg-neutral-25 transition-[border-width,border-color] outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20 checked:border-4 disabled:cursor-not-allowed disabled:border-ink-300;
   }
 
   /* Number chips (SLA days, counts): the style guide Chip (24px, radius 16, padding 2/8, 12/18 Medium)
