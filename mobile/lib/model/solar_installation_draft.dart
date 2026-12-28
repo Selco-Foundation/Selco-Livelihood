@@ -2,7 +2,11 @@ import 'activity_facility_workflow/activity_facility_workflow.dart';
 import 'facility_report.dart';
 import 'mdms/common_masters.dart';
 
-enum SolarAssetType { battery, inverter, panel }
+/// [battery2] is the second battery group of a two-battery solution (BOM keys
+/// `bom_battery_2_*`). It is the same MDMS asset type as [battery], so both
+/// share warranties, battery types and the Asset Registry `assetTypeID`;
+/// [SolarAssetTypeLabel.batteryGroup] tells their units apart.
+enum SolarAssetType { battery, battery2, inverter, panel }
 
 typedef SolarBomFields = ({
   List<String> product,
@@ -11,25 +15,65 @@ typedef SolarBomFields = ({
   List<String> quantity,
 });
 
+/// `assetDetails` key marking which battery group a unit belongs to. Written
+/// only for two-battery solutions, so single-battery submissions are
+/// unchanged and any unit without it is read back as [SolarAssetType.battery].
+const batteryGroupField = 'batteryGroup';
+
 extension SolarAssetTypeLabel on SolarAssetType {
   String get label => switch (this) {
         SolarAssetType.battery => 'Battery',
+        SolarAssetType.battery2 => 'Battery 2',
         SolarAssetType.inverter => 'Inverter / PCU',
         SolarAssetType.panel => 'Solar Panel',
       };
 
   String get pluralLabel => switch (this) {
         SolarAssetType.battery => 'Batteries',
+        SolarAssetType.battery2 => 'Battery 2',
         SolarAssetType.inverter => 'Inverter/PCUs',
         SolarAssetType.panel => 'Panels',
       };
 
+  bool get isBattery =>
+      this == SolarAssetType.battery || this == SolarAssetType.battery2;
+
+  /// The type whose MDMS asset type (code, label, warranties, battery types)
+  /// this type uses.
+  SolarAssetType get mdmsType =>
+      this == SolarAssetType.battery2 ? SolarAssetType.battery : this;
+
+  /// Value of [batteryGroupField] for a battery group; null otherwise.
+  String? get batteryGroup => switch (this) {
+        SolarAssetType.battery => 'BATTERY_1',
+        SolarAssetType.battery2 => 'BATTERY_2',
+        _ => null,
+      };
+
+  /// Workflow `documentType` of this type's group photos and videos. Battery 2
+  /// keeps the `battery-` prefix so the web reviewer, which groups media by
+  /// the part before the first `-`, still shows it in its Battery section.
+  String mediaDocumentType(SolarFileKind kind) {
+    final suffix = kind == SolarFileKind.video ? 'video' : 'image';
+    return this == SolarAssetType.battery2
+        ? 'battery-$suffix-2'
+        : '$name-$suffix';
+  }
+
   SolarBomFields get bomFields => switch (this) {
+        // Single-battery solutions use the unnumbered keys; two-battery
+        // solutions number them, and their first battery is this group.
         SolarAssetType.battery => (
-            product: const ['bom_battery_product'],
-            make: const ['bom_battery_make'],
-            capacity: const ['bom_battery_capacity'],
-            quantity: const ['bom_battery_quantity'],
+            product: const ['bom_battery_product', 'bom_battery_1_product'],
+            make: const ['bom_battery_make', 'bom_battery_1_make'],
+            capacity: const ['bom_battery_capacity', 'bom_battery_1_capacity'],
+            quantity: const ['bom_battery_quantity', 'bom_battery_1_quantity'],
+          ),
+        SolarAssetType.battery2 => (
+            product: const ['bom_battery_2_product'],
+            make: const ['bom_battery_2_make'],
+            capacity: const ['bom_battery_2_capacity'],
+            quantity: const ['bom_battery_2_quantity'],
           ),
         SolarAssetType.inverter => (
             product: const [
@@ -61,29 +105,30 @@ extension SolarAssetTypeLabel on SolarAssetType {
   String get bomProductField => bomFields.product.first;
 }
 
-/// Solar asset types the installer must record for [bom]. Battery is the only
-/// optional one: a solution without batteries has no battery columns in its
-/// BOM at all. A battery field that is present — even with a zero quantity,
-/// which the backend sometimes sends by mistake — still requires batteries.
-/// [alsoInclude] keeps types that already hold recorded data (submitted
-/// assets, a saved draft) visible.
+/// Solar asset types the installer must record for [bom]. The battery groups
+/// are the only optional ones: a solution without batteries has no battery
+/// columns in its BOM at all, and only a two-battery solution has the
+/// `bom_battery_2_*` ones. A battery field that is present — even with a zero
+/// quantity, which the backend sometimes sends by mistake — still requires
+/// that group. [alsoInclude] keeps types that already hold recorded data
+/// (submitted assets, a saved draft) visible.
 List<SolarAssetType> solarTypesRequiredByBom(
   Map<String, dynamic> bom, {
   Iterable<SolarAssetType> alsoInclude = const [],
 }) {
-  final fields = SolarAssetType.battery.bomFields;
-  final hasBattery = [
-    ...fields.product,
-    ...fields.make,
-    ...fields.capacity,
-    ...fields.quantity,
-  ].any(bom.containsKey);
+  bool inBom(SolarAssetType type) {
+    final fields = type.bomFields;
+    return [
+      ...fields.product,
+      ...fields.make,
+      ...fields.capacity,
+      ...fields.quantity,
+    ].any(bom.containsKey);
+  }
+
   return [
     for (final type in SolarAssetType.values)
-      if (type != SolarAssetType.battery ||
-          hasBattery ||
-          alsoInclude.contains(type))
-        type,
+      if (!type.isBattery || inBom(type) || alsoInclude.contains(type)) type,
   ];
 }
 
@@ -265,8 +310,7 @@ class SolarAssetDraft {
 
   bool entryComplete(SolarAssetEntry entry) =>
       entry.isComplete &&
-      (type != SolarAssetType.battery ||
-          typeOptions.contains(entry.batteryType));
+      (!type.isBattery || typeOptions.contains(entry.batteryType));
 
   bool get isComplete =>
       detailsComplete &&
@@ -370,9 +414,28 @@ class SolarInstallationDraft {
   String get cacheKey => workflow.activityFacilityCacheKey;
   String get facilityName => workflow.facilityTitle;
 
-  String labelFor(SolarAssetType type) => type == SolarAssetType.inverter
-      ? type.label
-      : (assetTypeLabels[type] ?? type.label);
+  /// Whether this solution has a second battery group; then the two groups
+  /// are named "Battery 1" and "Battery 2" everywhere.
+  bool get hasTwoBatteries => applicableTypes.contains(SolarAssetType.battery2);
+
+  String labelFor(SolarAssetType type) {
+    if (type == SolarAssetType.battery2) return 'Battery 2';
+    if (type == SolarAssetType.battery && hasTwoBatteries) return 'Battery 1';
+    return type == SolarAssetType.inverter
+        ? type.label
+        : (assetTypeLabels[type] ?? type.label);
+  }
+
+  /// Heading of a group's count row ("Batteries", or "Battery 1" when the
+  /// solution has two battery groups).
+  String pluralLabelFor(SolarAssetType type) =>
+      type.isBattery && hasTwoBatteries ? labelFor(type) : type.pluralLabel;
+
+  /// Title of unit [number] (1-based) of a battery group whose name already
+  /// carries a number, e.g. "Battery 2 - 3"; null when the screen's usual
+  /// "<name> <number>" title is unambiguous.
+  String? numberedBatteryUnitLabel(SolarAssetType type, int number) =>
+      type.isBattery && hasTwoBatteries ? '${labelFor(type)} - $number' : null;
   List<String> warrantiesFor(SolarAssetType type) =>
       warrantyOptions[type] ?? const [];
   List<String> brandsFor(SolarAssetType type) => brandOptions[type] ?? const [];
@@ -433,7 +496,7 @@ class SolarInstallationDraft {
       entries.add(SolarAssetEntry(
         itemCode: product.isEmpty ? null : product,
         capacity: asset.totalCapacity,
-        batteryType: type == SolarAssetType.battery ? batteryType : '',
+        batteryType: type.isBattery ? batteryType : '',
       ));
     }
     if (entries.length > selectedCount) {

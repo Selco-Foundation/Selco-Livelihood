@@ -106,7 +106,7 @@ class _AssetCountPageState extends State<AssetCountPage> {
           const SizedBox(height: spacer2),
           for (final type in draft.applicableTypes)
             LabeledField(
-              label: type.pluralLabel,
+              label: draft.pluralLabelFor(type),
               capitalizedFirstLetter: false,
               labelStyle: textTheme.headingS
                   .copyWith(color: theme.colorTheme.text.primary),
@@ -454,7 +454,7 @@ class _AddNewAssetPageState extends State<AddNewAssetPage> {
               ),
             )
           else ...[
-            if (widget.assetType == SolarAssetType.battery)
+            if (widget.assetType.isBattery)
               _batteryCapacityCard(theme, textTheme, assetDraft),
             if (widget.assetType == SolarAssetType.panel)
               _panelCapacityCard(theme, textTheme, assetDraft),
@@ -469,7 +469,9 @@ class _AddNewAssetPageState extends State<AddNewAssetPage> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${widget.assetType == SolarAssetType.panel ? 'Panel' : widget.assetType.label} ${indexed.key + 1}',
+                            widget.draft.numberedBatteryUnitLabel(
+                                    widget.assetType, indexed.key + 1) ??
+                                '${widget.assetType == SolarAssetType.panel ? 'Panel' : widget.assetType.label} ${indexed.key + 1}',
                             style: textTheme.headingXl.copyWith(
                               color: theme.colorTheme.primary.primary2,
                             ),
@@ -635,7 +637,7 @@ class _AddNewAssetPageState extends State<AddNewAssetPage> {
           _ReadOnlyField(
             key: const ValueKey('solar-add-capacity-battery'),
             label: context.translate(i18.assetFlow.capacity),
-            value: _prefilledCapacityFor(SolarAssetType.battery),
+            value: _prefilledCapacityFor(widget.assetType),
           ),
         ],
       ),
@@ -749,7 +751,8 @@ class _MediaUploadPageState extends State<MediaUploadPage> {
                         commitDocumentMetadata(
                           context,
                           files[index],
-                          documentType: '${widget.assetType.name}-image',
+                          documentType: widget.assetType
+                              .mediaDocumentType(SolarFileKind.image),
                           uidPrefix:
                               'DOC-${widget.assetType.name.toUpperCase()}-IMAGE',
                         ),
@@ -799,7 +802,8 @@ class _MediaUploadPageState extends State<MediaUploadPage> {
                         commitDocumentMetadata(
                           context,
                           files[index],
-                          documentType: '${widget.assetType.name}-video',
+                          documentType: widget.assetType
+                              .mediaDocumentType(SolarFileKind.video),
                           uidPrefix:
                               'DOC-${widget.assetType.name.toUpperCase()}-VIDEO',
                         ),
@@ -917,13 +921,15 @@ class AssetSummaryPage extends StatelessWidget {
           ),
           for (final indexed in asset.assets.asMap().entries)
             _SummaryCard(
-              title: '${draft.labelFor(assetType)} ${indexed.key + 1}',
+              title:
+                  draft.numberedBatteryUnitLabel(assetType, indexed.key + 1) ??
+                      '${draft.labelFor(assetType)} ${indexed.key + 1}',
               values: {
                 context.translate(i18.assetFlow.serialNumber):
                     indexed.value.serialNumber,
                 context.translate(i18.assetFlow.capacity):
                     indexed.value.capacity,
-                if (assetType == SolarAssetType.battery)
+                if (assetType.isBattery)
                   context.translate(i18.assetFlow.assetType):
                       indexed.value.batteryType,
               },

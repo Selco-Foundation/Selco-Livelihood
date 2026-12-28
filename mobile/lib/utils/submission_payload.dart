@@ -25,9 +25,9 @@ Map<String, dynamic> buildSolarSubmissionPayload(
         _document(file, 'INSTALLATION_IMAGE-${media.key}'),
     for (final type in draft.applicableTypes) ...[
       for (final file in draft.assets[type]!.images)
-        _document(file, '${type.name}-image'),
+        _document(file, type.mediaDocumentType(SolarFileKind.image)),
       for (final file in draft.assets[type]!.videos)
-        _document(file, '${type.name}-video'),
+        _document(file, type.mediaDocumentType(SolarFileKind.video)),
     ],
   ];
 
@@ -40,6 +40,7 @@ Map<String, dynamic> buildSolarSubmissionPayload(
         ..remove('type')
         ..remove('battery_type')
         ..remove('batteryType')
+        ..remove(batteryGroupField)
         ..remove('invoiceNumber');
       final warrantyYears = parseWarrantyYears(assetDraft.warrantyDuration);
       assets.add({
@@ -52,9 +53,11 @@ Map<String, dynamic> buildSolarSubmissionPayload(
                 .toString(),
         'brandID': assetDraft.selectedBrandCode,
         'itemCode': entry.itemCode,
-        'name': assetDraft.system.isNotEmpty
-            ? assetDraft.system
-            : draft.labelFor(type),
+        'name': type.isBattery && draft.hasTwoBatteries
+            ? draft.labelFor(type)
+            : assetDraft.system.isNotEmpty
+                ? assetDraft.system
+                : draft.labelFor(type),
         'warrantyStartDate':
             warrantyYears > 0 ? DateTime.now().toUtc().toIso8601String() : null,
         'warrantyDurationYears': warrantyYears,
@@ -65,7 +68,11 @@ Map<String, dynamic> buildSolarSubmissionPayload(
           'capacityUnit': assetDraft.capacityUnit,
           ...additionalFields,
           'invoiceNumber': draft.invoiceNumber,
-          if (type == SolarAssetType.battery) 'batteryType': entry.batteryType,
+          if (type.isBattery) 'batteryType': entry.batteryType,
+          // Both battery groups share one assetTypeID; this is how a
+          // resubmission or a later view puts each unit back in its group.
+          if (type.isBattery && draft.hasTwoBatteries)
+            batteryGroupField: type.batteryGroup,
         },
         'documents': entry.supportingPhoto == null
             ? const <Map<String, dynamic>>[]

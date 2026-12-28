@@ -266,12 +266,17 @@ class _FakeOtpRepository extends OtpRepository {
   }
 }
 
+/// The asset groups of a single-battery solution (no `bom_battery_2_*`).
+final _singleBatteryTypes = SolarAssetType.values
+    .where((type) => type != SolarAssetType.battery2)
+    .toList();
+
 SolarInstallationDraft _filledSolarDraft(SolarWorkflowMode mode) {
   final draft = SolarInstallationDraft(
     workflow: _StubActivityFacilityRemoteRepository._defaultItems.first,
     mode: mode,
   )
-    ..applicableTypes = List.of(SolarAssetType.values)
+    ..applicableTypes = List.of(_singleBatteryTypes)
     ..bomFormNames.addAll(const [
       'LIVELIHOOD_202526PASF0000141_BOM_solar',
       'LIVELIHOOD_202526PASF0000141_BOM_machines',
@@ -284,7 +289,7 @@ SolarInstallationDraft _filledSolarDraft(SolarWorkflowMode mode) {
         requiredCount: 1,
       ),
     ];
-  for (final type in SolarAssetType.values) {
+  for (final type in _singleBatteryTypes) {
     draft.setCount(type, 1);
     draft.warrantyOptions[type] = ['5 Years'];
     final asset = draft.assets[type]!;
@@ -315,6 +320,50 @@ SolarInstallationDraft _filledSolarDraft(SolarWorkflowMode mode) {
       geoLocation: const {'latitude': '6.5', 'longitude': '3.6'},
     ));
   }
+  return draft;
+}
+
+/// [_filledSolarDraft] for a two-battery solution: Battery 2 holds two
+/// complete racks, and the installation image is present.
+SolarInstallationDraft _filledTwoBatteryDraft() {
+  final draft = _filledSolarDraft(SolarWorkflowMode.newReport)
+    ..applicableTypes = List.of(SolarAssetType.values)
+    ..warrantyOptions[SolarAssetType.battery2] = ['5 Years']
+    ..installationMedia['SOLAR_ARRAY'] = [
+      const SolarFileRef(
+        name: 'array.jpg',
+        path: 'array-id',
+        remoteId: 'array-id',
+        kind: SolarFileKind.image,
+      ),
+    ];
+  draft.setCount(SolarAssetType.battery2, 2);
+  final racks = draft.assets[SolarAssetType.battery2]!
+    ..warrantyDuration = '5 Years'
+    ..selectedBrandCode = 'selco'
+    ..totalCapacity = '4 batteries per rack';
+  racks.typeOptions.add('LITHIUM_ION');
+  for (final indexed in racks.assets.indexed) {
+    indexed.$2
+      ..itemCode = 'RACK-ITEM'
+      ..serialNumber = 'RACK-${indexed.$1 + 1}'
+      ..capacity = '4 batteries per rack'
+      ..batteryType = 'LITHIUM_ION'
+      ..supportingPhoto = SolarFileRef(
+        name: 'rack-${indexed.$1}.jpg',
+        path: '/tmp/rack-${indexed.$1}.jpg',
+        kind: SolarFileKind.image,
+        documentUid: 'DOC-RACK-${indexed.$1}',
+        geoLocation: const {'latitude': '6.5', 'longitude': '3.6'},
+      );
+  }
+  racks.images.add(const SolarFileRef(
+    name: 'racks.jpg',
+    path: '/tmp/racks.jpg',
+    kind: SolarFileKind.image,
+    documentUid: 'DOC-RACKS',
+    geoLocation: {'latitude': '6.5', 'longitude': '3.6'},
+  ));
   return draft;
 }
 
@@ -998,8 +1047,7 @@ void main() {
     expect(input.autofillHints, [AutofillHints.username]);
   });
 
-  testWidgets('remember me read failure asks for opt-in again',
-      (tester) async {
+  testWidgets('remember me read failure asks for opt-in again', (tester) async {
     _secureStorageReadFailureKey = 'loginAutofillEnabled';
     await pumpLogin(tester);
     expect(find.byKey(const ValueKey('remember-me-checkbox')), findsOneWidget);
@@ -2378,6 +2426,65 @@ void main() {
     expect(enabled(), false);
   });
 
+  testWidgets('two-battery solution shows Battery 1 and Battery 2 everywhere',
+      (tester) async {
+    setMobileViewport(tester, const Size(390, 2400));
+    final draft = _filledTwoBatteryDraft();
+    late StateSetter refresh;
+    await tester.pumpWidget(MaterialApp(
+      theme: DigitTheme.instance.mobileTheme,
+      home: StatefulBuilder(builder: (context, setState) {
+        refresh = setState;
+        return withAssetSubmissionBloc(OverallAssetSummaryPage(draft: draft));
+      }),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Battery 1'), findsOneWidget);
+    expect(find.text('Battery 2'), findsOneWidget);
+    expect(find.text('Batteries'), findsNothing);
+    bool enabled() => tester
+        .widget<OtpVerificationWidget>(
+            find.byKey(const ValueKey('solar-otp-widget')))
+        .isEnabled;
+    expect(enabled(), true);
+
+    // An incomplete Battery 2 blocks submission like any other group.
+    final rack = draft.assets[SolarAssetType.battery2]!.assets.last;
+    refresh(() => rack.serialNumber = '');
+    await tester.pump();
+    expect(enabled(), false);
+    refresh(() => rack.serialNumber = 'RACK-2');
+    await tester.pump();
+    expect(enabled(), true);
+
+    for (final page in [
+      AddNewAssetPage(draft: draft, assetType: SolarAssetType.battery2),
+      AssetSummaryPage(draft: draft, assetType: SolarAssetType.battery2),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        theme: DigitTheme.instance.mobileTheme,
+        home: page,
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Battery 2 - 1'), findsOneWidget, reason: '$page');
+      expect(find.text('Battery 2 - 2'), findsOneWidget, reason: '$page');
+      expect(find.textContaining('Battery 1'), findsNothing, reason: '$page');
+    }
+    // Battery 2 has its own battery-type card, like Battery 1.
+    await tester.pumpWidget(MaterialApp(
+      theme: DigitTheme.instance.mobileTheme,
+      home: AddNewAssetPage(draft: draft, assetType: SolarAssetType.battery2),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('solar-battery-type-dropdown')),
+        findsOneWidget);
+    expect(find.text('4 batteries per rack'), findsOneWidget);
+    // Let the asset page's visibility tracking finish before teardown.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('solar Save as Draft persists a Pending OTP Approval record',
       (tester) async {
     setMobileViewport(tester, const Size(390, 844));
@@ -3068,8 +3175,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('image-uploader-files')));
     await tester.pumpAndSettle();
-    expect(find.text(AppLocalizations.translateCached(
-        i18.machineForm.galleryPermissionRequired)), findsOneWidget);
+    expect(
+        find.text(AppLocalizations.translateCached(
+            i18.machineForm.galleryPermissionRequired)),
+        findsOneWidget);
     expect(selected, isEmpty);
 
     // Retry after access is granted: the upload box is still there.
@@ -3079,8 +3188,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('image-uploader-files')));
     await tester.pumpAndSettle();
     expect(selected.map((f) => f.path), ['/tmp/verification.jpg']);
-    expect(find.text(AppLocalizations.translateCached(
-        i18.machineForm.galleryPermissionRequired)), findsNothing);
+    expect(
+        find.text(AppLocalizations.translateCached(
+            i18.machineForm.galleryPermissionRequired)),
+        findsNothing);
   });
 
   testWidgets(

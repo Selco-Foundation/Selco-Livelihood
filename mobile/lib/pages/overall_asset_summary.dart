@@ -251,7 +251,10 @@ class _OverallAssetSummaryPageState extends State<OverallAssetSummaryPage> {
       }
       for (var index = 0; index < count; index++) {
         final entry = index < asset.assets.length ? asset.assets[index] : null;
-        final entryLabel = count == 1 ? label : '$label ${index + 1}';
+        final entryLabel = count == 1
+            ? label
+            : draft.numberedBatteryUnitLabel(type, index + 1) ??
+                '$label ${index + 1}';
         if (entry?.itemCode?.trim().isNotEmpty != true) {
           add(entryLabel, 'Item Code');
         }
@@ -261,8 +264,7 @@ class _OverallAssetSummaryPageState extends State<OverallAssetSummaryPage> {
         if (entry?.capacity.trim().isNotEmpty != true) {
           add(entryLabel, context.translate(i18.assetFlow.capacity));
         }
-        if (type == SolarAssetType.battery &&
-            !asset.typeOptions.contains(entry?.batteryType)) {
+        if (type.isBattery && !asset.typeOptions.contains(entry?.batteryType)) {
           add(entryLabel, 'Battery Type');
         }
         if (entry?.supportingPhoto?.hasCompleteNewDocumentMetadata != true) {
@@ -576,7 +578,8 @@ class _OverallAssetSummaryPageState extends State<OverallAssetSummaryPage> {
                 draft.isReadOnly
                     ? _ElementAssetSummary(
                         type: draft.applicableTypes[index],
-                        label: draft.applicableTypes[index].pluralLabel,
+                        label:
+                            draft.pluralLabelFor(draft.applicableTypes[index]),
                         count: draft.countFor(draft.applicableTypes[index]),
                         rejectionComments:
                             draft.mode == SolarWorkflowMode.resubmission
@@ -591,7 +594,8 @@ class _OverallAssetSummaryPageState extends State<OverallAssetSummaryPage> {
                       )
                     : _InitialElementAssetSummary(
                         type: draft.applicableTypes[index],
-                        label: draft.applicableTypes[index].pluralLabel,
+                        label:
+                            draft.pluralLabelFor(draft.applicableTypes[index]),
                         count: draft.countFor(draft.applicableTypes[index]),
                         rejectionComments:
                             draft.mode == SolarWorkflowMode.resubmission

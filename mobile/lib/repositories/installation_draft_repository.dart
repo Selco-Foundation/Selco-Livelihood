@@ -156,8 +156,19 @@ class InstallationDraftRepository {
               value['assetType'] ??
               '')
           .toString();
-      final type = _solarType(rawType, rawType);
-      if (type == null) continue;
+      final details = value['assetDetails'] is Map
+          ? Map<String, dynamic>.from(value['assetDetails'] as Map)
+          : const <String, dynamic>{};
+      final baseType = _solarType(rawType, rawType);
+      if (baseType == null) continue;
+      // Both battery groups share one Asset Registry type; the marker written
+      // at submission says which group a unit belongs to. Units without it
+      // (every single-battery submission) belong to the first group.
+      final type = baseType == SolarAssetType.battery &&
+              details[batteryGroupField]?.toString() ==
+                  SolarAssetType.battery2.batteryGroup
+          ? SolarAssetType.battery2
+          : baseType;
       final firstForType = grouped[type]?.isNotEmpty != true;
       if (firstForType) {
         final warranty = _normalizeWarranty(
@@ -166,9 +177,6 @@ class InstallationDraftRepository {
         );
         if (warranty != null) warranties[type] = warranty;
       }
-      final details = value['assetDetails'] is Map
-          ? Map<String, dynamic>.from(value['assetDetails'] as Map)
-          : const <String, dynamic>{};
       if ((draft.invoiceNumber ?? '').trim().isEmpty) {
         final invoiceNumber = details['invoiceNumber']?.toString().trim();
         if (invoiceNumber?.isNotEmpty == true) {
@@ -176,7 +184,8 @@ class InstallationDraftRepository {
         }
       }
       final extraFields = Map<String, dynamic>.from(details)
-        ..remove('batteryType');
+        ..remove('batteryType')
+        ..remove(batteryGroupField);
       final documents = (value['documents'] as List<dynamic>? ?? const [])
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
@@ -196,9 +205,8 @@ class InstallationDraftRepository {
                     .toString(),
             capacity:
                 (details['capacity'] ?? value['capacity'] ?? '').toString(),
-            batteryType: type == SolarAssetType.battery
-                ? (details['batteryType'] ?? '').toString()
-                : '',
+            batteryType:
+                type.isBattery ? (details['batteryType'] ?? '').toString() : '',
             supportingPhoto: photo,
             fields: extraFields,
           ));
@@ -270,7 +278,7 @@ class InstallationDraftRepository {
                             'itemCode': asset.itemCode,
                           'serialNumber': asset.serialNumber,
                           'capacity': asset.capacity,
-                          if (entry.key == SolarAssetType.battery)
+                          if (entry.key.isBattery)
                             'batteryType': asset.batteryType,
                           'fields': asset.fields,
                           if (asset.supportingPhoto != null)
@@ -343,9 +351,10 @@ class InstallationDraftRepository {
 
     for (final type in SolarAssetType.values) {
       final mdmsType = _mdmsRepository.assetTypes
-          .where((item) => _solarType(item.code, item.name) == type)
+          .where((item) => _solarType(item.code, item.name) == type.mdmsType)
           .firstOrNull;
-      draft.assetTypeCodes[type] = mdmsType?.code ?? type.name.toUpperCase();
+      draft.assetTypeCodes[type] =
+          mdmsType?.code ?? type.mdmsType.name.toUpperCase();
       draft.assetTypeLabels[type] = mdmsType?.name ?? type.label;
       draft.warrantyOptions[type] = _mdmsRepository
           .warrantiesFor(draft.assetTypeCodes[type]!)
@@ -354,7 +363,7 @@ class InstallationDraftRepository {
       final asset = draft.assets[type]!;
       asset.typeOptions
         ..clear()
-        ..addAll(type == SolarAssetType.battery
+        ..addAll(type.isBattery
             ? _mdmsRepository.typesFor(draft.assetTypeCodes[type]!)
             : const <String>[]);
 
@@ -370,8 +379,7 @@ class InstallationDraftRepository {
       for (final entry in asset.assets) {
         entry.itemCode = product;
         entry.capacity = asset.totalCapacity;
-        if (type == SolarAssetType.battery &&
-            !asset.typeOptions.contains(entry.batteryType)) {
+        if (type.isBattery && !asset.typeOptions.contains(entry.batteryType)) {
           entry.batteryType = '';
         }
       }
@@ -501,11 +509,15 @@ class InstallationDraftRepository {
             ? Map<String, dynamic>.from(document['geoLocation'] as Map)
             : null,
       );
+      // `<type>-image` / `<type>-video`; Battery 2 is `battery-image-2`, see
+      // SolarAssetTypeLabel.mediaDocumentType.
       final assetMediaMatch =
-          RegExp(r'^(battery|inverter|panel)-(image|video)$').firstMatch(type);
+          RegExp(r'^(battery|inverter|panel)-(image|video)(?:-(2))?$')
+              .firstMatch(type);
       if (assetMediaMatch != null) {
-        final assetType =
-            SolarAssetType.values.byName(assetMediaMatch.group(1)!);
+        final assetType = assetMediaMatch.group(3) == '2'
+            ? SolarAssetType.battery2
+            : SolarAssetType.values.byName(assetMediaMatch.group(1)!);
         final bucket = assetMediaMatch.group(2) == 'video'
             ? draft.assets[assetType]!.videos
             : draft.assets[assetType]!.images;
@@ -634,14 +646,15 @@ class InstallationDraftRepository {
                 capacity: cachedCapacity.isNotEmpty
                     ? cachedCapacity
                     : (prior?.capacity ?? ''),
-                batteryType: type == SolarAssetType.battery
+                batteryType: type.isBattery
                     ? (entry['batteryType'] ?? '').toString()
                     : '',
                 fields: entry['fields'] is Map
                     ? (Map<String, dynamic>.from(entry['fields'] as Map)
                       ..remove('type')
                       ..remove('battery_type')
-                      ..remove('batteryType'))
+                      ..remove('batteryType')
+                      ..remove(batteryGroupField))
                     : const {},
                 supportingPhoto: (() {
                   final cachedPhotoJson = entry['supportingPhoto'];
