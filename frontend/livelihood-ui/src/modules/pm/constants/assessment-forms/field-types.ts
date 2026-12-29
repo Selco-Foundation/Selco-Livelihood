@@ -40,5 +40,5 @@ export const SECTOR_LIST_TEXT: Record<SectorListName, Text> = {
   SELECTED_ITEMS: ["ES_PM_ASSESSMENT_LIST_SELECTED_ITEMS", "The items picked in B1b"],
 };
 
-/** Largest picture kept in the browser store (decision 5: images stay in the browser for now). */
+/** Largest picture the builder uploads to filestore. */
 export const MAX_IMAGE_BYTES = 1024 * 1024;

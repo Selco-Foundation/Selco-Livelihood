@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/shared";
@@ -9,6 +9,7 @@ import { useSaveAssessmentFormDraft } from "../../hooks/use-assessment-form-muta
 import type { AssessmentForm } from "../../types/assessment-form";
 import { findQuestion } from "../../utils/assessment-form";
 import { useFormLifecycle } from "../../hooks/use-form-lifecycle";
+import { fetchAssessmentImageUrl, uploadAssessmentImage } from "../../services/assessment-form-files";
 import { AssessmentFormPage } from "./AssessmentFormPage";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -23,6 +24,10 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("../../hooks/use-form-lifecycle", () => ({ useFormLifecycle: vi.fn() }));
 vi.mock("../../hooks/use-assessment-form", () => ({ useAssessmentForm: vi.fn() }));
 vi.mock("../../hooks/use-assessment-form-mutations", () => ({ useSaveAssessmentFormDraft: vi.fn() }));
+vi.mock("../../services/assessment-form-files", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../services/assessment-form-files")>();
+  return { ...actual, uploadAssessmentImage: vi.fn(), fetchAssessmentImageUrl: vi.fn() };
+});
 
 const pilotDraft = SAMPLE_ASSESSMENT_FORMS[1];
 const mutate = vi.fn();
@@ -57,6 +62,8 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture ?? (() => false);
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView ?? (() => {});
   mutate.mockReset();
+  vi.mocked(uploadAssessmentImage).mockReset();
+  vi.mocked(fetchAssessmentImageUrl).mockReset();
   useAuthStore.setState({ user: { roles: [{ code: "PROJECT_MANAGER" }] } });
   vi.mocked(useAssessmentForm).mockReturnValue({ data: pilotDraft, isLoading: false } as never);
   vi.mocked(useSaveAssessmentFormDraft).mockReturnValue({ mutate, isPending: false } as never);
@@ -158,40 +165,53 @@ describe("AssessmentFormPage builder (drafts)", () => {
     expect(findQuestion(savedForm(), "C3")?.units).toEqual(["months", "years", "days"]);
   });
 
-  it("drops a picture still being read when its option is removed, even if a new option reuses the code", async () => {
+  it("uploads a question picture to filestore and keeps only its id", async () => {
+    vi.mocked(uploadAssessmentImage).mockResolvedValue("fs-question-1");
+    vi.mocked(fetchAssessmentImageUrl).mockResolvedValue("https://files.example/q1.png");
+    useAuthStore.setState({ accessToken: "token-1" });
+    try {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(within(screen.getByRole("article", { name: /^B2 / })).getByRole("button", { name: /^Edit / }));
+      await user.upload(screen.getByLabelText("Add an image"), new File(["x"], "q.png", { type: "image/png" }));
+      await waitFor(() => expect(document.querySelector('img[src="https://files.example/q1.png"]')).not.toBeNull());
+      await user.click(screen.getByRole("button", { name: "Save draft" }));
+      expect(findQuestion(savedForm(), "B2")?.image).toBe("fs-question-1");
+      expect(fetchAssessmentImageUrl).toHaveBeenCalledWith("fs-question-1", "token-1");
+    } finally {
+      useAuthStore.setState({ accessToken: null });
+    }
+  });
+
+  it("refuses a picture over 1 MB without uploading it", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(within(screen.getByRole("article", { name: /^B2 / })).getByRole("button", { name: /^Edit / }));
+    await user.upload(screen.getByLabelText("Add an image"), new File([new Uint8Array(1024 * 1024 + 1)], "big.png", { type: "image/png" }));
+    expect(uploadAssessmentImage).not.toHaveBeenCalled();
+  });
+
+  it("drops a picture still uploading when its option is removed, even if a new option reuses the code", async () => {
     const form = structuredClone(pilotDraft);
     const d1 = findQuestion(form, "D1");
     if (d1) d1.options = ["One", "Two", "Three"].map((label, index) => ({ code: `OPT_${index + 1}`, label }));
     vi.mocked(useAssessmentForm).mockReturnValue({ data: form, isLoading: false } as never);
-    const readers: { onload: (() => void) | null; result: string }[] = [];
-    vi.stubGlobal(
-      "FileReader",
-      class {
-        onload: (() => void) | null = null;
-        result = "data:image/png;base64,late";
-        constructor() {
-          readers.push(this);
-        }
-        readAsDataURL() {}
-      },
-    );
-    try {
-      const user = userEvent.setup();
-      renderPage();
-      await user.click(screen.getByRole("button", { name: "Expand all sections" }));
+    let finishUpload: (fileStoreId: string) => void = () => {};
+    vi.mocked(uploadAssessmentImage).mockImplementation(() => new Promise((resolve) => (finishUpload = resolve)));
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Expand all sections" }));
     await user.click(within(screen.getByRole("article", { name: /^D1 / })).getByRole("button", { name: /^Edit / }));
-      await user.upload(screen.getAllByLabelText("Add a picture")[2], new File(["x"], "three.png", { type: "image/png" }));
-      await user.click(screen.getByRole("button", { name: "Remove option 3" }));
-      await user.click(screen.getByRole("button", { name: "Remove option 1" }));
-      await user.click(screen.getByRole("button", { name: "+ Add option" }));
-      readers[0].onload?.();
-      await user.click(screen.getByRole("button", { name: "Save draft" }));
-      const options = findQuestion(savedForm(), "D1")?.options ?? [];
-      expect(options.map((option) => option.code)).toEqual(["OPT_2", "OPT_3"]);
-      expect(options.every((option) => !option.image)).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    await user.upload(screen.getAllByLabelText("Add a picture")[2], new File(["x"], "three.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: "Remove option 3" }));
+    await user.click(screen.getByRole("button", { name: "Remove option 1" }));
+    await user.click(screen.getByRole("button", { name: "+ Add option" }));
+    await act(async () => finishUpload("fs-late"));
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    const options = findQuestion(savedForm(), "D1")?.options ?? [];
+    expect(options.map((option) => option.code)).toEqual(["OPT_2", "OPT_3"]);
+    expect(options.every((option) => !option.image)).toBe(true);
   });
 
   it("adds a rule to a question that had none", async () => {

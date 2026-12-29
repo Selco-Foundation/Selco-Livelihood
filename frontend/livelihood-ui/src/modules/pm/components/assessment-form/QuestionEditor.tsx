@@ -23,7 +23,8 @@ import { type BuilderAction, type QuestionPatch, canMoveQuestion } from "../../u
 import { QuestionControlPreview } from "./QuestionControlPreview";
 import { QuestionRuleEditor } from "./QuestionRuleEditor";
 import { useFormConfig } from "./form-config-context";
-import { QuestionTypeSettings, readImageFile } from "./QuestionTypeSettings";
+import { FormImage } from "./FormImage";
+import { QuestionTypeSettings, uploadImageFile } from "./QuestionTypeSettings";
 
 interface QuestionEditorProps {
   form: AssessmentForm;
@@ -113,7 +114,7 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
 
       {question.image ? (
         <div className="relative inline-block">
-          <img src={question.image} alt="" className="max-h-48 rounded-lg border border-border" />
+          <FormImage image={question.image} className="max-h-48 rounded-lg border border-border" />
           <Button
             variant="outline"
             size="icon-sm"
@@ -134,7 +135,13 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
               type="file"
               accept="image/*"
               className="sr-only"
-              onChange={(event) => readImageFile(event.target.files?.[0], tooBig, (image) => update({ image }))}
+              onChange={(event) =>
+                uploadImageFile(event.target.files?.[0], {
+                  tooBig,
+                  failed: () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_UPLOAD_FAILED", "Could not upload the picture. Please try again.")),
+                  done: (image) => update({ image }),
+                })
+              }
             />
           </label>
         </div>

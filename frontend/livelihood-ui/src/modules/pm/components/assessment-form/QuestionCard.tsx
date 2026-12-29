@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import type { AssessmentForm, FormQuestion } from "../../types/assessment-form";
 import { describeRule, questionsUsing } from "../../utils/assessment-form";
 import { QuestionControlPreview } from "./QuestionControlPreview";
+import { FormImage } from "./FormImage";
 
 interface QuestionCardProps {
   form: AssessmentForm;
@@ -52,7 +53,7 @@ export function QuestionCard({ form, question, onEdit }: Readonly<QuestionCardPr
           </h4>
           {question.helpText ? <p className="text-sm text-ink-600">{question.helpText}</p> : null}
         </div>
-        {question.image ? <img src={question.image} alt="" className="max-h-48 rounded-lg border border-border" /> : null}
+        {question.image ? <FormImage image={question.image} className="max-h-48 rounded-lg border border-border" /> : null}
         <QuestionControlPreview question={question} />
       </div>
       <div className="flex flex-wrap items-center gap-2">

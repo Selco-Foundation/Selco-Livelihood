@@ -3,21 +3,28 @@ import { Button, Checkbox, Input, Label, toast } from "@/ui";
 import { ImagePlus, X } from "lucide-react";
 import { type Dispatch, useRef } from "react";
 import { MAX_IMAGE_BYTES } from "../../constants/assessment-forms/field-types";
+import { uploadAssessmentImage } from "../../services/assessment-form-files";
 import type { FormQuestion } from "../../types/assessment-form";
 import { CHOICE_FIELD_TYPES, hasOwnOptions, optionSourceText } from "../../utils/assessment-form";
 import type { BuilderAction } from "../../utils/form-builder";
+import { FormImage } from "./FormImage";
 import { useFormConfig } from "./form-config-context";
 
-/** Reads an image file as a data URL (images stay in the browser for now), refusing big files. */
-export function readImageFile(file: File | undefined, tooBig: () => void, done: (dataUrl: string) => void) {
+/** What happens to a picked picture: too big, upload failed, or uploaded (its filestore id). */
+export interface ImagePick {
+  tooBig: () => void;
+  failed: () => void;
+  done: (fileStoreId: string) => void;
+}
+
+/** Uploads a picked picture to filestore, refusing big files; the form keeps only the returned id. */
+export function uploadImageFile(file: File | undefined, pick: ImagePick) {
   if (!file) return;
   if (file.size > MAX_IMAGE_BYTES) {
-    tooBig();
+    pick.tooBig();
     return;
   }
-  const reader = new FileReader();
-  reader.onload = () => done(String(reader.result));
-  reader.readAsDataURL(file);
+  uploadAssessmentImage(file).then(pick.done, pick.failed);
 }
 
 const splitList = (value: string) =>
@@ -37,18 +44,26 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
   const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
   const id = question.id;
   const tooBig = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_TOO_BIG", "The picture is too big. Use one under 1 MB."));
+  const failed = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_UPLOAD_FAILED", "Could not upload the picture. Please try again."));
   const optionsRef = useRef<HTMLDivElement>(null);
   const config = useFormConfig();
-  // The picture being read for each option code. Removing an option forgets its read, so a late read never
+  // The picture being uploaded for each option code. Removing an option forgets its upload, so a late upload never
   // lands on a new option that has been given the same code.
   const pendingImages = useRef(new Map<string, symbol>());
   const pickOptionImage = (code: string, file: File | undefined) => {
     const read = Symbol(code);
     pendingImages.current.set(code, read);
-    readImageFile(file, tooBig, (image) => {
-      if (pendingImages.current.get(code) !== read) return;
-      pendingImages.current.delete(code);
-      dispatch({ type: "updateOption", questionId: id, code, image });
+    uploadImageFile(file, {
+      tooBig,
+      failed: () => {
+        if (pendingImages.current.get(code) === read) pendingImages.current.delete(code);
+        failed();
+      },
+      done: (image) => {
+        if (pendingImages.current.get(code) !== read) return;
+        pendingImages.current.delete(code);
+        dispatch({ type: "updateOption", questionId: id, code, image });
+      },
     });
   };
   // Puts the cursor in the option that was just added.
@@ -81,7 +96,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
             {question.type === "picture" ? (
               option.image ? (
                 <span className="relative">
-                  <img src={option.image} alt="" className="size-9 rounded-[4px] border border-border object-cover" />
+                  <FormImage image={option.image} className="size-9 rounded-[4px] border border-border object-cover" />
                   {locked ? null : (
                     <button
                       type="button"

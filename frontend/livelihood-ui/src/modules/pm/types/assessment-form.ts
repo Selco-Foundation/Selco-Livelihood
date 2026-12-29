@@ -58,7 +58,7 @@ export interface QuestionOption {
   /** Stable code stored in answers and rules, so a label change does not break them. */
   code: string;
   label: string;
-  /** Picture choice only: data URL or file store link. */
+  /** Picture choice only: filestore id of the picture (older drafts may hold a data URL). */
   image?: string;
 }
 
@@ -80,7 +80,7 @@ export interface FormQuestion {
   type: FieldType;
   label: string;
   helpText?: string;
-  /** Question image (data URL in the static version). */
+  /** Question picture: its filestore id (older drafts may hold a data URL). */
   image?: string;
   /** Switched off questions are not shown on the phone and are never required. */
   shown: boolean;

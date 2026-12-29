@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AssessmentForm } from "../../types/assessment-form";
 import { describeRule } from "../../utils/assessment-form";
 import { QuestionControlPreview } from "./QuestionControlPreview";
+import { FormImage } from "./FormImage";
 
 interface FormPreviewSheetProps {
   form: AssessmentForm;
@@ -68,7 +69,7 @@ export function FormPreviewSheet({ form, open, onOpenChange, sectionIndex, onSec
                   {question.required ? <RequiredMark /> : null}
                 </div>
                 {question.helpText ? <p className="text-xs text-ink-600">{question.helpText}</p> : null}
-                {question.image ? <img src={question.image} alt="" className="max-h-40 rounded-lg" /> : null}
+                {question.image ? <FormImage image={question.image} className="max-h-40 rounded-lg" /> : null}
                 <QuestionControlPreview question={question} />
                 {question.rule ? (
                   <p className="text-xs text-info-strong">{describeRule(form, question.rule, translate)}</p>

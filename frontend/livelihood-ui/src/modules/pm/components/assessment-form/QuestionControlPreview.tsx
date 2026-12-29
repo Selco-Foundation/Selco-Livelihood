@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { FormQuestion, SectorListName } from "../../types/assessment-form";
 import { optionSourceText } from "../../utils/assessment-form";
 import { useFormConfig } from "./form-config-context";
+import { FormImage } from "./FormImage";
 
 /**
  * What the assessor's input looks like for a question, drawn read-only. Used on the question cards
@@ -194,7 +195,7 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
           {choices.map((option) => (
             <div key={option.code} className="overflow-hidden rounded-lg border border-border">
               {option.image ? (
-                <img src={option.image} alt="" className="h-20 w-full object-cover" />
+                <FormImage image={option.image} className="h-20 w-full object-cover" />
               ) : (
                 <div className="flex h-20 items-center justify-center bg-neutral-100 text-neutral-500">
                   <ImageIcon className="size-5" aria-hidden="true" />
