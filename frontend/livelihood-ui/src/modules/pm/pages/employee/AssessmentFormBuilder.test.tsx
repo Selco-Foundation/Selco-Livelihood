@@ -82,11 +82,22 @@ describe("AssessmentFormPage builder (drafts)", () => {
     expect(findQuestion(savedForm(), "B2")?.label).toBe("Years in this work");
   });
 
+  it("shows Add section at the bottom of every section, open or collapsed, except Review & submit", () => {
+    renderPage();
+    const sections = [...document.querySelectorAll<HTMLElement>("[data-section-code]")];
+    const withAddSection = sections.filter((section) => within(section).queryByRole("button", { name: "+ Add section" }));
+    expect(withAddSection.map((section) => section.dataset.sectionCode)).toEqual(
+      sections.slice(0, -1).map((section) => section.dataset.sectionCode),
+    );
+    expect(sections.at(-1)?.dataset.sectionCode).toBe("REVIEW_AND_SUBMIT");
+  });
+
   it("adds a question after the open one", async () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: /^Edit / }));
-    await user.click(screen.getByRole("button", { name: "+ Add question" }));
+    const profile = document.querySelector<HTMLElement>('[data-section-code="LIVELIHOOD_PROFILE"]')!;
+    await user.click(within(profile).getByRole("button", { name: "+ Add question" }));
     await user.type(screen.getByRole("textbox", { name: "Question text" }), "New question");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
 
@@ -117,6 +128,68 @@ describe("AssessmentFormPage builder (drafts)", () => {
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Answer type" })).toBeDisabled();
     expect(screen.getAllByRole("switch").every((item) => item.hasAttribute("disabled"))).toBe(true);
+  });
+
+  it("does not offer rule controls on a locked question, even with a rule from older saved data", async () => {
+    const form = structuredClone(pilotDraft);
+    const i9 = findQuestion(form, "I9");
+    if (i9) i9.rule = { join: "all", conditions: [{ questionId: "B4a", operator: "is", value: "NO" }] };
+    vi.mocked(useAssessmentForm).mockReturnValue({ data: form, isLoading: false } as never);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Expand all sections" }));
+    await user.click(within(screen.getByRole("article", { name: /^I9 / })).getByRole("button", { name: /^Edit / }));
+    expect(screen.queryByText("Show this question only when…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Condition" })).not.toBeInTheDocument();
+  });
+
+  it("marks units as unsaved while they are typed, before the field loses focus", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Expand all sections" }));
+    await user.click(within(screen.getByRole("article", { name: /^C3 / })).getByRole("button", { name: /^Edit / }));
+    const units = screen.getByRole("textbox", { name: /Units the assessor can pick/ });
+    await user.type(units, ", days");
+    expect(units).toHaveValue("months, years, days");
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(findQuestion(savedForm(), "C3")?.units).toEqual(["months", "years", "days"]);
+  });
+
+  it("drops a picture still being read when its option is removed, even if a new option reuses the code", async () => {
+    const form = structuredClone(pilotDraft);
+    const d1 = findQuestion(form, "D1");
+    if (d1) d1.options = ["One", "Two", "Three"].map((label, index) => ({ code: `OPT_${index + 1}`, label }));
+    vi.mocked(useAssessmentForm).mockReturnValue({ data: form, isLoading: false } as never);
+    const readers: { onload: (() => void) | null; result: string }[] = [];
+    vi.stubGlobal(
+      "FileReader",
+      class {
+        onload: (() => void) | null = null;
+        result = "data:image/png;base64,late";
+        constructor() {
+          readers.push(this);
+        }
+        readAsDataURL() {}
+      },
+    );
+    try {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "Expand all sections" }));
+    await user.click(within(screen.getByRole("article", { name: /^D1 / })).getByRole("button", { name: /^Edit / }));
+      await user.upload(screen.getAllByLabelText("Add a picture")[2], new File(["x"], "three.png", { type: "image/png" }));
+      await user.click(screen.getByRole("button", { name: "Remove option 3" }));
+      await user.click(screen.getByRole("button", { name: "Remove option 1" }));
+      await user.click(screen.getByRole("button", { name: "+ Add option" }));
+      readers[0].onload?.();
+      await user.click(screen.getByRole("button", { name: "Save draft" }));
+      const options = findQuestion(savedForm(), "D1")?.options ?? [];
+      expect(options.map((option) => option.code)).toEqual(["OPT_2", "OPT_3"]);
+      expect(options.every((option) => !option.image)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("adds a rule to a question that had none", async () => {

@@ -3,7 +3,7 @@ import { Button, Input } from "@/ui";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import type { Dispatch } from "react";
 import type { AssessmentForm, FormSection } from "../../types/assessment-form";
-import { type BuilderAction, canMoveSection, isFixedSection, FIXED_FIRST_SECTION } from "../../utils/form-builder";
+import { type BuilderAction, canMoveSection, isFixedSection, FIXED_LAST_SECTION } from "../../utils/form-builder";
 import { QuestionCard } from "./QuestionCard";
 import { QuestionEditor } from "./QuestionEditor";
 
@@ -23,7 +23,7 @@ interface FormSectionCardProps {
   builder?: SectionBuilder;
 }
 
-/** A section: "Section 2 of 10" line with the open/close arrow, the title card, then its question cards. */
+/** A section, in its own pale green panel (Primary_25) so sections stand apart: "Section 2 of 10" line with the open/close arrow, the title card, then its question cards. */
 export function FormSectionCard({ form, section, index, open, onToggle, builder }: Readonly<FormSectionCardProps>) {
   const { t } = useTranslate();
   const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
@@ -31,32 +31,36 @@ export function FormSectionCard({ form, section, index, open, onToggle, builder 
   const contentId = `section-${section.code}`;
   const fixed = isFixedSection(section.code);
   const optionLabels: [string, string] = [`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 1`, `${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 2`];
-  const canAddQuestions = section.code !== FIXED_FIRST_SECTION;
+  // Nothing can come after Review & submit.
+  const canAddSectionAfter = section.code !== FIXED_LAST_SECTION;
+  const lastQuestionId = section.questions[section.questions.length - 1]?.id;
 
   const addLinks = (afterQuestionId?: string) =>
     builder ? (
       <div className="flex flex-wrap gap-6 px-1">
-        {canAddQuestions ? (
-          <button
-            type="button"
-            className="livelihood-link-button"
-            onClick={() => builder.dispatch({ type: "addQuestion", sectionCode: section.code, afterQuestionId, optionLabels })}
-          >
-            + {tr("ES_PM_ASSESSMENT_ADD_QUESTION", "Add question")}
-          </button>
-        ) : null}
         <button
           type="button"
           className="livelihood-link-button"
-          onClick={() => builder.dispatch({ type: "addSection", afterSectionCode: section.code, title: "" })}
+          onClick={() => builder.dispatch({ type: "addQuestion", sectionCode: section.code, afterQuestionId, optionLabels })}
         >
-          + {tr("ES_PM_ASSESSMENT_ADD_SECTION", "Add section")}
+          + {tr("ES_PM_ASSESSMENT_ADD_QUESTION", "Add question")}
         </button>
+        {canAddSectionAfter ? (
+          <button
+            type="button"
+            className="livelihood-link-button"
+            onClick={() => builder.dispatch({ type: "addSection", afterSectionCode: section.code, title: "" })}
+          >
+            + {tr("ES_PM_ASSESSMENT_ADD_SECTION", "Add section")}
+          </button>
+        ) : null}
       </div>
     ) : null;
 
   return (
-    <section className="space-y-3" aria-labelledby={`${contentId}-title`} data-section-code={section.code}>
+    <section
+      className="space-y-3 rounded-[16px] border border-primary-50 bg-accent p-4 md:p-5"
+      aria-labelledby={`${contentId}-title`} data-section-code={section.code}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold text-ink-950">
           {tr("ES_PM_ASSESSMENT_SECTION", "Section")} {index + 1} {tr("ES_PM_ASSESSMENT_OF", "of")} {form.sections.length}
@@ -152,10 +156,7 @@ export function FormSectionCard({ form, section, index, open, onToggle, builder 
       {open ? (
         <div id={contentId} className="space-y-3">
           {section.questions.length === 0 ? (
-            <>
-              <p className="text-sm text-ink-600">{tr("ES_PM_ASSESSMENT_NO_QUESTIONS", "No questions in this section yet.")}</p>
-              {addLinks()}
-            </>
+            <p className="text-sm text-ink-600">{tr("ES_PM_ASSESSMENT_NO_QUESTIONS", "No questions in this section yet.")}</p>
           ) : (
             section.questions.map((question) =>
               builder?.selectedId === question.id ? (
@@ -177,7 +178,8 @@ export function FormSectionCard({ form, section, index, open, onToggle, builder 
                     </div>
                     <QuestionEditor form={form} question={question} dispatch={builder.dispatch} onDelete={builder.onDeleteQuestion} />
                   </article>
-                  {addLinks(question.id)}
+                  {/* The last question's links would repeat the ones at the bottom of the section. */}
+                  {question.id === lastQuestionId ? null : addLinks(question.id)}
                 </div>
               ) : (
                 <QuestionCard
@@ -191,6 +193,8 @@ export function FormSectionCard({ form, section, index, open, onToggle, builder 
           )}
         </div>
       ) : null}
+      {/* At the bottom of every section, open or collapsed, so a section can always be added. */}
+      {addLinks()}
     </section>
   );
 }

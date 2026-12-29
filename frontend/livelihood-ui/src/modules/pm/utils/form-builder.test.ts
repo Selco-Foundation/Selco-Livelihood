@@ -62,9 +62,10 @@ describe("builderReducer", () => {
     expect(findQuestion(state.form, "X1")).toMatchObject({ type: "single", label: "", required: false, shown: true });
   });
 
-  it("never adds questions to End user details", () => {
+  it("adds questions to End user details too (after the locked auto fields)", () => {
     const state = run({ type: "addQuestion", sectionCode: "END_USER_DETAILS", optionLabels: OPTS });
-    expect(state.dirty).toBe(false);
+    expect(state.form.sections[0].questions.at(-1)).toMatchObject({ id: "X1", type: "single" });
+    expect(state.form.sections[0].questions.at(-1)?.locked).toBeUndefined();
   });
 
   it("edits text, help, shown and required", () => {

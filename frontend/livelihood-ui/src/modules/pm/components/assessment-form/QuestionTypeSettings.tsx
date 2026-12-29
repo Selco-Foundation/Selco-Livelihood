@@ -37,6 +37,18 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
   const id = question.id;
   const tooBig = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_TOO_BIG", "The picture is too big. Use one under 1 MB."));
   const optionsRef = useRef<HTMLDivElement>(null);
+  // The picture being read for each option code. Removing an option forgets its read, so a late read never
+  // lands on a new option that has been given the same code.
+  const pendingImages = useRef(new Map<string, symbol>());
+  const pickOptionImage = (code: string, file: File | undefined) => {
+    const read = Symbol(code);
+    pendingImages.current.set(code, read);
+    readImageFile(file, tooBig, (image) => {
+      if (pendingImages.current.get(code) !== read) return;
+      pendingImages.current.delete(code);
+      dispatch({ type: "updateOption", questionId: id, code, image });
+    });
+  };
   // Puts the cursor in the option that was just added.
   const addOption = () => {
     dispatch({ type: "addOption", questionId: id, label: "" });
@@ -92,11 +104,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
                     accept="image/*"
                     className="sr-only"
                     disabled={locked}
-                    onChange={(event) =>
-                      readImageFile(event.target.files?.[0], tooBig, (image) =>
-                        dispatch({ type: "updateOption", questionId: id, code: option.code, image }),
-                      )
-                    }
+                    onChange={(event) => pickOptionImage(option.code, event.target.files?.[0])}
                   />
                 </label>
               )
@@ -119,7 +127,10 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`${tr("ES_PM_ASSESSMENT_REMOVE_OPTION", "Remove option")} ${index + 1}`}
-                onClick={() => dispatch({ type: "removeOption", questionId: id, index })}
+                onClick={() => {
+                  pendingImages.current.delete(option.code);
+                  dispatch({ type: "removeOption", questionId: id, index });
+                }}
               >
                 <X />
               </Button>
@@ -271,13 +282,14 @@ function NumberField({ label, value, onChange }: Readonly<{ label: string; value
   );
 }
 
-/** Comma-separated list, saved when the field loses focus so typing "kg, " is not cut short. */
+/** Comma-separated list, saved as it is typed (so the page knows about unsaved edits); the box is uncontrolled,
+ *  so what is typed, such as "kg, ", stays as typed while the saved list drops the empty item. */
 function ListField({ label, value, onCommit }: Readonly<{ label: string; value?: string[]; onCommit: (value: string[]) => void }>) {
   const { t } = useTranslate();
   return (
     <Label className="flex flex-col items-start gap-1 text-sm font-medium">
       {label}
-      <Input className="h-9" defaultValue={(value ?? []).join(", ")} onBlur={(event) => onCommit(splitList(event.target.value))} />
+      <Input className="h-9" defaultValue={(value ?? []).join(", ")} onChange={(event) => onCommit(splitList(event.target.value))} />
       <span className="text-xs font-normal text-ink-600">{translateOr(t, "ES_PM_ASSESSMENT_COMMA_HINT", "Separate with commas.")}</span>
     </Label>
   );

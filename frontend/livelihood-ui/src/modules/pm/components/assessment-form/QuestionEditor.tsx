@@ -133,7 +133,8 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
         </div>
       ) : null}
 
-      <QuestionRuleEditor form={form} question={question} dispatch={dispatch} />
+      {/* Locked questions never take a rule; a rule left on one by older saved data is not offered for editing. */}
+      {locked ? null : <QuestionRuleEditor form={form} question={question} dispatch={dispatch} />}
 
       {usedBy.length > 0 ? (
         <Badge variant="warning">

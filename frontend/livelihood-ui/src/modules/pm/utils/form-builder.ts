@@ -22,7 +22,7 @@ import {
  * holds one draft in `useFormBuilder`; nothing here talks to the store until "Save draft".
  *
  * Fixed parts (PRD + decision 2a): the End user details section stays first and Review & submit
- * stays last; neither can be moved or deleted. Locked questions (auto fields, B4a, I9) keep their
+ * stays last; neither can be moved or deleted, but both take new questions. Locked questions (auto fields, B4a, I9) keep their
  * type, options, Shown and Required; only their text, help and image can change (auto: help and
  * image only), and they cannot be deleted, duplicated or moved out of a fixed section.
  */
@@ -222,7 +222,6 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
       );
 
     case "addQuestion": {
-      if (action.sectionCode === FIXED_FIRST_SECTION) return state;
       const id = nextQuestionId(form);
       const question: FormQuestion = {
         id,
