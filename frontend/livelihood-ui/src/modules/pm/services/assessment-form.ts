@@ -1,17 +1,37 @@
+import { apiClient, tenantId } from "@/shared";
+import { createRequestInfo } from "@/shared/api/request-info";
 import type { AuthUser } from "@/shared/stores/auth-store";
-import { ASSESSMENT_FORMS_STORAGE_KEY, SAMPLE_ASSESSMENT_FORMS } from "../constants/assessment-forms/sample-forms";
 import type { AssessmentForm } from "../types/assessment-form";
+import {
+  type FormRecord,
+  type FormRecordData,
+  discardedRecord,
+  draftView,
+  newRecordData,
+  publishedView,
+  viewOf,
+  withNewVersionDraft,
+  withPublishedDraft,
+  withSavedDraft,
+} from "../utils/assessment-form-record";
 
 /**
- * Assessment forms: the backend does not exist yet (forms in MDMS or an assessment service, see
- * development/modules/assessment/06-form-storage-draft.md). Until it does, every function below
- * reads and writes a static store kept in the browser's localStorage, seeded with the sample forms,
- * so drafts survive a reload. Each function marks its swap-over point: replace the body with the
- * real `apiClient` call and keep the signature and the response shape.
- *
- * The store enforces the same rules the real service must: published forms are never changed in
- * place, only drafts can be saved or discarded, and the default form is never deleted.
+ * Assessment forms in MDMS v2, schema `assessment.Form`, one record per form
+ * (development/modules/assessment/10-mdms-schemas-lld.md). The screens work with views of a record: the published
+ * version and the pending draft (`utils/assessment-form-record.ts`). Saves return the record MDMS sends back,
+ * so the page never waits for a search to catch up.
  */
+
+export const ASSESSMENT_FORM_SCHEMA = "assessment.Form";
+
+/**
+ * MDMS create. The MDMS build on every env lacks `/v2/_create/{schemaCode}` (development/modules/assessment/
+ * 11-mdms-create-fix-options.md), so create goes to `/v2/_create` with the schema code in the body. When MDMS is
+ * fixed, change this to `/egov-mdms-service/v2/_create/${ASSESSMENT_FORM_SCHEMA}`.
+ */
+export const MDMS_CREATE_URL = "/egov-mdms-service/v2/_create";
+const MDMS_SEARCH_URL = "/egov-mdms-service/v2/_search";
+const MDMS_UPDATE_URL = `/egov-mdms-service/v2/_update/${ASSESSMENT_FORM_SCHEMA}`;
 
 export interface AssessmentFormResponse {
   AssessmentForms: AssessmentForm[];
@@ -22,97 +42,125 @@ export interface AssessmentFormKey {
   version: number;
 }
 
-function readStore(): AssessmentForm[] {
-  const raw = globalThis.localStorage?.getItem(ASSESSMENT_FORMS_STORAGE_KEY);
-  if (raw) {
-    try {
-      return JSON.parse(raw) as AssessmentForm[];
-    } catch {
-      // A broken entry falls back to the sample forms below.
-    }
+interface MdmsResponse {
+  mdms?: FormRecord[];
+}
+
+const userUuid = (user?: AuthUser | null) => user?.uuid;
+
+async function searchRecords(formCodes: string[] | undefined, accessToken?: string, user?: AuthUser | null): Promise<FormRecord[]> {
+  const { data } = await apiClient.post<MdmsResponse>(MDMS_SEARCH_URL, {
+    RequestInfo: createRequestInfo(accessToken, user),
+    MdmsCriteria: {
+      tenantId: tenantId(),
+      schemaCode: ASSESSMENT_FORM_SCHEMA,
+      isActive: true,
+      limit: 500,
+      offset: 0,
+      ...(formCodes ? { uniqueIdentifiers: formCodes } : {}),
+    },
+  });
+  return data.mdms ?? [];
+}
+
+async function getRecord(formCode: string, accessToken?: string, user?: AuthUser | null): Promise<FormRecord> {
+  const record = (await searchRecords([formCode], accessToken, user))[0];
+  if (!record) throw new Error("ASSESSMENT_FORM_NOT_FOUND");
+  return record;
+}
+
+/** The saved record from the response, or what was sent when MDMS answers without it. */
+const savedRecord = (data: MdmsResponse, sent: FormRecord): FormRecord => data.mdms?.[0] ?? sent;
+
+async function createRecord(data: FormRecordData, accessToken?: string, user?: AuthUser | null): Promise<FormRecord> {
+  const sent: FormRecord = { tenantId: tenantId(), schemaCode: ASSESSMENT_FORM_SCHEMA, data, isActive: true };
+  const response = await apiClient.post<MdmsResponse>(MDMS_CREATE_URL, { RequestInfo: createRequestInfo(accessToken, user), Mdms: sent });
+  return savedRecord(response.data, sent);
+}
+
+async function updateRecord(record: FormRecord, accessToken?: string, user?: AuthUser | null): Promise<FormRecord> {
+  const response = await apiClient.post<MdmsResponse>(MDMS_UPDATE_URL, { RequestInfo: createRequestInfo(accessToken, user), Mdms: record });
+  return savedRecord(response.data, record);
+}
+
+function viewOrThrow(view: AssessmentForm | null): AssessmentForm {
+  if (!view) throw new Error("ASSESSMENT_FORM_NOT_FOUND");
+  return view;
+}
+
+/** Every active form record (the list builds one row per record). */
+export async function searchAssessmentFormRecords(accessToken?: string, user?: AuthUser | null): Promise<FormRecord[]> {
+  return searchRecords(undefined, accessToken, user);
+}
+
+/** The published default form, which new forms start from. */
+export async function getDefaultAssessmentForm(accessToken?: string, user?: AuthUser | null): Promise<AssessmentForm> {
+  const record = (await searchRecords(undefined, accessToken, user)).find((item) => item.data.isDefault);
+  return viewOrThrow(record ? publishedView(record) : null);
+}
+
+/** One version of a form: the published version or the draft. */
+export async function getAssessmentForm(key: AssessmentFormKey, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  return { AssessmentForms: [viewOrThrow(viewOf(await getRecord(key.formCode, accessToken, user), key.version))] };
+}
+
+/** A new form or a duplicate: a new record whose content is all in its draft (version 1). */
+export async function createAssessmentForm(form: AssessmentForm, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  const record = await createRecord(newRecordData(form, Date.now(), userUuid(user)), accessToken, user);
+  return { AssessmentForms: [viewOrThrow(draftView(record))] };
+}
+
+/** "Edit" on a published form: starts the draft of the next version (or returns the one already started). */
+export async function startAssessmentFormVersion(formCode: string, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  const record = await getRecord(formCode, accessToken, user);
+  if (record.data.isDefault) throw new Error("ASSESSMENT_DEFAULT_FORM_READ_ONLY");
+  if (record.data.draft) return { AssessmentForms: [viewOrThrow(draftView(record))] };
+  const saved = await updateRecord({ ...record, data: withNewVersionDraft(record.data, Date.now(), userUuid(user)) }, accessToken, user);
+  return { AssessmentForms: [viewOrThrow(draftView(saved))] };
+}
+
+/**
+ * The record to save a draft into. Refuses (`ASSESSMENT_FORM_CHANGED_ELSEWHERE`) when someone else saved the draft
+ * after this page loaded it: MDMS update has no version check, so the last save would otherwise win silently.
+ * A search may lag behind the last save (UAT shows updates after ~15 s), so an older draft, or no draft yet right
+ * after "Edit", is not a clash.
+ */
+async function recordForDraft(form: AssessmentForm, accessToken?: string, user?: AuthUser | null): Promise<FormRecord> {
+  const record = await getRecord(form.formCode, accessToken, user);
+  const { draft } = record.data;
+  if (!draft) {
+    if (form.version !== record.data.version + 1) throw new Error("ASSESSMENT_FORM_PUBLISHED_READ_ONLY");
+    return { ...record, data: withNewVersionDraft(record.data, form.lastModifiedTime, userUuid(user)) };
   }
-  return structuredClone([...SAMPLE_ASSESSMENT_FORMS]);
+  if (draft.version !== form.version) throw new Error("ASSESSMENT_FORM_PUBLISHED_READ_ONLY");
+  if (draft.lastModifiedTime > form.lastModifiedTime) throw new Error("ASSESSMENT_FORM_CHANGED_ELSEWHERE");
+  return record;
 }
 
-function writeStore(forms: AssessmentForm[]): void {
-  globalThis.localStorage?.setItem(ASSESSMENT_FORMS_STORAGE_KEY, JSON.stringify(forms));
+/** "Save draft". */
+export async function updateAssessmentForm(form: AssessmentForm, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  const record = await recordForDraft(form, accessToken, user);
+  const saved = await updateRecord({ ...record, data: withSavedDraft(record.data, form, Date.now(), userUuid(user)) }, accessToken, user);
+  return { AssessmentForms: [viewOrThrow(draftView(saved))] };
 }
 
-const sameKey = (form: AssessmentForm, key: AssessmentFormKey) => form.formCode === key.formCode && form.version === key.version;
-
-function findOrThrow(forms: AssessmentForm[], key: AssessmentFormKey): AssessmentForm {
-  const form = forms.find((item) => sameKey(item, key));
-  if (!form) throw new Error("ASSESSMENT_FORM_NOT_FOUND");
-  return form;
+/**
+ * "Publish": saves the edits and makes the draft the published version in one update, so it never publishes an
+ * older draft that a lagging search returned. The caller runs the publish checks first.
+ */
+export async function publishAssessmentForm(form: AssessmentForm, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  const record = await recordForDraft(form, accessToken, user);
+  const now = Date.now();
+  const data = withPublishedDraft(withSavedDraft(record.data, form, now, userUuid(user)), now, userUuid(user));
+  const saved = await updateRecord({ ...record, data }, accessToken, user);
+  return { AssessmentForms: [viewOrThrow(publishedView(saved))] };
 }
 
-/** Future: `POST /assessment/v1/form/_search` (or MDMS `assessment.Form` search). */
-export async function searchAssessmentForms(
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  return { AssessmentForms: readStore() };
-}
-
-/** Future: `POST /assessment/v1/form/_search` with `{ formCode, version }`. */
-export async function getAssessmentForm(
-  key: AssessmentFormKey,
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  return { AssessmentForms: [findOrThrow(readStore(), key)] };
-}
-
-/** Future: `POST /assessment/v1/form/_create`. Creates a draft (a new form or a copy). */
-export async function createAssessmentForm(
-  form: AssessmentForm,
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  const forms = readStore();
-  if (forms.some((item) => sameKey(item, form))) throw new Error("ASSESSMENT_FORM_EXISTS");
-  const created: AssessmentForm = { ...form, status: "DRAFT", isDefault: false, lastModifiedTime: Date.now() };
-  writeStore([...forms, created]);
-  return { AssessmentForms: [created] };
-}
-
-/** Future: `POST /assessment/v1/form/_update`. Saves a draft; published forms are read-only. */
-export async function updateAssessmentForm(
-  form: AssessmentForm,
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  const forms = readStore();
-  const current = findOrThrow(forms, form);
-  if (current.status !== "DRAFT") throw new Error("ASSESSMENT_FORM_PUBLISHED_READ_ONLY");
-  const saved: AssessmentForm = { ...form, status: "DRAFT", isDefault: false, lastModifiedTime: Date.now() };
-  writeStore(forms.map((item) => (sameKey(item, form) ? saved : item)));
-  return { AssessmentForms: [saved] };
-}
-
-/** Future: `POST /assessment/v1/form/_publish`. The caller runs the publish checks first. */
-export async function publishAssessmentForm(
-  key: AssessmentFormKey,
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  const forms = readStore();
-  const current = findOrThrow(forms, key);
-  if (current.status !== "DRAFT") throw new Error("ASSESSMENT_FORM_ALREADY_PUBLISHED");
-  const published: AssessmentForm = { ...current, status: "PUBLISHED", lastModifiedTime: Date.now() };
-  writeStore(forms.map((item) => (sameKey(item, key) ? published : item)));
-  return { AssessmentForms: [published] };
-}
-
-/** Future: `POST /assessment/v1/form/_discard`. Deletes a draft; published forms are never deleted. */
-export async function discardAssessmentForm(
-  key: AssessmentFormKey,
-  _accessToken?: string,
-  _user?: AuthUser | null,
-): Promise<AssessmentFormResponse> {
-  const forms = readStore();
-  const current = findOrThrow(forms, key);
-  if (current.status !== "DRAFT" || current.isDefault) throw new Error("ASSESSMENT_FORM_NOT_A_DRAFT");
-  writeStore(forms.filter((item) => !sameKey(item, key)));
-  return { AssessmentForms: [current] };
+/** "Discard draft": a never-published form is deactivated; a published one keeps its published version. */
+export async function discardAssessmentForm(key: AssessmentFormKey, accessToken?: string, user?: AuthUser | null): Promise<AssessmentFormResponse> {
+  const record = await getRecord(key.formCode, accessToken, user);
+  if (record.data.draft?.version !== key.version) throw new Error("ASSESSMENT_FORM_NOT_A_DRAFT");
+  const discarded = viewOrThrow(draftView(record));
+  await updateRecord(discardedRecord(record), accessToken, user);
+  return { AssessmentForms: [discarded] };
 }

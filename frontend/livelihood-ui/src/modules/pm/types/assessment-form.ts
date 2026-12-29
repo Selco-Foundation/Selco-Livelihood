@@ -134,8 +134,8 @@ export interface AssessmentForm {
   description: string;
   /** The form this one was copied from. */
   base?: FormBaseRef;
-  /** Number of assessment plans that use this version (sample numbers until plans exist). */
-  usedInPlans: number;
+  /** Plans that use this version; unknown (undefined) until plans exist. */
+  usedInPlans?: number;
   /** epoch ms */
   lastModifiedTime: number;
   sections: FormSection[];
@@ -150,11 +150,14 @@ export interface AssessmentFormSummary {
   name: string;
   description: string;
   base?: FormBaseRef;
-  usedInPlans: number;
+  /** Plans that use this version; unknown (undefined) until plans exist. */
+  usedInPlans?: number;
   lastModifiedTime: number;
   sectionCount: number;
   questionCount: number;
   shownQuestionCount: number;
+  /** A published form with edits pending: the version the draft will publish as. */
+  draftVersion?: number;
 }
 
 /** A problem that blocks publishing, pointing at the question to fix. */

@@ -35,10 +35,12 @@ function renderPage() {
 const lifecycle = {
   createForm: vi.fn(),
   copyForm: vi.fn(),
+  editForm: vi.fn(),
   publishForm: vi.fn(),
   discardForm: vi.fn(),
   isCreating: false,
   isCopying: false,
+  isStartingEdit: false,
   isPublishing: false,
   isDiscarding: false,
 };
@@ -61,7 +63,7 @@ describe("AssessmentFormPage (read mode)", () => {
     renderPage();
     expect(screen.getByRole("heading", { level: 1, name: "Livelihood site assessment" })).toBeInTheDocument();
     expect(screen.getByText("10 sections · 62 questions on · 21 required · used in 3 plan(s)")).toBeInTheDocument();
-    expect(screen.getByText(/This form is published, so it cannot be changed/)).toBeInTheDocument();
+    expect(screen.getByText(/This is the default form, so it cannot be changed/)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(10);
   });
 
@@ -107,10 +109,22 @@ describe("AssessmentFormPage (read mode)", () => {
     expect(sheet.getByText("Current average output volume (off-peak)")).toBeInTheDocument();
   });
 
-  it("offers Customise a copy on a published form", async () => {
+  it("offers Duplicate but not Edit on the default form", async () => {
     renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "Customise a copy" }));
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     expect(lifecycle.copyForm).toHaveBeenCalledWith(defaultForm);
+  });
+
+  it("offers Edit (the next version) and Duplicate on another published form", async () => {
+    const quick = SAMPLE_ASSESSMENT_FORMS[2];
+    vi.mocked(useAssessmentForm).mockReturnValue({ data: quick, isLoading: false } as never);
+    renderPage();
+    expect(screen.getByText(/Edit makes the next version; plans that use this version keep their own copy/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(lifecycle.editForm).toHaveBeenCalledWith(quick.formCode);
+    await userEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    expect(lifecycle.copyForm).toHaveBeenCalledWith(quick);
   });
 
   it("says when the form does not exist", () => {

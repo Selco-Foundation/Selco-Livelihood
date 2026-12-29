@@ -19,7 +19,7 @@ function createWrapper() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  return { wrapper, invalidateQueries };
+  return { wrapper, invalidateQueries, queryClient };
 }
 
 beforeEach(() => {
@@ -34,25 +34,27 @@ afterEach(() => {
 });
 
 describe("useCopyAssessmentForm", () => {
-  it("creates a draft copy one version up and refreshes the forms", async () => {
+  it("creates a new form at draft v1, caches it and refreshes the list", async () => {
     vi.mocked(getAssessmentForm).mockResolvedValue({ AssessmentForms: [DEFAULT_ASSESSMENT_FORM] });
     vi.mocked(createAssessmentForm).mockImplementation(async (form) => ({ AssessmentForms: [form] }));
-    const { wrapper, invalidateQueries } = createWrapper();
+    const { wrapper, invalidateQueries, queryClient } = createWrapper();
     const { result } = renderHook(() => useCopyAssessmentForm(), { wrapper });
 
     result.current.mutate({ source: { formCode: "LIVELIHOOD_SITE_ASSESSMENT", version: 3 }, copySuffix: "(copy)" });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toMatchObject({ name: "Livelihood site assessment (copy)", version: 4, status: "DRAFT" });
+    const copy = result.current.data!;
+    expect(copy).toMatchObject({ name: "Livelihood site assessment (copy)", version: 1, status: "DRAFT" });
+    expect(copy.formCode).not.toBe("LIVELIHOOD_SITE_ASSESSMENT");
     expect(vi.mocked(createAssessmentForm).mock.calls[0][1]).toBe("token-1");
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: pmKeys.assessmentForms() });
+    expect(queryClient.getQueryData(pmKeys.assessmentForm(copy.formCode, 1))).toEqual(copy);
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: pmKeys.assessmentFormList() });
   });
 });
 
 describe("usePublishAssessmentForm", () => {
-  it("saves then publishes a form that passes the checks", async () => {
+  it("publishes a form that passes the checks (the service saves and publishes in one update)", async () => {
     const draft = { ...structuredClone(DEFAULT_ASSESSMENT_FORM), status: "DRAFT" as const };
-    vi.mocked(updateAssessmentForm).mockResolvedValue({ AssessmentForms: [draft] });
     vi.mocked(publishAssessmentForm).mockResolvedValue({ AssessmentForms: [{ ...draft, status: "PUBLISHED" }] });
     const { wrapper } = createWrapper();
     const { result } = renderHook(() => usePublishAssessmentForm(), { wrapper });
@@ -60,7 +62,8 @@ describe("usePublishAssessmentForm", () => {
     result.current.mutate(draft);
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(updateAssessmentForm).toHaveBeenCalledBefore(vi.mocked(publishAssessmentForm));
+    expect(publishAssessmentForm).toHaveBeenCalledWith(draft, "token-1", { uuid: "u1" });
+    expect(updateAssessmentForm).not.toHaveBeenCalled();
     expect(result.current.data?.status).toBe("PUBLISHED");
   });
 
@@ -73,6 +76,6 @@ describe("usePublishAssessmentForm", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("ASSESSMENT_FORM_PUBLISH_CHECKS");
-    expect(updateAssessmentForm).not.toHaveBeenCalled();
+    expect(publishAssessmentForm).not.toHaveBeenCalled();
   });
 });

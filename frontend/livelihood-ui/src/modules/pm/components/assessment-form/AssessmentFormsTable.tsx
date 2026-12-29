@@ -9,12 +9,15 @@ import { AssessmentFormStatusBadge } from "./AssessmentFormStatusBadge";
 interface AssessmentFormsTableProps {
   forms: AssessmentFormSummary[];
   isLoading: boolean;
-  /** "Customise a copy" on published rows. */
+  /** "Duplicate" on published rows: a new form that starts from this one. */
   onCopy?: (form: AssessmentFormSummary) => void;
   copyDisabled?: boolean;
+  /** "Edit" on published rows without a draft (not the default form): starts the next version. */
+  onEdit?: (formCode: string) => void;
+  editDisabled?: boolean;
 }
 
-export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }: Readonly<AssessmentFormsTableProps>) {
+export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled, onEdit, editDisabled }: Readonly<AssessmentFormsTableProps>) {
   const { t } = useTranslate();
 
   const columns = [
@@ -59,7 +62,7 @@ export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }:
           </thead>
           <tbody>
             {forms.map((form) => (
-              <tr key={`${form.formCode}-${form.version}`}>
+              <tr key={form.formCode}>
                 <td className="max-w-[360px]">
                   <div className="flex items-center gap-2">
                     <Link
@@ -81,7 +84,14 @@ export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }:
                 </td>
                 <td>v{form.version}</td>
                 <td>
-                  <AssessmentFormStatusBadge status={form.status} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AssessmentFormStatusBadge status={form.status} />
+                    {form.draftVersion ? (
+                      <Badge variant="neutral">
+                        {translateOr(t, "ES_PM_ASSESSMENT_STATUS_DRAFT", "Draft")} v{form.draftVersion}
+                      </Badge>
+                    ) : null}
+                  </div>
                 </td>
                 <td>{form.sectionCount}</td>
                 <td>
@@ -90,7 +100,7 @@ export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }:
                     {ofText} {form.questionCount}
                   </span>
                 </td>
-                <td>{form.usedInPlans}</td>
+                <td>{form.usedInPlans ?? "–"}</td>
                 <td>{formatDate(form.lastModifiedTime)}</td>
                 <td>
                   <div className="flex items-center justify-end gap-4 whitespace-nowrap">
@@ -101,9 +111,23 @@ export function AssessmentFormsTable({ forms, isLoading, onCopy, copyDisabled }:
                     >
                       {form.status === "DRAFT" ? translateOr(t, "ES_PM_ASSESSMENT_EDIT", "Edit") : translateOr(t, "ES_PM_ASSESSMENT_VIEW", "View")}
                     </Link>
+                    {form.draftVersion ? (
+                      <Link
+                        to={pmAssessmentFormPath()}
+                        search={{ formCode: form.formCode, version: form.draftVersion }}
+                        className="livelihood-link-button"
+                      >
+                        {translateOr(t, "ES_PM_ASSESSMENT_CONTINUE_EDITING", "Continue editing")}
+                      </Link>
+                    ) : null}
+                    {onEdit && form.status === "PUBLISHED" && !form.draftVersion && !form.isDefault ? (
+                      <button type="button" className="livelihood-link-button" disabled={editDisabled} onClick={() => onEdit(form.formCode)}>
+                        {translateOr(t, "ES_PM_ASSESSMENT_EDIT", "Edit")}
+                      </button>
+                    ) : null}
                     {onCopy && form.status === "PUBLISHED" ? (
                       <button type="button" className="livelihood-link-button" disabled={copyDisabled} onClick={() => onCopy(form)}>
-                        {translateOr(t, "ES_PM_ASSESSMENT_CUSTOMISE_COPY", "Customise a copy")}
+                        {translateOr(t, "ES_PM_ASSESSMENT_DUPLICATE", "Duplicate")}
                       </button>
                     ) : null}
                   </div>

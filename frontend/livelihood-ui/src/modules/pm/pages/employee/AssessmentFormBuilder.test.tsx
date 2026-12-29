@@ -41,10 +41,12 @@ const savedForm = () => mutate.mock.calls.at(-1)?.[0] as AssessmentForm;
 const lifecycle = {
   createForm: vi.fn(),
   copyForm: vi.fn(),
+  editForm: vi.fn(),
   publishForm: vi.fn(),
   discardForm: vi.fn(),
   isCreating: false,
   isCopying: false,
+  isStartingEdit: false,
   isPublishing: false,
   isDiscarding: false,
 };

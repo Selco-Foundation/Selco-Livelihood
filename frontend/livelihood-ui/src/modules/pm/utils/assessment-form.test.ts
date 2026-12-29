@@ -142,14 +142,13 @@ describe("new IDs", () => {
 });
 
 describe("buildFormCopy", () => {
-  it("makes a draft one version up that points back to the source", () => {
+  it("makes a new form at draft v1 that points back to the source version", () => {
     const copy = buildFormCopy(DEFAULT_ASSESSMENT_FORM, "Livelihood site assessment (copy)", 1000);
     expect(copy).toMatchObject({
-      version: 4,
+      version: 1,
       status: "DRAFT",
       isDefault: false,
       name: "Livelihood site assessment (copy)",
-      usedInPlans: 0,
       lastModifiedTime: 1000,
       base: { formCode: "LIVELIHOOD_SITE_ASSESSMENT", version: 3, name: "Livelihood site assessment" },
     });
@@ -172,7 +171,8 @@ describe("buildNewForm", () => {
       ["SECTION_1", ["B4a"]],
       ["REVIEW_AND_SUBMIT", ["I9"]],
     ]);
-    expect(created).toMatchObject({ version: 1, status: "DRAFT", isDefault: false, usedInPlans: 0 });
+    expect(created).toMatchObject({ version: 1, status: "DRAFT", isDefault: false });
+    expect(created.usedInPlans).toBeUndefined();
     expect(validateForPublish(created)).toEqual([]);
   });
 });

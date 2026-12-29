@@ -226,17 +226,16 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
-/** Draft copy of a form: version + 1, "(copy)" name, points back to the form it came from. */
+/** "Duplicate": a new form (new code, draft v1, "(copy)" name) that points back to the version it came from. */
 export function buildFormCopy(source: AssessmentForm, copyName: string, now: number = Date.now()): AssessmentForm {
   return {
     ...clone(source),
     formCode: newFormCode(now),
-    version: source.version + 1,
+    version: 1,
     status: "DRAFT",
     isDefault: false,
     name: copyName,
     base: { formCode: source.formCode, version: source.version, name: source.name },
-    usedInPlans: 0,
     lastModifiedTime: now,
   };
 }
@@ -261,7 +260,6 @@ export function buildNewForm(
     isDefault: false,
     name: texts.name,
     description: texts.description,
-    usedInPlans: 0,
     lastModifiedTime: now,
     sections: [
       clone(first),

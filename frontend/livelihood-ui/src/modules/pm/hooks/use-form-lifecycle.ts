@@ -8,11 +8,12 @@ import {
   useCopyAssessmentForm,
   useCreateAssessmentForm,
   useDiscardAssessmentFormDraft,
+  useEditAssessmentForm,
   usePublishAssessmentForm,
 } from "./use-assessment-form-mutations";
 
 /**
- * Create, copy, publish and discard with their toasts and where the page goes next, so the list
+ * Create, duplicate, edit (start the next version), publish and discard with their toasts and where the page goes next, so the list
  * page and the form page behave the same.
  */
 export function useFormLifecycle() {
@@ -21,6 +22,7 @@ export function useFormLifecycle() {
   const navigate = useNavigate();
   const create = useCreateAssessmentForm();
   const copy = useCopyAssessmentForm();
+  const edit = useEditAssessmentForm();
   const publish = usePublishAssessmentForm();
   const discard = useDiscardAssessmentFormDraft();
 
@@ -56,6 +58,12 @@ export function useFormLifecycle() {
           onError: failed(tr("ES_PM_ASSESSMENT_COPY_FAILED", "Could not copy the form")),
         },
       ),
+    /** Opens the draft of the form's next version, starting it when there is none yet. */
+    editForm: (formCode: string) =>
+      edit.mutate(formCode, {
+        onSuccess: (draft) => open(draft),
+        onError: failed(tr("ES_PM_ASSESSMENT_EDIT_FAILED", "Could not start editing the form")),
+      }),
     publishForm: (form: AssessmentForm, onDone: () => void) =>
       publish.mutate(form, {
         onSuccess: (published) => {
@@ -83,6 +91,7 @@ export function useFormLifecycle() {
       }),
     isCreating: create.isPending,
     isCopying: copy.isPending,
+    isStartingEdit: edit.isPending,
     isPublishing: publish.isPending,
     isDiscarding: discard.isPending,
   };

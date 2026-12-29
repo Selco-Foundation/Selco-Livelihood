@@ -1,7 +1,11 @@
 import type { AssessmentForm } from "../../types/assessment-form";
 import { DEFAULT_ASSESSMENT_FORM } from "./default-form";
 
-/** Sample forms for the static version, the same as the client's prototype. */
+/**
+ * Sample forms, the same as the client's prototype. Test fixtures only: the app reads forms from MDMS
+ * (`services/assessment-form.ts`); `default-form.json` is also the source of the MDMS seed
+ * (development/modules/assessment/mdms/build_payloads.py).
+ */
 
 function withQuestionsOff(form: AssessmentForm, isOff: (questionId: string) => boolean): AssessmentForm["sections"] {
   return structuredClone(form.sections).map((section) => ({
@@ -37,8 +41,5 @@ const AGRI_PROCESSING_QUICK: AssessmentForm = {
   sections: withQuestionsOff(DEFAULT_ASSESSMENT_FORM, (id) => /^[FG]\d/.test(id)),
 };
 
-/** What the static store starts with. */
+/** The default form, a draft and a published copy. */
 export const SAMPLE_ASSESSMENT_FORMS: readonly AssessmentForm[] = [DEFAULT_ASSESSMENT_FORM, KARNATAKA_PILOT, AGRI_PROCESSING_QUICK];
-
-/** localStorage key of the static store (decision 1a: edits survive a reload). */
-export const ASSESSMENT_FORMS_STORAGE_KEY = "livelihood-ui:pm:assessment-forms:v1";

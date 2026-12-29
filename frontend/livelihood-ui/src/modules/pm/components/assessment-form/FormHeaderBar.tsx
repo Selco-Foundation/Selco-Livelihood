@@ -14,7 +14,7 @@ export function FormHeaderBar({ form, actions }: Readonly<{ form: AssessmentForm
     `${counts.shown} ${translateOr(t, "ES_PM_ASSESSMENT_QUESTIONS_ON", "questions on")}`,
     `${counts.required} ${translateOr(t, "ES_PM_ASSESSMENT_REQUIRED_LOWER", "required")}`,
   ];
-  if (form.usedInPlans > 0) {
+  if (form.usedInPlans) {
     parts.push(`${translateOr(t, "ES_PM_ASSESSMENT_USED_IN", "used in")} ${form.usedInPlans} ${translateOr(t, "ES_PM_ASSESSMENT_PLANS_LOWER", "plan(s)")}`);
   }
 

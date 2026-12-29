@@ -1,7 +1,7 @@
 import { employeeHomePath, isProjectManager, translateOr, useAuthStore, useTranslate } from "@/shared";
 import { Badge, Button, Notice, Skeleton, TopBar, toast } from "@/ui";
 import { useBlocker, useSearch } from "@tanstack/react-router";
-import { Copy, Eye, Save, Send, Trash2 } from "lucide-react";
+import { Copy, Eye, Pencil, Save, Send, Trash2 } from "lucide-react";
 import { type Dispatch, useCallback, useEffect, useRef, useState } from "react";
 import { DeleteQuestionDialog } from "../../components/assessment-form/DeleteQuestionDialog";
 import { DiscardDraftDialog, PublishFormDialog, UnsavedChangesDialog } from "../../components/assessment-form/FormActionDialogs";
@@ -117,7 +117,7 @@ function FormReadView({ form }: Readonly<{ form: AssessmentForm }>) {
   const sections = useOpenSections(form);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewSection, setPreviewSection] = useState(1);
-  const { copyForm, isCopying } = useFormLifecycle();
+  const { copyForm, editForm, isCopying, isStartingEdit } = useFormLifecycle();
 
   return (
     <div className="space-y-6">
@@ -126,18 +126,28 @@ function FormReadView({ form }: Readonly<{ form: AssessmentForm }>) {
         actions={
           <>
             <PreviewButton onClick={() => setPreviewOpen(true)} />
+            {form.isDefault ? null : (
+              <Button variant="outline" disabled={isStartingEdit} onClick={() => editForm(form.formCode)}>
+                <Pencil />
+                {translateOr(t, "ES_PM_ASSESSMENT_EDIT", "Edit")}
+              </Button>
+            )}
             <Button disabled={isCopying} onClick={() => copyForm(form)}>
               <Copy />
-              {translateOr(t, "ES_PM_ASSESSMENT_CUSTOMISE_COPY", "Customise a copy")}
+              {translateOr(t, "ES_PM_ASSESSMENT_DUPLICATE", "Duplicate")}
             </Button>
           </>
         }
       />
-      {form.status === "PUBLISHED" ? (
-        <Notice variant="info">
-          {translateOr(t, "ES_PM_ASSESSMENT_PUBLISHED_READ_ONLY", "This form is published, so it cannot be changed. To change it, customise a copy.")}
-        </Notice>
-      ) : null}
+      <Notice variant="info">
+        {form.isDefault
+          ? translateOr(t, "ES_PM_ASSESSMENT_DEFAULT_READ_ONLY", "This is the default form, so it cannot be changed. Duplicate it to make your own form.")
+          : translateOr(
+              t,
+              "ES_PM_ASSESSMENT_PUBLISHED_READ_ONLY",
+              "This version is published, so it cannot be changed. Edit makes the next version; plans that use this version keep their own copy.",
+            )}
+      </Notice>
       <FormTitleCard form={form} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} />
       <FormSections form={form} sections={sections} />
       <FormPreviewSheet form={form} open={previewOpen} onOpenChange={setPreviewOpen} sectionIndex={previewSection} onSectionChange={setPreviewSection} />

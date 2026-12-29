@@ -10,7 +10,7 @@ export function AssessmentFormsPage() {
   const { t } = useTranslate();
   const user = useAuthStore((state) => state.user);
   const { data, isLoading } = useAssessmentForms();
-  const { createForm, copyForm, isCreating, isCopying } = useFormLifecycle();
+  const { createForm, copyForm, editForm, isCreating, isCopying, isStartingEdit } = useFormLifecycle();
 
   if (!isProjectManager(user?.roles)) {
     return null;
@@ -25,7 +25,7 @@ export function AssessmentFormsPage() {
         description={translateOr(
           t,
           "ES_PM_ASSESSMENT_FORMS_DESCRIPTION",
-          "The forms assessors fill on their phone. You pick one when you create an assessment plan. Published forms can be copied and customised.",
+          "The forms assessors fill on their phone. You pick one when you create an assessment plan. Edit a form to make its next version, or duplicate it to start a new form.",
         )}
         breadcrumbs={[
           { label: translateOr(t, "CORE_COMMON_OVERVIEW", "Overview"), to: employeeHomePath() },
@@ -38,7 +38,14 @@ export function AssessmentFormsPage() {
           </Button>
         }
       />
-      <AssessmentFormsTable forms={data ?? []} isLoading={isLoading} onCopy={copyForm} copyDisabled={isCopying} />
+      <AssessmentFormsTable
+        forms={data ?? []}
+        isLoading={isLoading}
+        onCopy={copyForm}
+        copyDisabled={isCopying}
+        onEdit={editForm}
+        editDisabled={isStartingEdit}
+      />
     </div>
   );
 }

@@ -34,11 +34,13 @@ const rows = sortFormSummaries(SAMPLE_ASSESSMENT_FORMS.map(toFormSummary));
 
 const createForm = vi.fn();
 const copyForm = vi.fn();
+const editForm = vi.fn();
 
 beforeEach(() => {
   createForm.mockReset();
   copyForm.mockReset();
-  vi.mocked(useFormLifecycle).mockReturnValue({ createForm, copyForm, isCreating: false, isCopying: false } as never);
+  editForm.mockReset();
+  vi.mocked(useFormLifecycle).mockReturnValue({ createForm, copyForm, editForm, isCreating: false, isCopying: false, isStartingEdit: false } as never);
   useAuthStore.setState({ user: { roles: [{ code: "PROJECT_MANAGER" }] } });
   vi.mocked(useAssessmentForms).mockReturnValue({ data: rows, isLoading: false } as never);
 });
@@ -70,16 +72,33 @@ describe("AssessmentFormsPage", () => {
     expect(pilot.getByText("58")).toBeInTheDocument();
   });
 
-  it("creates a new form and copies published forms only", async () => {
+  it("creates a new form and duplicates published forms only", async () => {
     renderPage();
     await userEvent.click(screen.getAllByRole("button", { name: /Create new form/ })[0]);
     expect(createForm).toHaveBeenCalledTimes(1);
 
     const bodyRows = screen.getAllByRole("row").slice(1);
-    await userEvent.click(within(bodyRows[0]).getByRole("button", { name: "Customise a copy" }));
+    await userEvent.click(within(bodyRows[0]).getByRole("button", { name: "Duplicate" }));
     expect(copyForm).toHaveBeenCalledWith(expect.objectContaining({ formCode: "LIVELIHOOD_SITE_ASSESSMENT", version: 3 }));
-    expect(within(bodyRows[1]).queryByRole("button", { name: "Customise a copy" })).not.toBeInTheDocument();
+    expect(within(bodyRows[1]).queryByRole("button", { name: "Duplicate" })).not.toBeInTheDocument();
     expect(within(bodyRows[1]).getByRole("link", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("edits published forms except the default one, and continues a draft already in progress", async () => {
+    const quick = rows.find((row) => row.formCode === "AGRI_PROCESSING_QUICK_ASSESSMENT")!;
+    const withDraft = { ...quick, formCode: "WITH_DRAFT", name: "Form with a draft", draftVersion: 2 };
+    vi.mocked(useAssessmentForms).mockReturnValue({ data: [...rows, withDraft], isLoading: false } as never);
+    renderPage();
+    const bodyRows = screen.getAllByRole("row").slice(1);
+
+    expect(within(bodyRows[0]).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    await userEvent.click(within(bodyRows[2]).getByRole("button", { name: "Edit" }));
+    expect(editForm).toHaveBeenCalledWith("AGRI_PROCESSING_QUICK_ASSESSMENT");
+
+    const draftRow = within(bodyRows[3]);
+    expect(draftRow.getByText("Draft v2")).toBeInTheDocument();
+    expect(draftRow.getByRole("link", { name: "Continue editing" })).toBeInTheDocument();
+    expect(draftRow.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 
   it("shows an empty state", () => {
