@@ -169,6 +169,24 @@ function apply(state: BuilderState, form: AssessmentForm, selectedId: string | n
 
 const RULE_ACTIONS = new Set<BuilderAction["type"]>(["setRuleMode", "addCondition", "updateCondition", "removeCondition", "setRuleJoin"]);
 
+/**
+ * End user details keeps its locked auto fields (A1–A7) first: new questions go after them, and a new question
+ * and a locked one never swap places. Other sections have no such rule (B4a can sit anywhere in its section).
+ */
+function firstFreeIndex(section: FormSection): number {
+  if (section.code !== FIXED_FIRST_SECTION) return 0;
+  let index = 0;
+  section.questions.forEach((question, at) => {
+    if (question.locked) index = at + 1;
+  });
+  return index;
+}
+
+function swapKeepsLockedFirst(section: FormSection, from: number, to: number): boolean {
+  if (section.code !== FIXED_FIRST_SECTION) return true;
+  return Boolean(section.questions[from]?.locked) === Boolean(section.questions[to]?.locked);
+}
+
 export function builderReducer(state: BuilderState, action: BuilderAction): BuilderState {
   const { form } = state;
   // Locked questions (such as I9) never get or change a rule.
@@ -252,7 +270,7 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
       const next = mapSection(form, action.sectionCode, (section) => {
         const questions = [...section.questions];
         const at = action.afterQuestionId ? questions.findIndex((item) => item.id === action.afterQuestionId) : -1;
-        questions.splice(at >= 0 ? at + 1 : questions.length, 0, question);
+        questions.splice(Math.max(at >= 0 ? at + 1 : questions.length, firstFreeIndex(section)), 0, question);
         return { ...section, questions };
       });
       return apply(state, next, id);
@@ -284,6 +302,7 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
       const sections = form.sections.map((item) => ({ ...item, questions: [...item.questions] }));
       const target = at.questionIndex + action.direction;
       if (target >= 0 && target < section.questions.length) {
+        if (!swapKeepsLockedFirst(section, at.questionIndex, target)) return state;
         const list = sections[at.sectionIndex].questions;
         [list[at.questionIndex], list[target]] = [list[target], list[at.questionIndex]];
         return apply(state, { ...form, sections });
@@ -481,7 +500,7 @@ export function canMoveQuestion(form: AssessmentForm, questionId: string, direct
   if (!at) return false;
   const section = form.sections[at.sectionIndex];
   const target = at.questionIndex + direction;
-  if (target >= 0 && target < section.questions.length) return true;
+  if (target >= 0 && target < section.questions.length) return swapKeepsLockedFirst(section, at.questionIndex, target);
   const question = section.questions[at.questionIndex];
   const neighbour = form.sections[at.sectionIndex + direction];
   return Boolean(neighbour) && !question.locked && !isFixedSection(section.code) && !isFixedSection(neighbour.code);
