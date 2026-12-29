@@ -41,6 +41,13 @@ export const pmKeys = {
   amcFieldStaff: (organizationId: string | undefined) => [...pmKeys.all, "amc-field-staff", organizationId] as const,
   planAmcSchedules: (planId: string | undefined) => [...pmKeys.plan(planId), "amc-schedules"] as const,
 
+  // Assessment forms (form builder). The list and each form sit under one parent so a save,
+  // publish or discard refreshes both with one invalidation.
+  assessmentForms: () => [...pmKeys.all, "assessment-form"] as const,
+  assessmentFormList: () => [...pmKeys.assessmentForms(), "list"] as const,
+  assessmentForm: (formCode: string | undefined, version: number | undefined) =>
+    [...pmKeys.assessmentForms(), formCode, version] as const,
+
   // Reference data — tenant-wide, not scoped to one project or plan.
   installationSolutions: () => [...pmKeys.all, "installation-solutions"] as const,
   reviewerOptions: () => [...pmKeys.all, "reviewer-options"] as const,

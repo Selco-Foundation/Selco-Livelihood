@@ -27,6 +27,8 @@ const [
   projectDetailsRoute,
   createInstallationPlanRoute,
   editAmcRoute,
+  assessmentFormsRoute,
+  assessmentFormRoute,
 ] = pmModule.routes;
 
 const basePath = "livelihood-ui";
@@ -36,6 +38,8 @@ const createProjectPath = `/${basePath}${PM_ROUTES.createProject}`;
 const projectDetailsPath = `/${basePath}${PM_ROUTES.projectDetails}`;
 const createInstallationPlanPath = `/${basePath}${PM_ROUTES.createInstallationPlan}`;
 const editAmcPath = `/${basePath}${PM_ROUTES.editAmc}`;
+const assessmentFormsPath = `/${basePath}${PM_ROUTES.assessmentForms}`;
+const assessmentFormPath = `/${basePath}${PM_ROUTES.assessmentForm}`;
 const homePath = `/${basePath}/employee`;
 
 function pathOf(route: (typeof pmModule.routes)[number]): string | undefined {
@@ -70,6 +74,24 @@ describe("createPmModule routes", () => {
     expect(pathOf(projectDetailsRoute)).toBe(projectDetailsPath);
     expect(pathOf(createInstallationPlanRoute)).toBe(createInstallationPlanPath);
     expect(pathOf(editAmcRoute)).toBe(editAmcPath);
+    expect(pathOf(assessmentFormsRoute)).toBe(assessmentFormsPath);
+    expect(pathOf(assessmentFormRoute)).toBe(assessmentFormPath);
+  });
+
+  describe("assessmentFormRoute.validateSearch", () => {
+    const validate = assessmentFormRoute.options.validateSearch as (
+      search: Record<string, unknown>,
+    ) => { formCode: string; version: number };
+
+    it("keeps a form code and a positive whole version", () => {
+      expect(validate({ formCode: "F1", version: "3" })).toEqual({ formCode: "F1", version: 3 });
+    });
+
+    it("falls back to empty values for bad input", () => {
+      expect(validate({ formCode: 7, version: "x" })).toEqual({ formCode: "", version: 0 });
+      expect(validate({ version: "0" }).version).toBe(0);
+      expect(validate({ version: "1.5" }).version).toBe(0);
+    });
   });
 
   describe("pmIndexRoute", () => {
@@ -164,7 +186,7 @@ describe("createPmModule routes", () => {
   });
 
   describe("navItems", () => {
-    it("builds the My Projects nav item scoped to the Project Manager role", () => {
+    it("builds the My Projects and Assessment Forms nav items scoped to the Project Manager role", () => {
       expect(pmModule.navItems).toEqual([
         expect.objectContaining({
           id: "pm-my-projects",
@@ -172,6 +194,14 @@ describe("createPmModule routes", () => {
           labelKey: "ES_PM_MY_PROJECTS",
           to: myProjectsPath,
           matchPrefixes: [createProjectPath],
+          roles: [PROJECT_MANAGER_ROLE],
+        }),
+        expect.objectContaining({
+          id: "pm-assessment-forms",
+          label: "Assessment Forms",
+          labelKey: "ES_PM_ASSESSMENT_FORMS",
+          to: assessmentFormsPath,
+          matchPrefixes: [assessmentFormPath],
           roles: [PROJECT_MANAGER_ROLE],
         }),
       ]);
