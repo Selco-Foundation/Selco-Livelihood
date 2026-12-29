@@ -5,6 +5,7 @@ import type {
   FormQuestion,
   PublishProblem,
   QuestionRule,
+  RuleCondition,
   RuleOperator,
 } from "../types/assessment-form";
 
@@ -13,6 +14,41 @@ export const CHOICE_FIELD_TYPES: readonly FieldType[] = ["single", "multi", "dro
 
 /** Operators that compare against a value (the others only check whether there is an answer). */
 export const VALUE_OPERATORS: readonly RuleOperator[] = ["is", "isNot", "answeredAndNot", "notIncludes", "countGreaterThan"];
+
+/** Value operators whose value is one of the source question's options (countGreaterThan takes a number). */
+export const OPTION_OPERATORS: readonly RuleOperator[] = ["is", "isNot", "answeredAndNot", "notIncludes"];
+
+/**
+ * Codes a rule can compare with, or null when the value cannot be checked here (sector lists and
+ * free-text sources): the source's own and extra options, Other when it is on, or YES/NO.
+ */
+export function ruleValueCodes(source: FormQuestion): string[] | null {
+  if (source.type === "yesno") return ["YES", "NO"];
+  if (!hasOwnOptions(source)) return null;
+  const codes = [...(source.options ?? []), ...(source.extraOptions ?? [])].map((option) => option.code);
+  return source.allowOther ? [...codes, "OTHER"] : codes;
+}
+
+function isWholeNumber(value: string | undefined): boolean {
+  return /^\d+$/.test(value?.trim() ?? "");
+}
+
+function conditionProblem(form: AssessmentForm, condition: RuleCondition, seen: Set<string>): PublishProblem["code"] | null {
+  const needsValue = VALUE_OPERATORS.includes(condition.operator);
+  if (!condition.questionId || (needsValue && !condition.value?.trim())) return "RULE_INCOMPLETE";
+  if (condition.operator === "countGreaterThan" && !isWholeNumber(condition.value)) return "RULE_INCOMPLETE";
+  const source = findQuestion(form, condition.questionId);
+  if (!source) return "RULE_UNKNOWN_QUESTION";
+  if (!seen.has(condition.questionId)) return "RULE_NOT_EARLIER";
+  const codes = OPTION_OPERATORS.includes(condition.operator) ? ruleValueCodes(source) : null;
+  if (codes && !codes.includes(condition.value ?? "")) return "RULE_UNKNOWN_OPTION";
+  return null;
+}
+
+function hasMinAboveMax(question: FormQuestion): boolean {
+  if (question.type === "number" && question.min !== undefined && question.max !== undefined && question.min > question.max) return true;
+  return question.type === "photo" && (question.photoTags ?? []).some((tag) => tag.min > tag.max);
+}
 
 /** Field types that can be the source of a rule (auto fields and the equipment list cannot). */
 export function canBeRuleSource(question: FormQuestion): boolean {
@@ -134,8 +170,9 @@ export function describeRule(form: AssessmentForm, rule: QuestionRule, translate
 
 /**
  * Publish checks (PRD §7): every section has a title, every shown question has text, every choice
- * question with its own options has at least two, and every rule is complete and points to an
- * existing earlier question. Switched-off questions are not checked.
+ * question with its own options has at least two, no smallest value is above the largest, and every
+ * rule is complete, points to an existing earlier question and, for choice questions, to one of its
+ * current options. Switched-off questions are not checked.
  */
 export function validateForPublish(form: AssessmentForm): PublishProblem[] {
   const problems: PublishProblem[] = [];
@@ -152,14 +189,10 @@ export function validateForPublish(form: AssessmentForm): PublishProblem[] {
           const filled = (question.options ?? []).filter((option) => option.label.trim());
           if (filled.length < 2) problems.push({ ...at, code: "TOO_FEW_OPTIONS" });
         }
+        if (hasMinAboveMax(question)) problems.push({ ...at, code: "MIN_ABOVE_MAX" });
         for (const condition of question.rule?.conditions ?? []) {
-          if (!condition.questionId || (VALUE_OPERATORS.includes(condition.operator) && !condition.value?.trim())) {
-            problems.push({ ...at, code: "RULE_INCOMPLETE" });
-          } else if (!findQuestion(form, condition.questionId)) {
-            problems.push({ ...at, code: "RULE_UNKNOWN_QUESTION" });
-          } else if (!seen.has(condition.questionId)) {
-            problems.push({ ...at, code: "RULE_NOT_EARLIER" });
-          }
+          const code = conditionProblem(form, condition, seen);
+          if (code) problems.push({ ...at, code });
         }
       }
       seen.add(question.id);
@@ -255,6 +288,10 @@ export function publishProblemText(form: AssessmentForm, problem: PublishProblem
       return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_INCOMPLETE", "has an unfinished rule")}`;
     case "RULE_UNKNOWN_QUESTION":
       return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_UNKNOWN", "has a rule on a question that no longer exists")}`;
+    case "RULE_UNKNOWN_OPTION":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_OPTION", "has a rule on an option that no longer exists")}`;
+    case "MIN_ABOVE_MAX":
+      return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_MIN_ABOVE_MAX", "has a smallest value above its largest")}`;
     case "RULE_NOT_EARLIER":
       return `${who} ${translate("ES_PM_ASSESSMENT_PROBLEM_RULE_LATER", "has a rule on a question that comes after it")}`;
   }

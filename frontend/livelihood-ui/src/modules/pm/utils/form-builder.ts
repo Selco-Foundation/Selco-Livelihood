@@ -8,7 +8,14 @@ import type {
   RuleCondition,
   RuleJoin,
 } from "../types/assessment-form";
-import { CHOICE_FIELD_TYPES, allQuestions, nextQuestionId, nextSectionCode, ruleSourcesFor } from "./assessment-form";
+import {
+  CHOICE_FIELD_TYPES,
+  OPTION_OPERATORS,
+  allQuestions,
+  nextQuestionId,
+  nextSectionCode,
+  ruleSourcesFor,
+} from "./assessment-form";
 
 /**
  * The form builder's editing logic as a pure reducer, so every edit can be unit tested. The page
@@ -58,7 +65,8 @@ export type BuilderAction =
   | { type: "duplicateQuestion"; questionId: string; copySuffix: string }
   | { type: "deleteQuestion"; questionId: string }
   | { type: "addOption"; questionId: string; label: string }
-  | { type: "updateOption"; questionId: string; index: number; label?: string; image?: string | null }
+  /** By option code, not position: an image is read in the background and the options can change meanwhile. */
+  | { type: "updateOption"; questionId: string; code: string; label?: string; image?: string | null }
   | { type: "removeOption"; questionId: string; index: number }
   | { type: "addPhotoTag"; questionId: string; label: string }
   | { type: "updatePhotoTag"; questionId: string; index: number; patch: Partial<Omit<PhotoTag, "code">> }
@@ -68,7 +76,8 @@ export type BuilderAction =
   | { type: "updateCondition"; questionId: string; index: number; patch: Partial<RuleCondition> }
   | { type: "removeCondition"; questionId: string; index: number }
   | { type: "setRuleJoin"; questionId: string; join: RuleJoin }
-  | { type: "saved"; form: AssessmentForm };
+  /** `submitted` is the draft the save sent; edits made while it was saving are kept. */
+  | { type: "saved"; form: AssessmentForm; submitted: AssessmentForm };
 
 export function initBuilder(form: AssessmentForm): BuilderState {
   return { form: structuredClone(form), selectedId: null, dirty: false };
@@ -146,15 +155,21 @@ function apply(state: BuilderState, form: AssessmentForm, selectedId: string | n
   return { form, selectedId, dirty: true };
 }
 
+const RULE_ACTIONS = new Set<BuilderAction["type"]>(["setRuleMode", "addCondition", "updateCondition", "removeCondition", "setRuleJoin"]);
+
 export function builderReducer(state: BuilderState, action: BuilderAction): BuilderState {
   const { form } = state;
+  // Locked questions (such as I9) never get or change a rule.
+  if (RULE_ACTIONS.has(action.type) && "questionId" in action && action.questionId && editable(form, action.questionId)?.locked) return state;
 
   switch (action.type) {
     case "loaded":
       return initBuilder(action.form);
 
     case "saved":
-      return { form: structuredClone(action.form), selectedId: state.selectedId, dirty: false };
+      // Every edit makes a new form object, so the same object means nothing changed during the save.
+      if (state.form === action.submitted) return { form: structuredClone(action.form), selectedId: state.selectedId, dirty: false };
+      return { ...state, form: { ...state.form, lastModifiedTime: action.form.lastModifiedTime }, dirty: true };
 
     case "select":
       return { ...state, selectedId: action.questionId };
@@ -316,13 +331,15 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
         mapQuestion(form, action.questionId, (question) => {
           if (question.locked) return question;
           const options = [...(question.options ?? [])];
-          const current = options[action.index];
+          const index = options.findIndex((option) => option.code === action.code);
+          const current = options[index];
+          // The option was removed while its image was being read: nothing to update.
           if (!current) return question;
           const next: QuestionOption = { ...current };
           if (action.label !== undefined) next.label = action.label;
           if (action.image === null) delete next.image;
           else if (action.image !== undefined) next.image = action.image;
-          options[action.index] = next;
+          options[index] = next;
           return { ...question, options };
         }),
       );
@@ -406,8 +423,11 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
           const conditions = question.rule.conditions.map((condition, index) => {
             if (index !== action.index) return condition;
             const next = { ...condition, ...action.patch };
-            // A new source question or operator makes the old value meaningless.
+            // A new source question makes the old value meaningless; so does a new operator, unless
+            // both operators compare with an option (is → is not keeps "Yes").
             if (action.patch.questionId !== undefined && action.patch.questionId !== condition.questionId) next.value = "";
+            const operatorChanged = action.patch.operator !== undefined && action.patch.operator !== condition.operator;
+            if (operatorChanged && !(OPTION_OPERATORS.includes(condition.operator) && OPTION_OPERATORS.includes(next.operator))) next.value = "";
             return next;
           });
           return { ...question, rule: { ...question.rule, conditions } };

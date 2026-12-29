@@ -104,6 +104,25 @@ describe("validateForPublish", () => {
     expect(validateForPublish(missing).map((p) => p.code)).toEqual(["RULE_UNKNOWN_QUESTION"]);
   });
 
+  it("flags a rule on an option that was removed, and a count that is not a number", () => {
+    const removed = editQuestion(form(), "E1", (q) => (q.options = [...q.options!.filter((o) => o.code !== "YES"), { code: "OPT_3", label: "Sometimes" }]));
+    const problems = validateForPublish(removed);
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.every((p) => p.code === "RULE_UNKNOWN_OPTION")).toBe(true);
+    expect(problems.map((p) => p.questionId)).toContain("E1a");
+    const count = editQuestion(form(), "B1", (q) => (q.rule!.conditions[0].operator = "countGreaterThan"));
+    expect(validateForPublish(count).map((p) => p.code)).toEqual(["RULE_INCOMPLETE"]);
+  });
+
+  it("flags a smallest value above the largest, for numbers and photo tags, but allows equal", () => {
+    const number = editQuestion(form(), "B2", (q) => Object.assign(q, { min: 10, max: 5 }));
+    expect(validateForPublish(number)).toEqual([{ sectionCode: "LIVELIHOOD_PROFILE", questionId: "B2", code: "MIN_ABOVE_MAX" }]);
+    const equal = editQuestion(form(), "B2", (q) => Object.assign(q, { min: 5, max: 5 }));
+    expect(validateForPublish(equal)).toEqual([]);
+    const photo = editQuestion(form(), "C8", (q) => (q.photoTags![0] = { ...q.photoTags![0], min: 4, max: 2 }));
+    expect(validateForPublish(photo).map((p) => p.code)).toEqual(["MIN_ABOVE_MAX"]);
+  });
+
   it("flags an empty form name and section title", () => {
     const source = form();
     source.name = "";

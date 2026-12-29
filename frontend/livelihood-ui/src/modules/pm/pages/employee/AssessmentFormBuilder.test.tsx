@@ -71,7 +71,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("opens a question, edits its text and saves the draft", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B2 / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B2 / })).getByRole("button", { name: /^Edit / }));
 
     const text = screen.getByRole("textbox", { name: "Question text" });
     await user.clear(text);
@@ -85,7 +85,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("adds a question after the open one", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: /^Edit / }));
     await user.click(screen.getByRole("button", { name: "+ Add question" }));
     await user.type(screen.getByRole("textbox", { name: "Question text" }), "New question");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
@@ -98,7 +98,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("asks before deleting and names the rules that use the question", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B6 / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B6 / })).getByRole("button", { name: /^Edit / }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = within(screen.getByRole("alertdialog"));
@@ -113,7 +113,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("does not offer delete, type change or switches for a locked question", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B4a / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B4a / })).getByRole("button", { name: /^Edit / }));
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Answer type" })).toBeDisabled();
     expect(screen.getAllByRole("switch").every((item) => item.hasAttribute("disabled"))).toBe(true);
@@ -122,7 +122,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("adds a rule to a question that had none", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B4 / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B4 / })).getByRole("button", { name: /^Edit / }));
     await user.click(screen.getByRole("button", { name: "+ Add a rule" }));
     expect(screen.getByText("Show this question only when…")).toBeInTheDocument();
     expect(screen.getAllByTestId("rule-condition")).toHaveLength(1);
@@ -131,7 +131,7 @@ describe("AssessmentFormPage builder (drafts)", () => {
   it("lists the publish problems, jumps to them and publishes after confirming once fixed", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: "Edit" }));
+    await user.click(within(screen.getByRole("article", { name: /^B6n / })).getByRole("button", { name: /^Edit / }));
     await user.clear(screen.getByRole("textbox", { name: "Question text" }));
     await user.click(screen.getByRole("button", { name: "Publish" }));
 
@@ -160,11 +160,20 @@ describe("AssessmentFormPage builder (drafts)", () => {
     expect(lifecycle.discardForm).toHaveBeenCalledTimes(1);
   });
 
+  it("warns before leaving again when the discard fails", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Discard draft" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Discard draft" }));
+    const onFailed = vi.mocked(lifecycle.discardForm).mock.calls.at(-1)?.[2];
+    expect(onFailed).toBeTypeOf("function");
+  });
+
   it("keeps published forms read-only", () => {
     vi.mocked(useAssessmentForm).mockReturnValue({ data: SAMPLE_ASSESSMENT_FORMS[0], isLoading: false } as never);
     renderPage();
     expect(screen.queryByRole("textbox", { name: "Form name" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,4 @@
 import { translateOr, useTranslate } from "@/shared";
-import { Checkbox, RadioGroup, RadioGroupItem } from "@/ui";
 import { Camera, ChevronDown, ImageIcon, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
@@ -28,14 +27,39 @@ function Chip({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+/** Radio and checkbox drawn as plain shapes (Figma Controls), so the preview has no controls to click or tab to. */
+function RadioMark() {
+  return <span className="size-4 shrink-0 rounded-full border-[1.5px] border-brand-primary bg-neutral-25" aria-hidden="true" />;
+}
+
+function CheckboxMark() {
+  return <span className="size-4 shrink-0 rounded-[4px] border-[1.5px] border-brand-primary bg-neutral-25" aria-hidden="true" />;
+}
+
+function OptionList({ options, mark }: Readonly<{ options: { code: string; label: string }[]; mark: ReactNode }>) {
+  return (
+    <ul className="space-y-2">
+      {options.map((option) => (
+        <li key={option.code} className="flex items-center gap-2 text-sm text-ink-950">
+          {mark}
+          <span>{option.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Hint({ children }: Readonly<{ children: ReactNode }>) {
   return <p className="text-xs text-ink-600">{children}</p>;
 }
 
-/** Read-only: `inert` keeps the controls out of clicks and keyboard focus, so they keep their normal look. */
+/**
+ * Read-only: drawn without real inputs, so nothing can be clicked or focused, while option labels,
+ * limits and photo counts stay readable for screen readers.
+ */
 export function QuestionControlPreview({ question }: Readonly<{ question: FormQuestion }>) {
   return (
-    <div inert data-testid="question-control-preview">
+    <div data-testid="question-control-preview">
       <ControlBody question={question} />
     </div>
   );
@@ -117,14 +141,7 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
         listNote(question.optionsFrom)
       ) : (
         <div className="space-y-2">
-          <RadioGroup className="gap-2">
-            {withOther.map((option) => (
-              <div key={option.code} className="flex items-center gap-2 text-sm text-ink-950">
-                <RadioGroupItem value={option.code} aria-label={option.label} />
-                <span>{option.label}</span>
-              </div>
-            ))}
-          </RadioGroup>
+          <OptionList options={withOther} mark={<RadioMark />} />
           {question.allowOther ? <Field className="max-w-80">{pleaseSay}</Field> : null}
         </div>
       );
@@ -133,12 +150,7 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
       return (
         <div className="space-y-2">
           {question.optionsFrom ? listNote(question.optionsFrom) : null}
-          {withOther.map((option) => (
-            <div key={option.code} className="flex items-center gap-2 text-sm text-ink-950">
-              <Checkbox aria-label={option.label} />
-              <span>{option.label}</span>
-            </div>
-          ))}
+          <OptionList options={withOther} mark={<CheckboxMark />} />
           {question.allowOther ? <Field className="max-w-80">{pleaseSay}</Field> : null}
         </div>
       );
@@ -159,6 +171,7 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
               ))}
             </ol>
           )}
+          {question.allowOther ? <Field className="max-w-80">{pleaseSay}</Field> : null}
         </div>
       );
 
@@ -172,6 +185,7 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
             ))}
             {question.allowOther ? <Chip>{otherLabel}</Chip> : null}
           </div>
+          {question.allowOther ? <Field className="max-w-80">{pleaseSay}</Field> : null}
         </div>
       );
 

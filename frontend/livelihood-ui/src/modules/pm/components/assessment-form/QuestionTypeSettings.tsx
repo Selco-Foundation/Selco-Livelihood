@@ -4,7 +4,7 @@ import { ImagePlus, X } from "lucide-react";
 import { type Dispatch, useRef } from "react";
 import { MAX_IMAGE_BYTES, SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
 import type { FormQuestion } from "../../types/assessment-form";
-import { hasOwnOptions } from "../../utils/assessment-form";
+import { CHOICE_FIELD_TYPES, hasOwnOptions } from "../../utils/assessment-form";
 import type { BuilderAction } from "../../utils/form-builder";
 
 /** Reads an image file as a data URL (images stay in the browser for now), refusing big files. */
@@ -46,7 +46,8 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
     }, 0);
   };
 
-  if (question.optionsFrom) {
+  // A choice question on a sector list has no options to edit; other types keep their own settings.
+  if (question.optionsFrom && CHOICE_FIELD_TYPES.includes(question.type)) {
     const [key, fallback] = SECTOR_LIST_TEXT[question.optionsFrom];
     return (
       <p className="text-sm text-ink-600">
@@ -73,7 +74,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
                       type="button"
                       className="absolute -top-1.5 -right-1.5 rounded-full bg-card p-0.5 text-ink-600 shadow-default"
                       aria-label={tr("ES_PM_ASSESSMENT_REMOVE_PICTURE", "Remove picture")}
-                      onClick={() => dispatch({ type: "updateOption", questionId: id, index, image: null })}
+                      onClick={() => dispatch({ type: "updateOption", questionId: id, code: option.code, image: null })}
                     >
                       <X className="size-3" />
                     </button>
@@ -81,7 +82,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
                 </span>
               ) : (
                 <label
-                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-dashed border-input text-brand-primary"
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-dashed border-input text-brand-primary focus-within:ring-[3px] focus-within:ring-brand-primary/20"
                   title={tr("ES_PM_ASSESSMENT_ADD_PICTURE", "Add a picture")}
                 >
                   <ImagePlus className="size-4" aria-hidden="true" />
@@ -89,11 +90,11 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
                   <input
                     type="file"
                     accept="image/*"
-                    hidden
+                    className="sr-only"
                     disabled={locked}
                     onChange={(event) =>
                       readImageFile(event.target.files?.[0], tooBig, (image) =>
-                        dispatch({ type: "updateOption", questionId: id, index, image }),
+                        dispatch({ type: "updateOption", questionId: id, code: option.code, image }),
                       )
                     }
                   />
@@ -111,7 +112,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
               disabled={locked}
               placeholder={`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} ${index + 1}`}
               aria-label={`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} ${index + 1}`}
-              onChange={(event) => dispatch({ type: "updateOption", questionId: id, index, label: event.target.value })}
+              onChange={(event) => dispatch({ type: "updateOption", questionId: id, code: option.code, label: event.target.value })}
             />
             {locked ? null : (
               <Button

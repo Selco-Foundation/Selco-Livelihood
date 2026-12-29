@@ -67,7 +67,8 @@ export function useFormLifecycle() {
           failed(tr("ES_PM_ASSESSMENT_PUBLISH_FAILED", "Could not publish the form"))(error);
         },
       }),
-    discardForm: (form: AssessmentForm, onDone: () => void) =>
+    /** `onFailed` runs only when the discard fails (the page then warns again before leaving). */
+    discardForm: (form: AssessmentForm, onDone: () => void, onFailed?: () => void) =>
       discard.mutate(form, {
         onSuccess: () => {
           toast.success(`${tr("ES_PM_ASSESSMENT_DISCARDED", "Discarded")} "${form.name}"`);
@@ -76,6 +77,7 @@ export function useFormLifecycle() {
         },
         onError: (error) => {
           onDone();
+          onFailed?.();
           failed(tr("ES_PM_ASSESSMENT_DISCARD_FAILED", "Could not discard the draft"))(error);
         },
       }),

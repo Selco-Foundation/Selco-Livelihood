@@ -11,10 +11,11 @@ export function useFormBuilder(form: AssessmentForm) {
   const [state, dispatch] = useReducer(builderReducer, form, initBuilder);
   const saveDraft = useSaveAssessmentFormDraft();
 
-  const save = () =>
-    saveDraft.mutate(state.form, {
+  const save = () => {
+    const submitted = state.form;
+    saveDraft.mutate(submitted, {
       onSuccess: (saved) => {
-        dispatch({ type: "saved", form: saved });
+        dispatch({ type: "saved", form: saved, submitted });
         toast.success(translateOr(t, "ES_PM_ASSESSMENT_DRAFT_SAVED", "Draft saved"));
       },
       onError: (error) =>
@@ -22,6 +23,7 @@ export function useFormBuilder(form: AssessmentForm) {
           description: extractApiErrorMessage(error) ?? translateOr(t, "ES_SOMETHING_WRONG", "Something went wrong. Please try again."),
         }),
     });
+  };
 
   return { state, dispatch, save, isSaving: saveDraft.isPending };
 }

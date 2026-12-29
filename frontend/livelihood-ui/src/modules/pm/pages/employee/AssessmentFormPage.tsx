@@ -149,7 +149,7 @@ function FormBuilderView({ form: loaded }: Readonly<{ form: AssessmentForm }>) {
   const { t } = useTranslate();
   const { state, dispatch, save, isSaving } = useFormBuilder(loaded);
   const { form, selectedId, dirty } = state;
-  const sections = useOpenSections(loaded);
+  const sections = useOpenSections(form);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewSection, setPreviewSection] = useState(1);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -273,7 +273,13 @@ function FormBuilderView({ form: loaded }: Readonly<{ form: AssessmentForm }>) {
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           leaving.current = true;
-          lifecycle.discardForm(form, () => setConfirm(null));
+          lifecycle.discardForm(
+            form,
+            () => setConfirm(null),
+            () => {
+              leaving.current = false;
+            },
+          );
         }}
       />
       <UnsavedChangesDialog

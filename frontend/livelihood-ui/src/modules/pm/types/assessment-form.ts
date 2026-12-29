@@ -168,5 +168,7 @@ export interface PublishProblem {
     | "RULE_INCOMPLETE"
     | "RULE_UNKNOWN_QUESTION"
     | "RULE_NOT_EARLIER"
+    | "RULE_UNKNOWN_OPTION"
+    | "MIN_ABOVE_MAX"
     | "FORM_NO_NAME";
 }

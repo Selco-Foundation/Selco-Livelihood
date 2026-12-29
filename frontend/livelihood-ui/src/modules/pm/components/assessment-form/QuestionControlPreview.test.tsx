@@ -26,9 +26,23 @@ describe("QuestionControlPreview", () => {
     }
   });
 
-  it("is read-only (inert)", () => {
+  it("is read-only but stays readable: no controls, option labels visible to screen readers", () => {
     render(<QuestionControlPreview question={q("B4a")} />);
-    expect(screen.getByTestId("question-control-preview")).toHaveAttribute("inert");
+    const preview = screen.getByTestId("question-control-preview");
+    expect(preview).not.toHaveAttribute("inert");
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("list")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows the Other text box for grouped and dropdown questions", () => {
+    for (const type of ["grouped", "dropdown"] as const) {
+      const question: FormQuestion = { ...q("B4"), type };
+      const { unmount } = render(<QuestionControlPreview question={question} />);
+      expect(screen.getByText("Please say what")).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("shows options with Other and its text box", () => {

@@ -111,13 +111,14 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
         </div>
       ) : (
         <div>
-          <label className="livelihood-link-button gap-1">
+          {/* The file input stays focusable (sr-only, not hidden) so Tab + Enter opens the picker. */}
+          <label className="livelihood-link-button gap-1 rounded-[4px] focus-within:ring-[3px] focus-within:ring-brand-primary/20">
             <ImagePlus className="size-4" aria-hidden="true" />
             {tr("ES_PM_ASSESSMENT_ADD_IMAGE", "Add an image")}
             <input
               type="file"
               accept="image/*"
-              hidden
+              className="sr-only"
               onChange={(event) => readImageFile(event.target.files?.[0], tooBig, (image) => update({ image }))}
             />
           </label>
@@ -183,7 +184,7 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
           </>
         )}
         <span className="flex-1" />
-        {question.rule || isAuto ? null : (
+        {question.rule || locked ? null : (
           <button type="button" className="livelihood-link-button" onClick={() => dispatch({ type: "setRuleMode", questionId: id, mode: "when" })}>
             + {tr("ES_PM_ASSESSMENT_ADD_RULE", "Add a rule")}
           </button>

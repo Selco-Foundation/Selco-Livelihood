@@ -25,13 +25,21 @@ export function QuestionCard({ form, question, onEdit }: Readonly<QuestionCardPr
     <article
       className={
         onEdit
-          ? "livelihood-card cursor-pointer space-y-3 px-6 py-5 transition-colors hover:border-primary-100"
+          ? "livelihood-card relative cursor-pointer space-y-3 px-6 py-5 transition-colors hover:border-primary-100"
           : "livelihood-card space-y-3 px-6 py-5"
       }
       data-question-id={question.id}
       aria-label={`${question.id} ${question.label}`}
-      onClick={onEdit}
     >
+      {onEdit ? (
+        // One button over the whole card, so a click anywhere opens the editor and it works by keyboard too.
+        <button
+          type="button"
+          className="absolute inset-0 z-10 rounded-[12px] outline-none focus-visible:ring-[3px] focus-visible:ring-brand-primary/20"
+          aria-label={`${translate("ES_PM_ASSESSMENT_EDIT", "Edit")} ${question.id}`}
+          onClick={onEdit}
+        />
+      ) : null}
       <div className={question.shown ? "space-y-3" : "space-y-3 opacity-60"}>
         <div className="space-y-1">
           <h4 className="text-base font-medium text-ink-950">
@@ -62,16 +70,9 @@ export function QuestionCard({ form, question, onEdit }: Readonly<QuestionCardPr
           </Badge>
         ) : null}
         {onEdit ? (
-          <button
-            type="button"
-            className="livelihood-link-button ml-auto"
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit();
-            }}
-          >
+          <span className="livelihood-link-button ml-auto" aria-hidden="true">
             {translate("ES_PM_ASSESSMENT_EDIT", "Edit")}
-          </button>
+          </span>
         ) : null}
         {usedByShown.length > 0 ? (
           <Badge variant="warning">

@@ -23,7 +23,36 @@ describe("builderReducer", () => {
 
   it("clears the unsaved flag after a save", () => {
     const state = run({ type: "setFormText", name: "x" });
-    expect(builderReducer(state, { type: "saved", form: state.form }).dirty).toBe(false);
+    expect(builderReducer(state, { type: "saved", form: state.form, submitted: state.form }).dirty).toBe(false);
+  });
+
+  it("keeps edits made while the save was running", () => {
+    const submitted = run({ type: "setFormText", name: "x" });
+    const edited = builderReducer(submitted, { type: "setFormText", name: "xy" });
+    const after = builderReducer(edited, { type: "saved", form: { ...submitted.form, lastModifiedTime: 42 }, submitted: submitted.form });
+    expect(after.form.name).toBe("xy");
+    expect(after.form.lastModifiedTime).toBe(42);
+    expect(after.dirty).toBe(true);
+  });
+
+  it("does not let a locked question (I9) get a rule", () => {
+    const state = run({ type: "setRuleMode", questionId: "I9", mode: "when" }, { type: "addCondition", questionId: "I9" });
+    expect(findQuestion(state.form, "I9")?.rule).toBeUndefined();
+  });
+
+  it("clears a rule value that no longer fits the new operator", () => {
+    const e1a = findQuestion(draft, "E1a")!;
+    expect(e1a.rule?.conditions[0]).toMatchObject({ questionId: "E1", operator: "is", value: "YES" });
+    const kept = run({ type: "updateCondition", questionId: "E1a", index: 0, patch: { operator: "isNot" } });
+    expect(findQuestion(kept.form, "E1a")?.rule?.conditions[0].value).toBe("YES");
+    const cleared = run({ type: "updateCondition", questionId: "E1a", index: 0, patch: { operator: "countGreaterThan" } });
+    expect(findQuestion(cleared.form, "E1a")?.rule?.conditions[0].value).toBe("");
+  });
+
+  it("updates an option by its code, and ignores an option that was removed meanwhile", () => {
+    const removed = run({ type: "removeOption", questionId: "E1", index: 0 });
+    const late = builderReducer(removed, { type: "updateOption", questionId: "E1", code: "YES", image: "data:image/png;base64,AA" });
+    expect(findQuestion(late.form, "E1")?.options?.some((o) => o.image)).toBe(false);
   });
 
   it("adds a single-choice question after the selected one and opens it", () => {
@@ -101,8 +130,8 @@ describe("builderReducer", () => {
   it("adds, renames and removes options with stable codes", () => {
     const state = run(
       { type: "addOption", questionId: "E1", label: "" },
-      { type: "updateOption", questionId: "E1", index: 2, label: "Sometimes" },
-      { type: "updateOption", questionId: "E1", index: 0, label: "Yes, metered" },
+      { type: "updateOption", questionId: "E1", code: "OPT_3", label: "Sometimes" },
+      { type: "updateOption", questionId: "E1", code: "YES", label: "Yes, metered" },
     );
     const e1 = findQuestion(state.form, "E1")!;
     expect(e1.options?.map((o) => [o.code, o.label])).toEqual([
