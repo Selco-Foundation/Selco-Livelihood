@@ -16,12 +16,13 @@ import {
 } from "@/ui";
 import { ArrowDown, ArrowUp, Copy, ImagePlus, Lock, Trash2, X } from "lucide-react";
 import { type Dispatch, useEffect, useRef } from "react";
-import { FIELD_TYPE_GROUPS, FIELD_TYPE_LABELS } from "../../constants/assessment-forms/field-types";
+import { FIELD_TYPE_GROUP_LABELS, FIELD_TYPE_LABELS } from "../../constants/assessment-forms/field-types";
 import type { AssessmentForm, FieldType, FormQuestion } from "../../types/assessment-form";
 import { questionsUsing } from "../../utils/assessment-form";
 import { type BuilderAction, type QuestionPatch, canMoveQuestion } from "../../utils/form-builder";
 import { QuestionControlPreview } from "./QuestionControlPreview";
 import { QuestionRuleEditor } from "./QuestionRuleEditor";
+import { useFormConfig } from "./form-config-context";
 import { QuestionTypeSettings, readImageFile } from "./QuestionTypeSettings";
 
 interface QuestionEditorProps {
@@ -42,6 +43,20 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
   const optionLabels: [string, string] = [`${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 1`, `${tr("ES_PM_ASSESSMENT_OPTION", "Option")} 2`];
   const labelRef = useRef<HTMLInputElement>(null);
   const tooBig = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_TOO_BIG", "The picture is too big. Use one under 1 MB."));
+  const config = useFormConfig();
+  // The type picker: pickable types from MDMS, grouped and in their order.
+  const typeLabel = (code: FieldType) => {
+    const [key, fallback] = FIELD_TYPE_LABELS[code];
+    return tr(config.fieldTypes.find((fieldType) => fieldType.code === code)?.labelKey ?? key, fallback);
+  };
+  const typeGroups = FIELD_TYPE_GROUP_LABELS.map(({ group, label }) => ({
+    group,
+    label,
+    types: config.fieldTypes
+      .filter((fieldType) => fieldType.pickable && fieldType.group === group)
+      .sort((a, b) => a.order - b.order)
+      .map((fieldType) => fieldType.code),
+  })).filter((group) => group.types.length > 0);
 
   // A new question opens with its text box focused.
   useEffect(() => {
@@ -73,13 +88,13 @@ export function QuestionEditor({ form, question, dispatch, onDelete }: Readonly<
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {isAuto ? <SelectItem value="auto">{tr(...FIELD_TYPE_LABELS.auto)}</SelectItem> : null}
-            {FIELD_TYPE_GROUPS.map((group) => (
-              <SelectGroup key={group.label[0]}>
+            {isAuto ? <SelectItem value="auto">{typeLabel("auto")}</SelectItem> : null}
+            {typeGroups.map((group) => (
+              <SelectGroup key={group.group}>
                 <SelectLabel>{tr(...group.label)}</SelectLabel>
                 {group.types.map((type) => (
                   <SelectItem key={type} value={type}>
-                    {tr(...FIELD_TYPE_LABELS[type])}
+                    {typeLabel(type)}
                   </SelectItem>
                 ))}
               </SelectGroup>

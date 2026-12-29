@@ -2,10 +2,11 @@ import { translateOr, useTranslate } from "@/shared";
 import { Button, Checkbox, Input, Label, toast } from "@/ui";
 import { ImagePlus, X } from "lucide-react";
 import { type Dispatch, useRef } from "react";
-import { MAX_IMAGE_BYTES, SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
+import { MAX_IMAGE_BYTES } from "../../constants/assessment-forms/field-types";
 import type { FormQuestion } from "../../types/assessment-form";
-import { CHOICE_FIELD_TYPES, hasOwnOptions } from "../../utils/assessment-form";
+import { CHOICE_FIELD_TYPES, hasOwnOptions, optionSourceText } from "../../utils/assessment-form";
 import type { BuilderAction } from "../../utils/form-builder";
+import { useFormConfig } from "./form-config-context";
 
 /** Reads an image file as a data URL (images stay in the browser for now), refusing big files. */
 export function readImageFile(file: File | undefined, tooBig: () => void, done: (dataUrl: string) => void) {
@@ -37,6 +38,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
   const id = question.id;
   const tooBig = () => toast.error(tr("ES_PM_ASSESSMENT_IMAGE_TOO_BIG", "The picture is too big. Use one under 1 MB."));
   const optionsRef = useRef<HTMLDivElement>(null);
+  const config = useFormConfig();
   // The picture being read for each option code. Removing an option forgets its read, so a late read never
   // lands on a new option that has been given the same code.
   const pendingImages = useRef(new Map<string, symbol>());
@@ -60,10 +62,9 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
 
   // A choice question on a sector list has no options to edit; other types keep their own settings.
   if (question.optionsFrom && CHOICE_FIELD_TYPES.includes(question.type)) {
-    const [key, fallback] = SECTOR_LIST_TEXT[question.optionsFrom];
     return (
       <p className="text-sm text-ink-600">
-        {tr("ES_PM_ASSESSMENT_LIST_FROM", "List comes from:")} {tr(key, fallback)}
+        {tr("ES_PM_ASSESSMENT_LIST_FROM", "List comes from:")} {optionSourceText(question.optionsFrom, tr, config)}
       </p>
     );
   }
@@ -181,7 +182,7 @@ export function QuestionTypeSettings({ question, dispatch }: Readonly<QuestionTy
         <div className="grid max-w-xl gap-3">
           {question.unitsFrom ? (
             <p className="text-sm text-ink-600">
-              {tr("ES_PM_ASSESSMENT_UNITS", "Units")}: {tr(...SECTOR_LIST_TEXT[question.unitsFrom])}
+              {tr("ES_PM_ASSESSMENT_UNITS", "Units")}: {optionSourceText(question.unitsFrom, tr, config)}
             </p>
           ) : (
             <ListField

@@ -3,10 +3,9 @@ import { Button, Input, Label, Notice, RadioGroup, RadioGroupItem, Select, Selec
 import { X } from "lucide-react";
 import type { Dispatch } from "react";
 import type { AssessmentForm, FormQuestion, QuestionOption, RuleCondition, RuleOperator } from "../../types/assessment-form";
-import { VALUE_OPERATORS, findQuestion, operatorText, ruleSourcesFor } from "../../utils/assessment-form";
+import { VALUE_OPERATORS, findQuestion, operatorText, operatorsFor, ruleSourcesFor } from "../../utils/assessment-form";
 import type { BuilderAction } from "../../utils/form-builder";
-
-const OPERATORS: RuleOperator[] = ["is", "isNot", "answered", "notAnswered", "answeredAndNot", "notIncludes", "countGreaterThan"];
+import { useFormConfig } from "./form-config-context";
 
 const shorten = (text: string, max = 40) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
@@ -29,9 +28,10 @@ interface QuestionRuleEditorProps {
 export function QuestionRuleEditor({ form, question, dispatch }: Readonly<QuestionRuleEditorProps>) {
   const { t } = useTranslate();
   const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
+  const config = useFormConfig();
   const rule = question.rule;
   if (!rule) return null;
-  const sources = ruleSourcesFor(form, question.id);
+  const sources = ruleSourcesFor(form, question.id, config);
   const id = question.id;
 
   const setCondition = (index: number, patch: Partial<RuleCondition>) => dispatch({ type: "updateCondition", questionId: id, index, patch });
@@ -54,6 +54,9 @@ export function QuestionRuleEditor({ form, question, dispatch }: Readonly<Questi
       {rule.conditions.map((condition, index) => {
         const source = findQuestion(form, condition.questionId);
         const needsValue = VALUE_OPERATORS.includes(condition.operator);
+        // Only the operators the source's type allows (MDMS); an older rule keeps its current one listed.
+        const allowed = operatorsFor(source, config);
+        const operators = allowed.includes(condition.operator) ? allowed : [condition.operator, ...allowed];
         const choices = valueChoices(source, tr("ES_PM_ASSESSMENT_OTHER", "Other"), tr("CORE_COMMON_YES", "Yes"), tr("CORE_COMMON_NO", "No"));
         return (
           <div key={index} className="flex flex-wrap items-center gap-2" data-testid="rule-condition">
@@ -77,9 +80,9 @@ export function QuestionRuleEditor({ form, question, dispatch }: Readonly<Questi
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {OPERATORS.map((operator) => (
+                {operators.map((operator) => (
                   <SelectItem key={operator} value={operator}>
-                    {operatorText(operator, tr)}
+                    {operatorText(operator, tr, config)}
                   </SelectItem>
                 ))}
               </SelectContent>

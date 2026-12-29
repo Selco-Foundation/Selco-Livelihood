@@ -172,6 +172,48 @@ export interface PublishProblem {
     | "RULE_UNKNOWN_QUESTION"
     | "RULE_NOT_EARLIER"
     | "RULE_UNKNOWN_OPTION"
+    | "RULE_OPERATOR_NOT_ALLOWED"
     | "MIN_ABOVE_MAX"
     | "FORM_NO_NAME";
+}
+
+/** Builder settings from MDMS (development/modules/assessment/10-mdms-schemas-lld.md §5). */
+export type FieldTypeGroup = "AUTO" | "TEXT" | "NUMBERS" | "CHOICES" | "MORE";
+
+/** `assessment.FieldType`: a question type, its group in the type picker and the rule operators it takes. */
+export interface FieldTypeConfig {
+  code: FieldType;
+  group: FieldTypeGroup;
+  labelKey: string;
+  order: number;
+  /** `false` for `auto`: set by the platform, never picked. */
+  pickable: boolean;
+  /** Shape of the stored answer (TEXT, NUMBER, OPTION_CODE, …), for the phone app. */
+  answer: string;
+  /** Question fields this type may carry. */
+  settings: string[];
+  /** Operators a rule may use on a question of this type; empty = it cannot be a rule source. */
+  ruleOperators: RuleOperator[];
+}
+
+/** `assessment.RuleOperator`: what each operator compares with. Its meaning is fixed in code. */
+export interface RuleOperatorConfig {
+  code: RuleOperator;
+  labelKey: string;
+  value: "NONE" | "OPTION" | "NUMBER";
+  order: number;
+}
+
+/** `assessment.OptionSource`: a list a question can take its options or units from. */
+export interface OptionSourceConfig {
+  code: SectorListName;
+  labelKey: string;
+  use: "OPTIONS" | "UNITS";
+  followsSector: boolean;
+}
+
+export interface AssessmentFormConfig {
+  fieldTypes: FieldTypeConfig[];
+  operators: RuleOperatorConfig[];
+  optionSources: OptionSourceConfig[];
 }

@@ -10,7 +10,8 @@ import {
   startAssessmentFormVersion,
   updateAssessmentForm,
 } from "../services/assessment-form";
-import type { AssessmentForm } from "../types/assessment-form";
+import { DEFAULT_FORM_CONFIG } from "../constants/assessment-forms/form-config";
+import type { AssessmentForm, AssessmentFormConfig } from "../types/assessment-form";
 import { buildFormCopy, buildNewForm, validateForPublish } from "../utils/assessment-form";
 import { pmKeys } from "./query-keys";
 
@@ -85,9 +86,11 @@ export function useSaveAssessmentFormDraft() {
 export function usePublishAssessmentForm() {
   const { accessToken, user } = useAuth();
   const storeSaved = useStoreSaved();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (form: AssessmentForm) => {
-      if (validateForPublish(form).length > 0) throw new Error("ASSESSMENT_FORM_PUBLISH_CHECKS");
+      const config = queryClient.getQueryData<AssessmentFormConfig>(pmKeys.assessmentFormConfig()) ?? DEFAULT_FORM_CONFIG;
+      if (validateForPublish(form, config).length > 0) throw new Error("ASSESSMENT_FORM_PUBLISH_CHECKS");
       return (await publishAssessmentForm(form, accessToken, user)).AssessmentForms[0];
     },
     // The published version has the draft's version number, so it replaces the draft at the same address.

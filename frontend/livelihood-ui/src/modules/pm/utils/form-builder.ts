@@ -1,5 +1,7 @@
+import { DEFAULT_FORM_CONFIG } from "../constants/assessment-forms/form-config";
 import type {
   AssessmentForm,
+  AssessmentFormConfig,
   FieldType,
   FormQuestion,
   FormSection,
@@ -12,8 +14,10 @@ import {
   CHOICE_FIELD_TYPES,
   OPTION_OPERATORS,
   allQuestions,
+  findQuestion,
   nextQuestionId,
   nextSectionCode,
+  operatorsFor,
   ruleSourcesFor,
 } from "./assessment-form";
 
@@ -40,6 +44,8 @@ export interface BuilderState {
   selectedId: string | null;
   /** Unsaved changes since the last load or save. */
   dirty: boolean;
+  /** Builder settings from MDMS (types, operators); the built-in defaults until they load. */
+  config: AssessmentFormConfig;
 }
 
 export type QuestionPatch = Partial<
@@ -51,6 +57,7 @@ export type QuestionPatch = Partial<
 
 export type BuilderAction =
   | { type: "loaded"; form: AssessmentForm }
+  | { type: "config"; config: AssessmentFormConfig }
   | { type: "select"; questionId: string | null }
   | { type: "setFormText"; name?: string; description?: string }
   | { type: "setSectionTitle"; sectionCode: string; title: string }
@@ -79,8 +86,13 @@ export type BuilderAction =
   /** `submitted` is the draft the save sent; edits made while it was saving are kept. */
   | { type: "saved"; form: AssessmentForm; submitted: AssessmentForm };
 
-export function initBuilder(form: AssessmentForm): BuilderState {
-  return { form: structuredClone(form), selectedId: null, dirty: false };
+export function initBuilder(form: AssessmentForm, config: AssessmentFormConfig = DEFAULT_FORM_CONFIG): BuilderState {
+  return { form: structuredClone(form), selectedId: null, dirty: false, config };
+}
+
+/** A new condition on `source`: its first allowed operator. */
+function newCondition(source: FormQuestion | undefined, config: AssessmentFormConfig): RuleCondition {
+  return { questionId: source?.id ?? "", operator: operatorsFor(source, config)[0] ?? "answered", value: "" };
 }
 
 /** Option code from a label, unique within the question. */
@@ -152,7 +164,7 @@ function editable(form: AssessmentForm, questionId: string): FormQuestion | unde
 }
 
 function apply(state: BuilderState, form: AssessmentForm, selectedId: string | null = state.selectedId): BuilderState {
-  return { form, selectedId, dirty: true };
+  return { form, selectedId, dirty: true, config: state.config };
 }
 
 const RULE_ACTIONS = new Set<BuilderAction["type"]>(["setRuleMode", "addCondition", "updateCondition", "removeCondition", "setRuleJoin"]);
@@ -164,11 +176,14 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
 
   switch (action.type) {
     case "loaded":
-      return initBuilder(action.form);
+      return initBuilder(action.form, state.config);
+
+    case "config":
+      return { ...state, config: action.config };
 
     case "saved":
       // Every edit makes a new form object, so the same object means nothing changed during the save.
-      if (state.form === action.submitted) return { form: structuredClone(action.form), selectedId: state.selectedId, dirty: false };
+      if (state.form === action.submitted) return { ...state, form: structuredClone(action.form), dirty: false };
       return { ...state, form: { ...state.form, lastModifiedTime: action.form.lastModifiedTime }, dirty: true };
 
     case "select":
@@ -389,18 +404,18 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
           }),
         );
       }
-      const sources = ruleSourcesFor(form, action.questionId);
+      const sources = ruleSourcesFor(form, action.questionId, state.config);
       const last = sources[sources.length - 1];
       return apply(
         state,
         mapQuestion(form, action.questionId, (question) =>
-          question.rule ? question : { ...question, rule: { join: "all", conditions: [{ questionId: last?.id ?? "", operator: "is", value: "" }] } },
+          question.rule ? question : { ...question, rule: { join: "all", conditions: [newCondition(last, state.config)] } },
         ),
       );
     }
 
     case "addCondition": {
-      const sources = ruleSourcesFor(form, action.questionId);
+      const sources = ruleSourcesFor(form, action.questionId, state.config);
       const last = sources[sources.length - 1];
       return apply(
         state,
@@ -408,7 +423,7 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
           ...question,
           rule: {
             join: question.rule?.join ?? "all",
-            conditions: [...(question.rule?.conditions ?? []), { questionId: last?.id ?? "", operator: "is", value: "" }],
+            conditions: [...(question.rule?.conditions ?? []), newCondition(last, state.config)],
           },
         })),
       );
@@ -424,7 +439,12 @@ export function builderReducer(state: BuilderState, action: BuilderAction): Buil
             const next = { ...condition, ...action.patch };
             // A new source question makes the old value meaningless; so does a new operator, unless
             // both operators compare with an option (is → is not keeps "Yes").
-            if (action.patch.questionId !== undefined && action.patch.questionId !== condition.questionId) next.value = "";
+            if (action.patch.questionId !== undefined && action.patch.questionId !== condition.questionId) {
+              next.value = "";
+              // Keep the operator when the new source allows it, else take its first allowed one.
+              const allowed = operatorsFor(findQuestion(form, next.questionId), state.config);
+              if (!allowed.includes(next.operator) && allowed[0]) next.operator = allowed[0];
+            }
             const operatorChanged = action.patch.operator !== undefined && action.patch.operator !== condition.operator;
             if (operatorChanged && !(OPTION_OPERATORS.includes(condition.operator) && OPTION_OPERATORS.includes(next.operator))) next.value = "";
             return next;

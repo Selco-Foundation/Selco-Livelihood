@@ -203,6 +203,16 @@ describe("AssessmentFormPage builder (drafts)", () => {
     expect(screen.getAllByTestId("rule-condition")).toHaveLength(1);
   });
 
+  it("offers only the operators the source question's type allows", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    // B6's default rule source is B5p, a number + unit question: only answered / not answered.
+    await user.click(within(screen.getByRole("article", { name: /^B6 / })).getByRole("button", { name: /^Edit / }));
+    await user.click(screen.getByRole("button", { name: "+ Add a rule" }));
+    await user.click(screen.getByRole("combobox", { name: "Condition" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["is answered", "is not answered"]);
+  });
+
   it("lists the publish problems, jumps to them and publishes after confirming once fixed", async () => {
     const user = userEvent.setup();
     renderPage();

@@ -44,6 +44,8 @@ export const pmKeys = {
   // Assessment forms (form builder). The list and each form sit under one parent so a save,
   // publish or discard refreshes both with one invalidation.
   assessmentForms: () => [...pmKeys.all, "assessment-form"] as const,
+  /** Builder settings (types, operators, option sources); outside assessmentForms so saves do not refetch them. */
+  assessmentFormConfig: () => [...pmKeys.all, "assessment-form-config"] as const,
   assessmentFormList: () => [...pmKeys.assessmentForms(), "list"] as const,
   assessmentForm: (formCode: string | undefined, version: number | undefined) =>
     [...pmKeys.assessmentForms(), formCode, version] as const,

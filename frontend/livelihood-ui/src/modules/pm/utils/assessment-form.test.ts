@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ASSESSMENT_FORM } from "../constants/assessment-forms/default-form";
+import { DEFAULT_FORM_CONFIG } from "../constants/assessment-forms/form-config";
 import type { AssessmentForm } from "../types/assessment-form";
 import {
   allQuestions,
   buildFormCopy,
+  canBeRuleSource,
   buildNewForm,
   countForm,
   describeRule,
   findQuestion,
   nextQuestionId,
   nextSectionCode,
+  operatorText,
+  operatorsFor,
+  optionSourceText,
+  publishProblemText,
   questionsUsing,
   ruleSourcesFor,
   sortFormSummaries,
@@ -186,3 +192,49 @@ describe("summaries", () => {
     expect(rows[1]).toMatchObject({ sectionCount: 10, questionCount: 62, shownQuestionCount: 61 });
   });
 });
+
+describe("operators per question type (MDMS assessment.FieldType)", () => {
+  it("offers each type only its operators, in order", () => {
+    const f = form();
+    expect(operatorsFor(findQuestion(f, "B4a"))).toEqual(["is", "isNot", "answered", "notAnswered", "answeredAndNot"]);
+    expect(operatorsFor(findQuestion(f, "B4"))).toEqual(["answered", "notAnswered", "notIncludes", "countGreaterThan"]);
+    expect(operatorsFor(findQuestion(f, "B2"))).toEqual(["answered", "notAnswered"]);
+    expect(operatorsFor(findQuestion(f, "A1"))).toEqual([]);
+    expect(canBeRuleSource(findQuestion(f, "A1")!)).toBe(false);
+  });
+
+  it("blocks publishing a rule whose operator does not fit its source", () => {
+    const f = form();
+    const e5 = findQuestion(f, "E5")!;
+    e5.rule = { join: "all", conditions: [{ questionId: "B4", operator: "is", value: "x" }] };
+    expect(validateForPublish(f)).toContainEqual({ sectionCode: "ENERGY_ACCESS_AND_COST", questionId: "E5", code: "RULE_OPERATOR_NOT_ALLOWED" });
+    expect(publishProblemText(f, { sectionCode: "ENERGY_ACCESS_AND_COST", questionId: "E5", code: "RULE_OPERATOR_NOT_ALLOWED" }, translate)).toBe(
+      "E5 has a rule whose condition does not fit the question it checks",
+    );
+  });
+
+  it("follows the MDMS settings when they narrow a type further", () => {
+    const narrow = {
+      ...DEFAULT_FORM_CONFIG,
+      fieldTypes: DEFAULT_FORM_CONFIG.fieldTypes.map((type) => (type.code === "single" ? { ...type, ruleOperators: ["answered" as const] } : type)),
+    };
+    const f = form();
+    expect(operatorsFor(findQuestion(f, "B4a"), narrow)).toEqual(["answered"]);
+    // B1's rule "B4a is YES" is fine by default but not under the narrower settings.
+    expect(validateForPublish(f)).toEqual([]);
+    expect(validateForPublish(f, narrow).some((problem) => problem.questionId === "B1" && problem.code === "RULE_OPERATOR_NOT_ALLOWED")).toBe(true);
+  });
+
+  it("labels operators and option sources with the MDMS label keys", () => {
+    const keyed = {
+      ...DEFAULT_FORM_CONFIG,
+      operators: DEFAULT_FORM_CONFIG.operators.map((operator) => (operator.code === "is" ? { ...operator, labelKey: "MY_IS" } : operator)),
+      optionSources: DEFAULT_FORM_CONFIG.optionSources.map((source) => (source.code === "SCALE_UNITS" ? { ...source, labelKey: "MY_UNITS" } : source)),
+    };
+    const byKey = (key: string, fallback: string) => (key.startsWith("MY_") ? key : fallback);
+    expect(operatorText("is", byKey, keyed)).toBe("MY_IS");
+    expect(operatorText("isNot", byKey, keyed)).toBe("is not");
+    expect(optionSourceText("SCALE_UNITS", byKey, keyed)).toBe("MY_UNITS");
+  });
+});
+

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_FORM_CONFIG } from "../constants/assessment-forms/form-config";
 import { SAMPLE_ASSESSMENT_FORMS } from "../constants/assessment-forms/sample-forms";
 import type { BuilderAction, BuilderState } from "./form-builder";
 import { builderReducer, canMoveQuestion, canMoveSection, initBuilder, optionCode } from "./form-builder";
@@ -215,3 +216,43 @@ describe("optionCode", () => {
     expect(optionCode("!!", [])).toBe("OPTION");
   });
 });
+
+describe("builderReducer rule operators (MDMS assessment.FieldType)", () => {
+  const conditionOf = (state: BuilderState, id: string) => findQuestion(state.form, id)?.rule?.conditions[0];
+
+  it("starts a new condition with the first operator its source allows", () => {
+    // E5 (number) comes right before G2, so it is G2's default source.
+    const state = run({ type: "setRuleMode", questionId: "G2", mode: "when" });
+    expect(conditionOf(state, "G2")).toMatchObject({ questionId: "E5", operator: "answered" });
+  });
+
+  it("keeps an operator the new source allows and swaps one it does not", () => {
+    let state = run(
+      { type: "setRuleMode", questionId: "G2", mode: "when" },
+      { type: "updateCondition", questionId: "G2", index: 0, patch: { questionId: "B4a", operator: "is" } },
+    );
+    expect(conditionOf(state, "G2")).toMatchObject({ questionId: "B4a", operator: "is" });
+
+    state = builderReducer(state, { type: "updateCondition", questionId: "G2", index: 0, patch: { questionId: "B4" } });
+    expect(conditionOf(state, "G2")).toMatchObject({ questionId: "B4", operator: "answered" });
+
+    state = builderReducer(state, { type: "updateCondition", questionId: "G2", index: 0, patch: { operator: "notAnswered" } });
+    state = builderReducer(state, { type: "updateCondition", questionId: "G2", index: 0, patch: { questionId: "B4a" } });
+    expect(conditionOf(state, "G2")).toMatchObject({ questionId: "B4a", operator: "notAnswered" });
+  });
+
+  it("takes settings that arrive after the form, keeping them across a save", () => {
+    const narrow = {
+      ...DEFAULT_FORM_CONFIG,
+      fieldTypes: DEFAULT_FORM_CONFIG.fieldTypes.map((type) => (type.code === "number" ? { ...type, ruleOperators: [] } : type)),
+    };
+    let state = builderReducer(initBuilder(draft), { type: "config", config: narrow });
+    expect(state.dirty).toBe(false);
+    state = builderReducer(state, { type: "setRuleMode", questionId: "G2", mode: "when" });
+    // E5 (number) is no longer a rule source, so the condition starts on the question before it.
+    expect(conditionOf(state, "G2")?.questionId).toBe("E4");
+    state = builderReducer(state, { type: "saved", form: state.form, submitted: state.form });
+    expect(state.config).toBe(narrow);
+  });
+});
+

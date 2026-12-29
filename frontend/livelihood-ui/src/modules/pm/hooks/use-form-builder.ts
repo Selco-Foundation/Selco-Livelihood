@@ -1,14 +1,17 @@
 import { extractApiErrorMessage, translateOr, useTranslate } from "@/shared";
 import { toast } from "@/ui";
-import { useReducer } from "react";
-import type { AssessmentForm } from "../types/assessment-form";
+import { useEffect, useReducer } from "react";
+import type { AssessmentForm, AssessmentFormConfig } from "../types/assessment-form";
 import { builderReducer, initBuilder } from "../utils/form-builder";
 import { useSaveAssessmentFormDraft } from "./use-assessment-form-mutations";
 
-/** The draft being edited on the form page, and "Save draft". */
-export function useFormBuilder(form: AssessmentForm) {
+/** The draft being edited on the form page, and "Save draft". `config` (MDMS) may arrive after the form. */
+export function useFormBuilder(form: AssessmentForm, config: AssessmentFormConfig) {
   const { t } = useTranslate();
-  const [state, dispatch] = useReducer(builderReducer, form, initBuilder);
+  const [state, dispatch] = useReducer(builderReducer, form, (loaded) => initBuilder(loaded, config));
+  useEffect(() => {
+    dispatch({ type: "config", config });
+  }, [config]);
   const saveDraft = useSaveAssessmentFormDraft();
 
   const save = () => {

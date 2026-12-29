@@ -9,7 +9,9 @@ import { FormHeaderBar } from "../../components/assessment-form/FormHeaderBar";
 import { FormPreviewSheet } from "../../components/assessment-form/FormPreviewSheet";
 import { FormSectionCard } from "../../components/assessment-form/FormSectionCard";
 import { FormTitleCard } from "../../components/assessment-form/FormTitleCard";
+import { FormConfigContext, useFormConfig } from "../../components/assessment-form/form-config-context";
 import { useAssessmentForm } from "../../hooks/use-assessment-form";
+import { useAssessmentFormConfig } from "../../hooks/use-assessment-form-config";
 import { useFormBuilder } from "../../hooks/use-form-builder";
 import { useFormLifecycle } from "../../hooks/use-form-lifecycle";
 import type { AssessmentFormRouteSearch } from "../../routes";
@@ -24,6 +26,7 @@ export function AssessmentFormPage() {
   const user = useAuthStore((state) => state.user);
   const { formCode, version } = useSearch({ strict: false }) as AssessmentFormRouteSearch;
   const { data: form, isLoading } = useAssessmentForm(formCode || undefined, version || undefined);
+  const config = useAssessmentFormConfig();
 
   if (!isProjectManager(user?.roles)) {
     return null;
@@ -44,11 +47,9 @@ export function AssessmentFormPage() {
           <Skeleton className="h-64 w-full" />
         </div>
       ) : form ? (
-        form.status === "DRAFT" ? (
-          <FormBuilderView key={`${form.formCode}-${form.version}`} form={form} />
-        ) : (
-          <FormReadView form={form} />
-        )
+        <FormConfigContext.Provider value={config}>
+          {form.status === "DRAFT" ? <FormBuilderView key={`${form.formCode}-${form.version}`} form={form} /> : <FormReadView form={form} />}
+        </FormConfigContext.Provider>
       ) : (
         <Notice variant="error">{translateOr(t, "ES_PM_ASSESSMENT_FORM_NOT_FOUND", "This form could not be found.")}</Notice>
       )}
@@ -157,7 +158,8 @@ function FormReadView({ form }: Readonly<{ form: AssessmentForm }>) {
 
 function FormBuilderView({ form: loaded }: Readonly<{ form: AssessmentForm }>) {
   const { t } = useTranslate();
-  const { state, dispatch, save, isSaving } = useFormBuilder(loaded);
+  const config = useFormConfig();
+  const { state, dispatch, save, isSaving } = useFormBuilder(loaded, config);
   const { form, selectedId, dirty } = state;
   const sections = useOpenSections(form);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -171,7 +173,7 @@ function FormBuilderView({ form: loaded }: Readonly<{ form: AssessmentForm }>) {
   const lifecycle = useFormLifecycle();
   const tr = (key: string, fallback: string) => translateOr(t, key, fallback);
   // The checks run again on every edit once they have been shown, so the list shrinks as problems are fixed.
-  const problems = checksShown ? validateForPublish(form) : [];
+  const problems = checksShown ? validateForPublish(form, config) : [];
 
   // Warn before leaving the page with unsaved changes (in-app links and closing the tab).
   const blocker = useBlocker({ shouldBlockFn: () => dirty && !leaving.current, enableBeforeUnload: () => dirty && !leaving.current, withResolver: true });
@@ -198,7 +200,7 @@ function FormBuilderView({ form: loaded }: Readonly<{ form: AssessmentForm }>) {
   };
 
   const tryPublish = () => {
-    const found = validateForPublish(form);
+    const found = validateForPublish(form, config);
     if (found.length > 0) {
       setChecksShown(true);
       goTo(found[0]);

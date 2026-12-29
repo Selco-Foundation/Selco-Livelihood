@@ -1,15 +1,16 @@
-import type { FieldType, SectorListName } from "../../types/assessment-form";
+import type { FieldType, FieldTypeGroup, SectorListName } from "../../types/assessment-form";
 
 type Text = readonly [key: string, fallback: string];
 
-/** Field types the PM can pick in the builder (`auto` is set by the platform, never picked). */
-export const FIELD_TYPE_GROUPS: readonly { label: Text; types: readonly FieldType[] }[] = [
-  { label: ["ES_PM_ASSESSMENT_TYPE_GROUP_TEXT", "Text"], types: ["text", "longtext"] },
-  { label: ["ES_PM_ASSESSMENT_TYPE_GROUP_NUMBERS", "Numbers"], types: ["number", "numunit", "qty", "dims"] },
-  { label: ["ES_PM_ASSESSMENT_TYPE_GROUP_CHOICES", "Choices"], types: ["single", "multi", "dropdown", "grouped", "picture", "yesno"] },
-  { label: ["ES_PM_ASSESSMENT_TYPE_GROUP_MORE", "Photos and more"], types: ["photodet", "photo", "slots", "equip"] },
+/** Labels of the type picker's groups; which types sit in each comes from MDMS (`assessment.FieldType.group`). */
+export const FIELD_TYPE_GROUP_LABELS: readonly { group: FieldTypeGroup; label: Text }[] = [
+  { group: "TEXT", label: ["ES_PM_ASSESSMENT_TYPE_GROUP_TEXT", "Text"] },
+  { group: "NUMBERS", label: ["ES_PM_ASSESSMENT_TYPE_GROUP_NUMBERS", "Numbers"] },
+  { group: "CHOICES", label: ["ES_PM_ASSESSMENT_TYPE_GROUP_CHOICES", "Choices"] },
+  { group: "MORE", label: ["ES_PM_ASSESSMENT_TYPE_GROUP_MORE", "Photos and more"] },
 ];
 
+/** English fallbacks of the type labels (MDMS gives the label keys). */
 export const FIELD_TYPE_LABELS: Record<FieldType, Text> = {
   auto: ["ES_PM_ASSESSMENT_TYPE_AUTO", "Auto-filled"],
   text: ["ES_PM_ASSESSMENT_TYPE_TEXT", "Short text"],
@@ -30,6 +31,7 @@ export const FIELD_TYPE_LABELS: Record<FieldType, Text> = {
   equip: ["ES_PM_ASSESSMENT_TYPE_EQUIP", "Equipment list"],
 };
 
+/** English fallbacks of the option source labels (MDMS `assessment.OptionSource` gives the label keys). */
 export const SECTOR_LIST_TEXT: Record<SectorListName, Text> = {
   VALUE_CHAIN: ["ES_PM_ASSESSMENT_LIST_VALUE_CHAIN", "What they grow, rear or make, grouped by value chain (follows the sector)"],
   SCALE_UNITS: ["ES_PM_ASSESSMENT_LIST_SCALE_UNITS", "Scale units of the sector (acres, animals, machines…)"],

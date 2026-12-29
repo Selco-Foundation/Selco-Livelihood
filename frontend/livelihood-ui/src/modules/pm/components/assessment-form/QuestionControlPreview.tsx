@@ -1,8 +1,9 @@
 import { translateOr, useTranslate } from "@/shared";
 import { Camera, ChevronDown, ImageIcon, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { SECTOR_LIST_TEXT } from "../../constants/assessment-forms/field-types";
 import type { FormQuestion, SectorListName } from "../../types/assessment-form";
+import { optionSourceText } from "../../utils/assessment-form";
+import { useFormConfig } from "./form-config-context";
 
 /**
  * What the assessor's input looks like for a question, drawn read-only. Used on the question cards
@@ -69,14 +70,12 @@ function ControlBody({ question }: Readonly<{ question: FormQuestion }>) {
   const { t } = useTranslate();
   const otherLabel = translateOr(t, "ES_PM_ASSESSMENT_OTHER", "Other");
   const pleaseSay = translateOr(t, "ES_PM_ASSESSMENT_PLEASE_SAY_WHAT", "Please say what");
-  const listNote = (list: SectorListName) => {
-    const [key, fallback] = SECTOR_LIST_TEXT[list];
-    return (
-      <Hint>
-        {translateOr(t, "ES_PM_ASSESSMENT_LIST_FROM", "List comes from:")} {translateOr(t, key, fallback)}
-      </Hint>
-    );
-  };
+  const config = useFormConfig();
+  const listNote = (list: SectorListName) => (
+    <Hint>
+      {translateOr(t, "ES_PM_ASSESSMENT_LIST_FROM", "List comes from:")} {optionSourceText(list, (key, fallback) => translateOr(t, key, fallback), config)}
+    </Hint>
+  );
   const choices = [...(question.options ?? []), ...(question.extraOptions ?? [])];
   const withOther = question.allowOther ? [...choices, { code: "OTHER", label: otherLabel }] : choices;
 
