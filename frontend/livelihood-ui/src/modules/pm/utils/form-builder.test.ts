@@ -62,6 +62,19 @@ describe("builderReducer", () => {
     expect(findQuestion(state.form, "X1")).toMatchObject({ type: "single", label: "", required: false, shown: true });
   });
 
+  it("keeps new questions in End user details after the locked auto fields, wherever they are added or moved", () => {
+    let state = run({ type: "addQuestion", sectionCode: "END_USER_DETAILS", afterQuestionId: "A1", optionLabels: OPTS });
+    expect(ids(state, 0)).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "X1"]);
+    expect(canMoveQuestion(state.form, "X1", -1)).toBe(false);
+    expect(canMoveQuestion(state.form, "A7", 1)).toBe(false);
+    state = builderReducer(state, { type: "moveQuestion", questionId: "X1", direction: -1 });
+    state = builderReducer(state, { type: "moveQuestion", questionId: "A7", direction: 1 });
+    expect(ids(state, 0)).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "X1"]);
+    // Other sections still insert right after the given question.
+    state = builderReducer(state, { type: "addQuestion", sectionCode: "LIVELIHOOD_PROFILE", afterQuestionId: "B4a", optionLabels: OPTS });
+    expect(ids(state, 1)[1]).toBe("X2");
+  });
+
   it("adds questions to End user details too (after the locked auto fields)", () => {
     const state = run({ type: "addQuestion", sectionCode: "END_USER_DETAILS", optionLabels: OPTS });
     expect(state.form.sections[0].questions.at(-1)).toMatchObject({ id: "X1", type: "single" });
