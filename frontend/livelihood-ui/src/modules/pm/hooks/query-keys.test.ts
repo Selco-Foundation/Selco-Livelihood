@@ -33,7 +33,6 @@ describe("pmKeys", () => {
   });
 
   it("keys reference-data reads under the shared 'pm' root but not under projects()/plans()", () => {
-    expect(pmKeys.boundaryTree("B1,B2")).toEqual(["pm", "boundary-tree", "B1,B2"]);
     expect(pmKeys.installationSolutions()).toEqual(["pm", "installation-solutions"]);
     expect(pmKeys.reviewerOptions()).toEqual(["pm", "reviewer-options"]);
     expect(pmKeys.vendorOrganisations()).toEqual(["pm", "vendor-organisations"]);

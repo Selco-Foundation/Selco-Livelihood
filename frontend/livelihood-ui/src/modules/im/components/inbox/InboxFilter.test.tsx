@@ -1,14 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useAuthStore, useBoundary, useFacility } from "@/shared";
+import { useAuthStore, useJurisdictionBoundary } from "@/shared";
 import type { ImInboxFilters } from "../../types/inbox";
 import { InboxFilter } from "./InboxFilter";
 import { useImAssetTypes } from "../../hooks/use-im-inbox-summary";
 
 vi.mock("@/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared")>();
-  return { ...actual, useBoundary: vi.fn(), useFacility: vi.fn() };
+  return { ...actual, useJurisdictionBoundary: vi.fn() };
 });
 
 vi.mock("../../hooks/use-im-inbox-summary", () => ({ useImAssetTypes: vi.fn() }));
@@ -39,10 +39,6 @@ const boundaryFixture = {
   ],
 };
 
-const facilityFixture = {
-  facilities: [{ boundaryCode: "FA1" }, { boundaryCode: "FA2" }],
-};
-
 const assetTypesFixture = [{ code: "SOLAR" }, { code: "MACHINE" }];
 
 function renderFilter(overrides: Partial<React.ComponentProps<typeof InboxFilter>> = {}) {
@@ -66,8 +62,7 @@ async function openDesktopFilters(user: ReturnType<typeof userEvent.setup>) {
 
 describe("InboxFilter", () => {
   beforeEach(() => {
-    vi.mocked(useBoundary).mockReturnValue({ data: boundaryFixture } as never);
-    vi.mocked(useFacility).mockReturnValue({ data: facilityFixture } as never);
+    vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: boundaryFixture } as never);
     vi.mocked(useImAssetTypes).mockReturnValue({ data: assetTypesFixture } as never);
     useAuthStore.setState({ user: { uuid: "user-1", roles: [{ code: "VIEWER" }] } });
   });
@@ -237,6 +232,67 @@ describe("InboxFilter", () => {
       await user.type(screen.getByPlaceholderText("Search"), "zzz-no-match");
 
       expect(screen.getByText("No options found")).toBeInTheDocument();
+    });
+
+    it("lists every end user site from the boundary tree, without a separate site lookup", async () => {
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      await user.click(screen.getByRole("button", { name: "End User" }));
+
+      expect(screen.getByText("FA1")).toBeInTheDocument();
+      expect(screen.getByText("FA2")).toBeInTheDocument();
+    });
+  });
+
+  describe("boundary loading and errors", () => {
+    it("shows Loading on the End User, State, District and Block tabs while the boundary tree loads", async () => {
+      vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: undefined, isLoading: true } as never);
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      for (const name of ["End User", "State", "District", "Block"]) {
+        await user.click(screen.getByRole("button", { name }));
+        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        expect(screen.queryByText("No options found")).not.toBeInTheDocument();
+      }
+    });
+
+    it("keeps the Asset Type options visible while the boundary tree loads", async () => {
+      vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: undefined, isLoading: true } as never);
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+      expect(screen.getByText("SOLAR")).toBeInTheDocument();
+    });
+
+    it("says the options could not be loaded when the boundary tree failed with nothing cached", async () => {
+      vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: undefined, isError: true } as never);
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      await user.click(screen.getByRole("button", { name: "End User" }));
+
+      expect(
+        screen.getByText("Could not load the filter options. Please refresh the page."),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps showing cached options when a refetch fails", async () => {
+      vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: boundaryFixture, isError: true } as never);
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      await user.click(screen.getByRole("button", { name: "End User" }));
+
+      expect(screen.getByText("FA1")).toBeInTheDocument();
+      expect(screen.queryByText("Could not load the filter options. Please refresh the page.")).not.toBeInTheDocument();
     });
   });
 

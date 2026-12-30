@@ -3,8 +3,10 @@ import {
   getAllKnownModules,
   getLoadedModulesForLocale,
   markModuleLoaded,
+  readModuleFetchedAt,
   readModulePayload,
   removeModuleFromLocale,
+  writeModuleFetchedAt,
   writeModulePayload,
 } from "./module-cache";
 
@@ -100,6 +102,59 @@ describe("module-cache", () => {
       });
 
       expect(() => writeModulePayload("en_IN", "rainmaker-im", { ES_HELLO: "Hello" })).not.toThrow();
+
+      setItemSpy.mockRestore();
+    });
+  });
+
+  describe("readModuleFetchedAt / writeModuleFetchedAt", () => {
+    it("return null when no time has been saved", () => {
+      expect(readModuleFetchedAt("en_IN", "rainmaker-livelihood")).toBeNull();
+    });
+
+    it("round-trip a time per locale and module", () => {
+      writeModuleFetchedAt("en_IN", "rainmaker-livelihood", 1_700_000_000_000);
+
+      expect(readModuleFetchedAt("en_IN", "rainmaker-livelihood")).toBe(1_700_000_000_000);
+      expect(readModuleFetchedAt("hi_IN", "rainmaker-livelihood")).toBeNull();
+      expect(readModuleFetchedAt("en_IN", "rainmaker-im")).toBeNull();
+    });
+
+    it("default to the current time", () => {
+      vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+
+      writeModuleFetchedAt("en_IN", "rainmaker-im");
+
+      expect(readModuleFetchedAt("en_IN", "rainmaker-im")).toBe(1_800_000_000_000);
+    });
+
+    it("return null for a stored value that isn't a number", () => {
+      window.localStorage.setItem("livelihood-i18n.en_IN.rainmaker-im.__fetchedAt", "yesterday");
+
+      expect(readModuleFetchedAt("en_IN", "rainmaker-im")).toBeNull();
+    });
+
+    it("are cleared by removeModuleFromLocale", () => {
+      writeModuleFetchedAt("en_IN", "rainmaker-im", 1_700_000_000_000);
+
+      removeModuleFromLocale("en_IN", "rainmaker-im");
+
+      expect(readModuleFetchedAt("en_IN", "rainmaker-im")).toBeNull();
+    });
+  });
+
+  describe("writeModulePayload result", () => {
+    it("returns true when the payload is saved", () => {
+      expect(writeModulePayload("en_IN", "rainmaker-im", { A: "a" })).toBe(true);
+      expect(readModulePayload("en_IN", "rainmaker-im")).toEqual({ A: "a" });
+    });
+
+    it("returns false when localStorage refuses the write", () => {
+      const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+
+      expect(writeModulePayload("en_IN", "rainmaker-im", { A: "a" })).toBe(false);
 
       setItemSpy.mockRestore();
     });

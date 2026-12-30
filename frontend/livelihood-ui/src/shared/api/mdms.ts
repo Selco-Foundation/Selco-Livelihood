@@ -130,3 +130,22 @@ export async function fetchLoginBannerImages(
 
   return images.filter(isLoginBannerImage);
 }
+
+/**
+ * Raw records of `commonUiConfig.LocalizationRefresh`, which controls the background refresh
+ * of saved localization labels (see `shared/i18n/refresh-config.ts`).
+ */
+export async function fetchLocalizationRefreshConfig(
+  accessToken?: string,
+  user?: AuthUser | null,
+): Promise<unknown[]> {
+  const masters = await fetchMdmsMasters(
+    tenantId(),
+    "commonUiConfig",
+    ["LocalizationRefresh"],
+    accessToken,
+    user,
+  );
+
+  return (masters.LocalizationRefresh as unknown[]) ?? [];
+}

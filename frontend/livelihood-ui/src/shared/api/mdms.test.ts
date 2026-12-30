@@ -1,7 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { apiClient } from "./client";
 import { tenantId } from "../config/global-config";
-import { fetchLanguages, fetchLoginBannerImages, fetchMdmsMasters } from "./mdms";
+import {
+  fetchLanguages,
+  fetchLocalizationRefreshConfig,
+  fetchLoginBannerImages,
+  fetchMdmsMasters,
+} from "./mdms";
 
 vi.mock("./client", () => ({
   apiClient: { post: vi.fn(), get: vi.fn() },
@@ -175,5 +180,37 @@ describe("fetchLoginBannerImages", () => {
     const result = await fetchLoginBannerImages("token-1");
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("fetchLocalizationRefreshConfig", () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.post).mockReset();
+    vi.mocked(tenantId).mockReset().mockReturnValue("state-tenant");
+  });
+
+  it("fetches the LocalizationRefresh master from commonUiConfig and returns its records as is", async () => {
+    const record = { code: "DEFAULT", refreshOnAppStart: true, refreshOnSectionChange: false, intervalMinutes: 10 };
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { MdmsRes: { commonUiConfig: { LocalizationRefresh: [record] } } },
+    });
+
+    await expect(fetchLocalizationRefreshConfig("token-1")).resolves.toEqual([record]);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/egov-mdms-service/v1/_search",
+      expect.objectContaining({
+        MdmsCriteria: expect.objectContaining({
+          tenantId: "state-tenant",
+          moduleDetails: [{ moduleName: "commonUiConfig", masterDetails: [{ name: "LocalizationRefresh" }] }],
+        }),
+      }),
+      { params: { tenantId: "state-tenant" } },
+    );
+  });
+
+  it("returns an empty list when the master doesn't exist", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { MdmsRes: {} } });
+
+    await expect(fetchLocalizationRefreshConfig()).resolves.toEqual([]);
   });
 });

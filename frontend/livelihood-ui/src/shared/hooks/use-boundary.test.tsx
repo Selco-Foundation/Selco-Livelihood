@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "../stores/auth-store";
-import { useBoundary } from "./use-boundary";
+import { useJurisdictionStore } from "../stores/jurisdiction-store";
+import { useBoundary, useBoundaryHierarchy, useJurisdictionBoundary } from "./use-boundary";
 
 vi.mock("../api/boundary", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api/boundary")>();
@@ -33,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useAuthStore.setState({ accessToken: null, employeeTenantId: null, user: null });
+  useJurisdictionStore.setState({ boundaries: null });
 });
 
 describe("useBoundary", () => {
@@ -90,5 +92,68 @@ describe("refreshBoundaryHierarchy", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("useBoundaryHierarchy", () => {
+  it("does not fetch when disabled", async () => {
+    useAuthStore.setState({ accessToken: "token-1", user: authedUser });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useBoundaryHierarchy({ enabled: false }), { wrapper });
+
+    await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
+    expect(fetchBoundaryRelations).not.toHaveBeenCalled();
+  });
+});
+
+describe("useJurisdictionBoundary", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "token-1", user: authedUser });
+    vi.mocked(fetchBoundaryRelations).mockResolvedValue({ states: [{ code: "ST1", parentCode: "INDIA" }] });
+  });
+
+  it("fetches the whole tree, without codes, for a Country jurisdiction", async () => {
+    useJurisdictionStore.setState({ boundaries: { country: ["INDIA"] } });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useJurisdictionBoundary(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchBoundaryRelations).toHaveBeenCalledTimes(1);
+    expect(fetchBoundaryRelations).toHaveBeenCalledWith([], "token-1", authedUser);
+    expect(result.current.data).toEqual({ states: [{ code: "ST1", parentCode: "INDIA" }] });
+  });
+
+  it("uses the whole tree when the jurisdiction mixes Country with lower levels", async () => {
+    useJurisdictionStore.setState({ boundaries: { country: ["INDIA"], facility: ["FA1"] } });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useJurisdictionBoundary(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchBoundaryRelations).toHaveBeenCalledTimes(1);
+    expect(fetchBoundaryRelations).toHaveBeenCalledWith([], "token-1", authedUser);
+  });
+
+  it("searches the jurisdiction's own codes for a state or district jurisdiction", async () => {
+    useJurisdictionStore.setState({ boundaries: { state: ["ST1"], district: ["D1"] } });
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useJurisdictionBoundary(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchBoundaryRelations).toHaveBeenCalledTimes(1);
+    expect(fetchBoundaryRelations).toHaveBeenCalledWith(["ST1", "D1"], "token-1", authedUser);
+  });
+
+  it("fetches nothing without a jurisdiction", async () => {
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useJurisdictionBoundary(), { wrapper });
+
+    await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
+    expect(fetchBoundaryRelations).not.toHaveBeenCalled();
+    expect(result.current.data).toBeUndefined();
   });
 });
