@@ -26,10 +26,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ORDERED_INBOX_STATUSES } from "../../constants/inbox-statuses";
 import { statusFallbackLabel } from "../../constants/workflow";
 import { buildDefaultInboxRoleFilters } from "../../hooks/inbox-defaults";
-import { useImAssetTypes } from "../../hooks/use-im-inbox-summary";
+import { useImTicketFilterCodes } from "../../hooks/use-im-inbox-summary";
 import type { ImInboxFilters, InboxDataResult } from "../../types/inbox";
 import { isEndUser } from "../../utils/access";
+import { groupAssetCodesByName } from "../../utils/asset-names";
+import { buildAssetListHint, buildEndUserListHint } from "../../utils/filter-list-hint";
 import { buildFilterQueryFromState } from "../../utils/inbox-filters";
+import { BatchedFilterOptions } from "./BatchedFilterOptions";
 
 interface FilterOption {
   code: string;
@@ -55,7 +58,7 @@ function areAllStatusesSelected(
   return statuses.every((code) => selectedCodes.has(code));
 }
 
-type PgrFilterKey = "assetType" | "facility" | "state" | "district" | "block";
+type PgrFilterKey = "asset" | "facility" | "state" | "district" | "block";
 
 const BOUNDARY_CATEGORIES: ReadonlySet<string> = new Set(["state", "district", "block", "facility"]);
 
@@ -99,12 +102,12 @@ export function InboxFilter({
   const [desktopFiltersOpen, setDesktopFiltersOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<PgrFilterKey | "applicationStatus">(
-    "assetType",
+    "asset",
   );
   const [categorySearch, setCategorySearch] = useState("");
 
   const emptyPgrFilters = {
-    assetType: [] as Array<{ code: string; name?: string; key?: string }>,
+    asset: [] as Array<{ code: string; name?: string }>,
     facility: [] as Array<{ code: string; name?: string }>,
     state: [] as Array<{ code: string; name?: string }>,
     district: [] as Array<{ code: string; name?: string }>,
@@ -112,9 +115,17 @@ export function InboxFilter({
     applicationStatus: [] as Array<{ code: string }>,
   };
 
-  const [pgrfilters, setPgrFilters] = useState({
-    ...emptyPgrFilters,
-    ...(searchParams.filters?.pgrfilters ?? defaultFilters.pgrfilters),
+  const [pgrfilters, setPgrFilters] = useState(() => {
+    const initial = searchParams.filters?.pgrfilters ?? defaultFilters.pgrfilters;
+    // Only the known filters: a saved link may still carry one that no longer has a tab.
+    return {
+      asset: initial?.asset ?? [],
+      facility: initial?.facility ?? [],
+      state: initial?.state ?? [],
+      district: initial?.district ?? [],
+      block: initial?.block ?? [],
+      applicationStatus: initial?.applicationStatus ?? [],
+    };
   });
 
   const [wfFilters, setWfFilters] = useState(
@@ -131,18 +142,21 @@ export function InboxFilter({
     isLoading: isBoundaryLoading,
     isError: isBoundaryError,
   } = useJurisdictionBoundary();
-  const { data: assetTypes } = useImAssetTypes();
+  // What has tickets: the End User and Asset tabs offer nothing else.
+  const { data: ticketFilterCodes, isLoading: isTicketFilterCodesLoading } = useImTicketFilterCodes({
+    enabled: desktopFiltersOpen || mobileFiltersOpen,
+  });
 
-  const assetTypeMenu = useMemo(
-    () =>
-      (assetTypes ?? [])
-        .map((item) => ({
-          code: item.code,
-          name: translateOr(t, `ASSETTYPE_${item.code}`, item.code),
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [assetTypes, t],
-  );
+  const assetMenu = useMemo<FilterOption[]>(() => {
+    const groups = groupAssetCodesByName(ticketFilterCodes?.assetCodes ?? [], t);
+    const listed = codesOf(groups);
+    // A ticked name stays, so it can always be unticked.
+    const tickedOnly = pgrfilters.asset
+      .filter((asset) => !listed.has(asset.code))
+      .map((asset) => ({ code: asset.code, name: asset.name ?? asset.code }));
+    return [...groups, ...tickedOnly].map(({ code, name }) => ({ code, name }));
+  }, [ticketFilterCodes, pgrfilters.asset, t]);
+  const selectedAssetNames = useMemo(() => codesOf(pgrfilters.asset), [pgrfilters.asset]);
 
   const statusMenu = useMemo(
     () =>
@@ -307,6 +321,19 @@ export function InboxFilter({
     t,
   ]);
 
+  // Only end users with a ticket are offered. Ticked ones stay, so they can always be unticked, and the
+  // whole list is kept when the codes could not be loaded.
+  const selectedFacilityCodes = useMemo(() => codesOf(pgrfilters.facility), [pgrfilters.facility]);
+  const endUserMenu = useMemo(() => {
+    if (!ticketFilterCodes) {
+      return facilityMenu;
+    }
+    const withTickets = new Set(ticketFilterCodes.facilityCodes);
+    return facilityMenu.filter(
+      (facility) => withTickets.has(facility.code) || selectedFacilityCodes.has(facility.code),
+    );
+  }, [facilityMenu, ticketFilterCodes, selectedFacilityCodes]);
+
   useEffect(() => {
     const code = selectAssigned.code === "ASSIGNED_TO_ME" ? userUuid : "";
     setWfFilters((prev) => ({
@@ -316,7 +343,10 @@ export function InboxFilter({
   }, [selectAssigned, userUuid]);
 
   useEffect(() => {
-    const { pgrQuery, wfQuery } = buildFilterQueryFromState({ pgrfilters, wfFilters });
+    // Asset names are not search values, and can contain the comma that joins pgrQuery's; the ticket
+    // search reads them from pgrfilters.
+    const { asset: _asset, ...searchFilters } = pgrfilters;
+    const { pgrQuery, wfQuery } = buildFilterQueryFromState({ pgrfilters: searchFilters, wfFilters });
     onFilterChange({ pgrQuery, wfQuery, wfFilters, pgrfilters });
   }, [pgrfilters, wfFilters]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -377,7 +407,7 @@ export function InboxFilter({
   }
 
   const categories = [
-    { key: "assetType" as const, label: translateOr(t, "CS_ASSET_TYPE", "Asset Type"), options: assetTypeMenu },
+    { key: "asset" as const, label: translateOr(t, "INCIDENT_ASSET", "Asset"), options: assetMenu },
     ...(showGeoFilters
       ? [
           { key: "state" as const, label: translateOr(t, "CS_STATE", "State"), options: stateMenu },
@@ -386,7 +416,7 @@ export function InboxFilter({
           {
             key: "facility" as const,
             label: translateOr(t, "INCIDENT_END_USER", "End User"),
-            options: facilityMenu,
+            options: endUserMenu,
           },
         ]
       : []),
@@ -408,30 +438,54 @@ export function InboxFilter({
     return pgrfilters[activeCategory as PgrFilterKey].some((item) => item.code === option.code);
   }
 
-  const visibleOptions = (activeCategoryData?.options ?? [])
-    .filter((option) => (searchLower ? option.name.toLowerCase().includes(searchLower) : true))
-    .slice()
-    .sort((a, b) => {
-      const aSelected = isOptionSelected(a);
-      const bSelected = isOptionSelected(b);
-      if (aSelected !== bSelected) return aSelected ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+  const isEndUserCategory = activeCategory === "facility";
+  const isAssetCategory = activeCategory === "asset";
+  const isTicketCategory = isEndUserCategory || isAssetCategory;
+  const matchingOptions = (activeCategoryData?.options ?? []).filter((option) =>
+    searchLower ? option.name.toLowerCase().includes(searchLower) : true,
+  );
+  // The End User and Asset lists can be long and keep their own order; see BatchedFilterOptions.
+  const visibleOptions = isTicketCategory
+    ? matchingOptions
+    : matchingOptions.sort((a, b) => {
+        const aSelected = isOptionSelected(a);
+        const bSelected = isOptionSelected(b);
+        if (aSelected !== bSelected) return aSelected ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
 
   // State/District/Block/End User options come from the boundary tree: while it loads, or if it
   // failed with nothing cached, say so instead of "No options found".
   const isBoundaryCategory = BOUNDARY_CATEGORIES.has(activeCategory);
   let optionsContent: ReactNode;
-  if (visibleOptions.length === 0 && isBoundaryCategory && isBoundaryLoading) {
+  if (
+    (visibleOptions.length === 0 && isBoundaryCategory && isBoundaryLoading) ||
+    (isTicketCategory && isTicketFilterCodesLoading)
+  ) {
     optionsContent = (
       <p className="text-sm text-muted-foreground">
         {translateOr(t, "CORE_COMMON_LOADING", "Loading...")}
       </p>
     );
-  } else if (visibleOptions.length === 0 && isBoundaryCategory && isBoundaryError && !boundaryData) {
+  } else if (
+    visibleOptions.length === 0 &&
+    ((isBoundaryCategory && isBoundaryError && !boundaryData) || (isAssetCategory && !ticketFilterCodes))
+  ) {
     optionsContent = (
       <p className="text-sm text-destructive">
         {translateOr(t, "CS_BOUNDARY_FILTER_FETCH_FAILED", "Could not load the filter options. Please refresh the page.")}
+      </p>
+    );
+  } else if (visibleOptions.length === 0 && isAssetCategory) {
+    optionsContent = (
+      <p className="text-sm text-muted-foreground">
+        {translateOr(t, "INCIDENT_NO_ASSETS_WITH_TICKETS", "No assets with tickets")}
+      </p>
+    );
+  } else if (visibleOptions.length === 0 && isEndUserCategory && ticketFilterCodes) {
+    optionsContent = (
+      <p className="text-sm text-muted-foreground">
+        {translateOr(t, "INCIDENT_NO_END_USERS_WITH_TICKETS", "No end users with tickets")}
       </p>
     );
   } else if (visibleOptions.length === 0) {
@@ -439,6 +493,28 @@ export function InboxFilter({
       <p className="text-sm text-muted-foreground">
         {translateOr(t, "ES_COMMON_NO_OPTIONS", "No options found")}
       </p>
+    );
+  } else if (isEndUserCategory) {
+    optionsContent = (
+      <BatchedFilterOptions
+        key={`facility:${searchLower}`}
+        options={visibleOptions}
+        selectedCodes={selectedFacilityCodes}
+        getHint={(shown, total) =>
+          buildEndUserListHint(t, { isSearch: Boolean(searchLower), isError: false, shown, total })
+        }
+        onToggle={(option) => toggleArrayFilter("facility", option)}
+      />
+    );
+  } else if (isAssetCategory) {
+    optionsContent = (
+      <BatchedFilterOptions
+        key={`asset:${searchLower}`}
+        options={visibleOptions}
+        selectedCodes={selectedAssetNames}
+        getHint={(shown, total) => buildAssetListHint(t, { shown, total })}
+        onToggle={(option) => toggleArrayFilter("asset", option)}
+      />
     );
   } else if (activeCategory === "applicationStatus") {
     optionsContent = visibleOptions.map((option) => {
@@ -600,7 +676,7 @@ export function InboxFilter({
                     </button>
                   ))}
                 </div>
-                <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                <div data-filter-scroll className="flex-1 space-y-3 overflow-y-auto p-4">
                   <Input
                     value={categorySearch}
                     onChange={(event) => setCategorySearch(event.target.value)}

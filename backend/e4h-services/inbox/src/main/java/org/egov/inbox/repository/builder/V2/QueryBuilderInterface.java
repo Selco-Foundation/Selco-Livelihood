@@ -36,4 +36,12 @@ public interface QueryBuilderInterface{
      */
     public Map<String, Object> getNearingSlaCountQuery(InboxRequest inboxRequest, Long businessServiceSla, String businessService);
 
+    /**
+     * Builds the query for one page of the distinct facility and asset codes of the tickets matching
+     * the request, without the tickets themselves
+     * @param inboxRequest
+     * @return
+     */
+    public Map<String, Object> getFilterCodesQuery(InboxRequest inboxRequest);
+
 }

@@ -2,21 +2,20 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tenantId, useAuthStore, useJurisdictionStore } from "@/shared";
-import { useImAssetTypes, useImInboxData, useImInboxSummary } from "./use-im-inbox-data";
+import { useAuthStore, useJurisdictionStore } from "@/shared";
+import {
+  useImInboxData,
+  useImInboxSummary,
+  useImTicketFilterCodes,
+} from "./use-im-inbox-data";
 import type { InboxItem } from "../types/inbox";
 
 vi.mock("../services/inbox", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../services/inbox")>();
-  return { ...actual, searchInbox: vi.fn() };
-});
-vi.mock("../services/mdms", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../services/mdms")>();
-  return { ...actual, fetchAssetTypes: vi.fn() };
+  return { ...actual, searchInbox: vi.fn(), fetchTicketFilterCodes: vi.fn() };
 });
 
-import { searchInbox } from "../services/inbox";
-import { fetchAssetTypes } from "../services/mdms";
+import { fetchTicketFilterCodes, searchInbox } from "../services/inbox";
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -52,7 +51,6 @@ function inboxItem(overrides: Partial<InboxItem> = {}): InboxItem {
 
 beforeEach(() => {
   vi.mocked(searchInbox).mockReset();
-  vi.mocked(fetchAssetTypes).mockReset();
   useJurisdictionStore.setState({ boundaries: null });
 });
 
@@ -193,6 +191,7 @@ describe("useImInboxData", () => {
       "token-1",
       resolverUser,
       false,
+      undefined,
     );
     expect(result.current.data).toEqual({
       total: 1,
@@ -238,6 +237,7 @@ describe("useImInboxData", () => {
       "token-1",
       pocUser,
       true,
+      undefined,
     );
   });
 
@@ -296,35 +296,104 @@ describe("useImInboxData", () => {
       "token-1",
       resolverUser,
       false,
+      undefined,
     );
   });
 });
 
-describe("useImAssetTypes", () => {
-  it("does not call fetchAssetTypes when accessToken is missing", async () => {
-    useAuthStore.setState({ accessToken: null, employeeTenantId: null, user: null });
-    const { wrapper } = createWrapper();
-
-    const { result } = renderHook(() => useImAssetTypes(), { wrapper });
-
-    await waitFor(() => expect(result.current.isPending).toBe(true));
-    expect(result.current.fetchStatus).toBe("idle");
-    expect(fetchAssetTypes).not.toHaveBeenCalled();
+describe("useImInboxData asset filter", () => {
+  const params = (names: string[]) => ({
+    limit: 10,
+    offset: 0,
+    filters: { pgrfilters: { asset: names.map((code) => ({ code })) } },
   });
 
-  it("fetches asset types keyed by the state-level tenantId once an accessToken is present", async () => {
-    useAuthStore.setState({ accessToken: "token-1", employeeTenantId: "tenant-1", user: resolverUser });
-    vi.mocked(fetchAssetTypes).mockResolvedValue([{ code: "PANEL", name: "PANEL" }]);
-    const { wrapper, queryClient } = createWrapper();
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "token-1", employeeTenantId: "tenant-1", user: pocUser });
+    vi.mocked(searchInbox).mockResolvedValue({ items: [], totalCount: 0 });
+    vi.mocked(fetchTicketFilterCodes).mockReset();
+  });
 
-    const { result } = renderHook(() => useImAssetTypes(), { wrapper });
+  it("does not load the filter codes when no asset is ticked", async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useImInboxData(params([])), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchTicketFilterCodes).not.toHaveBeenCalled();
+    expect(vi.mocked(searchInbox).mock.calls[0][6]).toBeUndefined();
+  });
 
-    expect(fetchAssetTypes).toHaveBeenCalledWith("token-1", resolverUser);
-    expect(result.current.data).toEqual([{ code: "PANEL", name: "PANEL" }]);
-    expect(
-      queryClient.getQueryData(["im-asset-types", tenantId()]),
-    ).toEqual([{ code: "PANEL", name: "PANEL" }]);
+  it("searches by the asset codes behind the ticked names, after they have loaded", async () => {
+    let resolveCodes: (codes: { facilityCodes: string[]; assetCodes: string[] }) => void = () => {};
+    vi.mocked(fetchTicketFilterCodes).mockReturnValue(
+      new Promise((resolve) => {
+        resolveCodes = resolve;
+      }),
+    );
+    const { wrapper } = createWrapper();
+    const searchParams = params(["f1_a"]);
+    const { result } = renderHook(() => useImInboxData(searchParams), { wrapper });
+
+    await waitFor(() => expect(fetchTicketFilterCodes).toHaveBeenCalled());
+    expect(result.current.isLoading).toBe(true);
+    expect(searchInbox).not.toHaveBeenCalled();
+
+    resolveCodes({ facilityCodes: [], assetCodes: ["F1_A", "F2_B"] });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(vi.mocked(searchInbox).mock.calls[0][6]).toEqual(["F1_A"]);
+  });
+
+  it("searches for nothing, not everything, when no asset with tickets has the name any more", async () => {
+    vi.mocked(fetchTicketFilterCodes).mockResolvedValue({ facilityCodes: [], assetCodes: ["F2_B"] });
+    const { wrapper } = createWrapper();
+    const searchParams = params(["gone"]);
+    const { result } = renderHook(() => useImInboxData(searchParams), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(vi.mocked(searchInbox).mock.calls[0][6]).toEqual([]);
+  });
+
+  it("never shows unfiltered tickets when the codes cannot be loaded", async () => {
+    vi.mocked(fetchTicketFilterCodes).mockRejectedValue(new Error("down"));
+    const { wrapper } = createWrapper();
+    const searchParams = params(["f1_a"]);
+    const { result } = renderHook(() => useImInboxData(searchParams), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.data).toBeUndefined();
+    expect(searchInbox).not.toHaveBeenCalled();
+  });
+});
+
+describe("useImTicketFilterCodes", () => {
+  beforeEach(() => {
+    vi.mocked(fetchTicketFilterCodes).mockReset().mockResolvedValue({
+      facilityCodes: ["F1"],
+      assetCodes: ["F1_A"],
+    });
+    useAuthStore.setState({ accessToken: "token-1", employeeTenantId: "tenant-1", user: pocUser });
+    useJurisdictionStore.setState({ boundaries: { state: ["s1"] } });
+  });
+
+  it("does nothing until it is enabled", () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useImTicketFilterCodes({ enabled: false }), { wrapper });
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetchTicketFilterCodes).not.toHaveBeenCalled();
+  });
+
+  it("loads the codes for the signed-in user's jurisdiction", async () => {
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useImTicketFilterCodes({ enabled: true }), { wrapper });
+
+    await waitFor(() => expect(result.current.data?.facilityCodes).toEqual(["F1"]));
+    expect(fetchTicketFilterCodes).toHaveBeenCalledWith(
+      "tenant-1",
+      { state: ["s1"] },
+      ["LivelihoodIncident"],
+      "token-1",
+      pocUser,
+    );
   });
 });
