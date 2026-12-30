@@ -101,7 +101,7 @@ describe("useEndUserAssets", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(searchFacilitiesByJurisdiction).toHaveBeenCalledWith(
-      { limit: 100, offset: 0, isOnmReady: false, tenantId: ["tenant-1"], district: ["D1"], block: ["B1"] },
+      { limit: 100, offset: 0, isOnmReady: true, tenantId: ["tenant-1"], district: ["D1"], block: ["B1"] },
       "token-1",
       authedUser,
     );

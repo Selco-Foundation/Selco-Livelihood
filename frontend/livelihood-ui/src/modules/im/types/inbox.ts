@@ -6,7 +6,8 @@ export interface ImInboxFilters {
     wfStatus?: Array<{ code: string }>;
   };
   pgrfilters?: {
-    assetType?: Array<{ code: string; name?: string; key?: string }>;
+    /** Ticked asset names (see AssetNameGroup), turned into asset codes when tickets are searched. */
+    asset?: Array<{ code: string; name?: string }>;
     facility?: Array<{ code: string; name?: string }>;
     state?: Array<{ code: string; name?: string }>;
     district?: Array<{ code: string; name?: string }>;
@@ -68,6 +69,9 @@ export interface InboxSearchResponse {
   totalCount: number;
   nearingSlaCount?: number;
   statusMap?: InboxStatusMapEntry[];
+  /** Only when the request sent includeFilterCodes: the end user sites and assets that have tickets. */
+  facilityCodes?: string[];
+  assetCodes?: string[];
 }
 
 export interface InboxRow {

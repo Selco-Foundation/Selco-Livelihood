@@ -12,7 +12,7 @@ export function buildDefaultInboxRoleFilters(
     return {
       wfFilters: { assignee: [{ code: userUuid }] },
       pgrfilters: {
-        assetType: [],
+        asset: [],
         facility: [],
         state: [],
         district: [],
@@ -25,7 +25,7 @@ export function buildDefaultInboxRoleFilters(
   return {
     wfFilters: { assignee: [] },
     pgrfilters: {
-      assetType: [],
+      asset: [],
       facility: [],
       state: [],
       district: [],

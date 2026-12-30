@@ -21,7 +21,7 @@ describe("buildFacilitySearchCriteria", () => {
     expect(buildFacilitySearchCriteria(null, "tenant-1")).toEqual({
       limit: 100,
       offset: 0,
-      isOnmReady: false,
+      isOnmReady: true,
       tenantId: ["tenant-1"],
     });
   });
@@ -30,7 +30,7 @@ describe("buildFacilitySearchCriteria", () => {
     expect(buildFacilitySearchCriteria(undefined, "tenant-1")).toEqual({
       limit: 100,
       offset: 0,
-      isOnmReady: false,
+      isOnmReady: true,
       tenantId: ["tenant-1"],
     });
   });
