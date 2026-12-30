@@ -504,6 +504,7 @@ export function useCreateIncidentForm(inboxPath: string) {
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       await queryClient.invalidateQueries({ queryKey: ["im-inbox"] });
       await queryClient.invalidateQueries({ queryKey: ["im-inbox-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["im-ticket-filter-codes"] });
       setSubmittedResponse(response);
     },
   });
