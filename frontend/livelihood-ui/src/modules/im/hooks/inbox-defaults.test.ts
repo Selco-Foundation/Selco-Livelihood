@@ -11,7 +11,7 @@ describe("buildDefaultInboxRoleFilters", () => {
     expect(buildDefaultInboxRoleFilters(scopedUser)).toEqual({
       wfFilters: { assignee: [{ code: "user-1" }] },
       pgrfilters: {
-        assetType: [],
+        asset: [],
         facility: [],
         state: [],
         district: [],
@@ -25,7 +25,7 @@ describe("buildDefaultInboxRoleFilters", () => {
     expect(buildDefaultInboxRoleFilters(resolverUser)).toEqual({
       wfFilters: { assignee: [{ code: "user-2" }] },
       pgrfilters: {
-        assetType: [],
+        asset: [],
         facility: [],
         state: [],
         district: [],
@@ -39,7 +39,7 @@ describe("buildDefaultInboxRoleFilters", () => {
     expect(buildDefaultInboxRoleFilters(unscopedUser)).toEqual({
       wfFilters: { assignee: [] },
       pgrfilters: {
-        assetType: [],
+        asset: [],
         facility: [],
         state: [],
         district: [],
@@ -53,7 +53,7 @@ describe("buildDefaultInboxRoleFilters", () => {
     expect(buildDefaultInboxRoleFilters(user)).toEqual({
       wfFilters: { assignee: [] },
       pgrfilters: {
-        assetType: [],
+        asset: [],
         facility: [],
         state: [],
         district: [],
