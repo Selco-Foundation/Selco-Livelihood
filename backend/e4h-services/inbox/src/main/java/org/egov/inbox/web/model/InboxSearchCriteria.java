@@ -45,6 +45,21 @@ public class InboxSearchCriteria {
      */
     @JsonProperty("assignedToMe")
     private Boolean assignedToMe;
+
+    /**
+     * Asks only for the distinct facility and asset codes of the matching tickets, returned in
+     * {@link InboxResponse#getFacilityCodes()} and {@link InboxResponse#getAssetCodes()}. Items and counts
+     * are not computed, and offset and limit are ignored. Absent or false, the inbox answers as usual.
+     */
+    @JsonProperty("includeFilterCodes")
+    private Boolean includeFilterCodes;
+
+    /**
+     * Keeps only the tickets raised on these assets, given by the ticket's boundary code. Absent, there is
+     * no asset filter; an empty list matches no ticket.
+     */
+    @JsonProperty("assetCodes")
+    private List<String> assetCodes;
     
     @JsonProperty("offset")
     private Integer offset;

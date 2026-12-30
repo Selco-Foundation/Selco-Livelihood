@@ -19,7 +19,9 @@ export function buildFacilitySearchCriteria(
   const criteria: FacilityBulkSearchCriteria = {
     limit,
     offset: 0,
-    isOnmReady: false,
+    // The backend honours this flag for some roles (e.g. END_USER_ADMIN), where `false` returns only
+    // the end users that are not O&M ready. Tickets can only be raised for O&M-ready ones.
+    isOnmReady: true,
     tenantId: [tenantId],
   };
 

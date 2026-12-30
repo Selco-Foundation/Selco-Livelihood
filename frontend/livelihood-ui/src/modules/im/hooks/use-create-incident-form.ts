@@ -26,6 +26,7 @@ import {
   findActiveDuplicateTicket,
   type ExistingTicket,
 } from "../utils/duplicate-ticket";
+import { buildEndUserListHint } from "../utils/filter-list-hint";
 import { buildFacilitySearchCriteria } from "../utils/jurisdiction-facility-criteria";
 import {
   MAX_COMMENT_LENGTH,
@@ -58,34 +59,6 @@ const EMPTY_FORM: CreateIncidentFormValues = {
   complaintType: null,
   comments: "",
 };
-
-/**
- * Note under the end-user options: a failed search, a search capped at its limit, or a base list
- * that holds only part of the user's end users. Undefined when the list is complete.
- */
-function buildEndUserListHint(
-  t: (key: string) => string,
-  list: { isSearch: boolean; isError: boolean; shown: number; total: number },
-): string | undefined {
-  if (list.isSearch && list.isError) {
-    return translateOr(t, "INCIDENT_END_USER_SEARCH_FAILED", "Could not search end users. Please try again.");
-  }
-  if (list.total <= list.shown) {
-    return undefined;
-  }
-  const template = list.isSearch
-    ? translateOr(
-        t,
-        "INCIDENT_END_USER_SEARCH_MORE",
-        "Showing {SHOWN} of {TOTAL} matches. Type more of the name to narrow it down.",
-      )
-    : translateOr(
-        t,
-        "INCIDENT_END_USER_SEARCH_HINT",
-        "Showing {SHOWN} of {TOTAL} end users. Type a name to search all.",
-      );
-  return template.replace("{SHOWN}", String(list.shown)).replace("{TOTAL}", String(list.total));
-}
 
 function buildMediaErrorMessage(
   t: (key: string) => string,
@@ -531,6 +504,7 @@ export function useCreateIncidentForm(inboxPath: string) {
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       await queryClient.invalidateQueries({ queryKey: ["im-inbox"] });
       await queryClient.invalidateQueries({ queryKey: ["im-inbox-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["im-ticket-filter-codes"] });
       setSubmittedResponse(response);
     },
   });

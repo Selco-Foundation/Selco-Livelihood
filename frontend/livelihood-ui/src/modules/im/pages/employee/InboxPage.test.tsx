@@ -39,11 +39,11 @@ vi.mock("@/shared", async (importOriginal) => {
 
 vi.mock("../../hooks/use-im-inbox-summary", () => ({
   useImInboxData: vi.fn(),
-  useImAssetTypes: vi.fn(),
+  useImTicketFilterCodes: vi.fn(() => ({ data: undefined })),
 }));
 
 import { useAuthStore, useBoundary, useFacility } from "@/shared";
-import { useImAssetTypes, useImInboxData } from "../../hooks/use-im-inbox-summary";
+import { useImInboxData } from "../../hooks/use-im-inbox-summary";
 import { InboxPage } from "./InboxPage";
 
 const POC_USER = { uuid: "user-1", roles: [{ code: "LIVELIHOOD_POC" }] };
@@ -76,7 +76,6 @@ beforeEach(() => {
     isLoading: false,
   } as never);
   vi.mocked(useFacility).mockReturnValue({ data: { facilities: [] }, isLoading: false } as never);
-  vi.mocked(useImAssetTypes).mockReturnValue({ data: [] } as never);
   vi.mocked(useImInboxData).mockReturnValue({
     data: { combinedRes: [makeRow()], total: 1, statusArray: [] },
     isLoading: false,
