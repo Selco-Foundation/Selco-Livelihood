@@ -1,10 +1,11 @@
-import { tenantId, useAuthStore, useJurisdictionStore } from "@/shared";
+import { useAuthStore, useJurisdictionStore, useTranslate } from "@/shared";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import {
   LIVELIHOOD_INCIDENT_BUSINESS_SERVICE,
   RESOLVED_APPLICATION_STATUSES,
 } from "../constants/workflow";
-import { searchInbox } from "../services/inbox";
+import { fetchTicketFilterCodes, searchInbox } from "../services/inbox";
 import type { ImInboxSearchParams } from "../types/inbox";
 import { hasImAccess, usesAssignedToMe } from "../utils/access";
 import { flattenInboxFilters } from "../utils/inbox-filters";
@@ -14,7 +15,7 @@ import {
   sumStatusCounts,
 } from "../utils/inbox-transform";
 import { buildSummaryRoleFilters } from "./inbox-defaults";
-import { fetchAssetTypes } from "../services/mdms";
+import { assetCodesForNames, groupAssetCodesByName } from "../utils/asset-names";
 
 export function useImInboxSummary() {
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -79,10 +80,28 @@ export function useImInboxData(searchParams: ImInboxSearchParams) {
   );
   const filters = assignedToMe ? { ...flattened, assignee: undefined } : flattened;
 
-  const enabled = Boolean(accessToken && employeeTenantId && hasImAccess(user?.roles));
+  // Ticked asset names stand for the assets that carry them. Until those are known the tickets are not
+  // searched: without them the table would show every asset's tickets under an Asset filter.
+  const { t } = useTranslate();
+  const assetNames = searchParams.filters?.pgrfilters?.asset;
+  const hasAssetFilter = Boolean(assetNames?.length);
+  const { data: filterCodes, isLoading: isFilterCodesLoading } = useImTicketFilterCodes({
+    enabled: hasAssetFilter,
+  });
+  const assetCodes = useMemo(
+    () =>
+      assetNames?.length && filterCodes
+        ? assetCodesForNames(groupAssetCodesByName(filterCodes.assetCodes, t), assetNames)
+        : undefined,
+    [assetNames, filterCodes, t],
+  );
+
+  const enabled =
+    Boolean(accessToken && employeeTenantId && hasImAccess(user?.roles)) &&
+    (!hasAssetFilter || Boolean(assetCodes));
   const jurisdiction = boundaries ?? { country: ["-"] };
 
-  return useQuery({
+  const inbox = useQuery({
     queryKey: [
       "im-inbox",
       employeeTenantId,
@@ -90,6 +109,7 @@ export function useImInboxData(searchParams: ImInboxSearchParams) {
       filters,
       jurisdiction,
       assignedToMe,
+      assetCodes,
     ],
     enabled,
     staleTime: 30_000,
@@ -101,6 +121,7 @@ export function useImInboxData(searchParams: ImInboxSearchParams) {
         accessToken!,
         user,
         assignedToMe,
+        assetCodes,
       );
       const normalized = normalizeInboxResponse(data);
       const combinedRes = combineInboxResponses(normalized.items, user);
@@ -111,19 +132,33 @@ export function useImInboxData(searchParams: ImInboxSearchParams) {
       };
     },
   });
+
+  return { ...inbox, isLoading: inbox.isLoading || (hasAssetFilter && isFilterCodesLoading) };
 }
 
-export function useImAssetTypes() {
+/**
+ * The end user sites and assets that have at least one ticket the signed-in user can see. It ignores the
+ * inbox's own filters, so ticking one never changes what is listed.
+ */
+export function useImTicketFilterCodes({ enabled }: { enabled: boolean }) {
   const accessToken = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
-  const stateTenantId = tenantId();
+  const employeeTenantId = useAuthStore((state) => state.employeeTenantId);
+  const boundaries = useJurisdictionStore((state) => state.boundaries);
+
+  const jurisdiction = boundaries ?? { country: ["-"] };
 
   return useQuery({
-    queryKey: ["im-asset-types", stateTenantId],
-    enabled: Boolean(accessToken),
-    staleTime: Number.POSITIVE_INFINITY,
-    queryFn: async () => {
-      return fetchAssetTypes(accessToken!, user);
-    },
+    queryKey: ["im-ticket-filter-codes", employeeTenantId, user?.uuid, jurisdiction],
+    enabled: enabled && Boolean(accessToken && employeeTenantId && hasImAccess(user?.roles)),
+    staleTime: 60_000,
+    queryFn: () =>
+      fetchTicketFilterCodes(
+        employeeTenantId!,
+        jurisdiction,
+        [LIVELIHOOD_INCIDENT_BUSINESS_SERVICE],
+        accessToken!,
+        user,
+      ),
   });
 }
