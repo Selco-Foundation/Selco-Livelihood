@@ -38,9 +38,14 @@ public class InboxResponse {
     @JsonProperty("items")
 	private List<Inbox> items = null;
 
-    /** Set only when the request asked for includeFacilityCodes; otherwise left out of the response. */
+    /** Set only when the request asked for includeFilterCodes; otherwise left out of the response. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     @JsonProperty("facilityCodes")
     private List<String> facilityCodes = null;
+
+    /** Boundary codes of the assets that have tickets. Set together with facilityCodes. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("assetCodes")
+    private List<String> assetCodes = null;
 }
 

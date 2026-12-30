@@ -43,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -52,7 +53,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class InboxServiceV2FacilityCodesTest {
+class InboxServiceV2FilterCodesTest {
 
     private static final int PAGE_SIZE = 1000;
 
@@ -76,7 +77,7 @@ class InboxServiceV2FacilityCodesTest {
         when(configuration.getIndex()).thenReturn("incident-index");
         when(configuration.getAllowedSearchCriteria()).thenReturn(new ArrayList<>());
         when(mdmsUtil.getConfigFromMDMS(any(), any())).thenReturn(configuration);
-        when(queryBuilder.getFacilityCodesQuery(any())).thenReturn(query);
+        when(queryBuilder.getFilterCodesQuery(any())).thenReturn(query);
     }
 
     @Test
@@ -91,8 +92,38 @@ class InboxServiceV2FacilityCodesTest {
         List<String> all = new ArrayList<>(first);
         all.addAll(second);
         assertEquals(all, response.getFacilityCodes());
-        verify(queryBuilder, times(1)).setFacilityCodesAfterKey(query, key(first.get(PAGE_SIZE - 1)));
+        verify(queryBuilder, times(1)).setFilterCodesAfterKey(query, key(first.get(PAGE_SIZE - 1)));
         verify(serviceRequestRepository, times(2)).fetchESResult(any(), any());
+    }
+
+    @Test
+    void listsEachFacilityAndAssetOnceAndSkipsMissingCodes() {
+        Map<String, Object> page = new HashMap<>();
+        page.put("buckets", Arrays.asList(
+                bucket("ED/1", "ED/1_A"), bucket("ED/1", "ED/1_B"), bucket(null, "ED/2_A"), bucket("ED/3", null)));
+        Map<String, Object> response = new HashMap<>();
+        response.put("aggregations", Collections.singletonMap("filterCodes", page));
+        when(serviceRequestRepository.fetchESResult(any(), any())).thenReturn(response);
+
+        InboxResponse inbox = service.getInboxResponse(request("LIVELIHOOD_POC", true));
+
+        assertEquals(Arrays.asList("ED/1", "ED/3"), inbox.getFacilityCodes());
+        assertEquals(Arrays.asList("ED/1_A", "ED/1_B", "ED/2_A"), inbox.getAssetCodes());
+    }
+
+    @Test
+    void addsTheAssetFilterAfterValidation() {
+        when(serviceRequestRepository.fetchESResult(any(), any())).thenReturn(page(codes(0, 1), 0));
+        InboxRequest request = request("LIVELIHOOD_POC", true);
+        request.getInbox().setAssetCodes(Collections.emptyList());
+        doAnswer(call -> {
+            assertFalse(request.getInbox().getModuleSearchCriteria().containsKey("assetCodes"));
+            return null;
+        }).when(validator).validateSearchCriteria(any(InboxRequest.class));
+
+        service.getInboxResponse(request);
+
+        assertEquals(Collections.emptyList(), request.getInbox().getModuleSearchCriteria().get("assetCodes"));
     }
 
     @Test
@@ -154,7 +185,7 @@ class InboxServiceV2FacilityCodesTest {
 
         assertEquals(Collections.singletonList("Ast/2026/0001"),
                 request.getInbox().getModuleSearchCriteria().get("assetId"));
-        verify(queryBuilder).getFacilityCodesQuery(request);
+        verify(queryBuilder).getFilterCodesQuery(request);
     }
 
     @Test
@@ -168,10 +199,11 @@ class InboxServiceV2FacilityCodesTest {
 
         InboxResponse response = service.getInboxResponse(request("LIVELIHOOD_POC", null));
 
-        verify(queryBuilder, never()).getFacilityCodesQuery(any());
-        verify(queryBuilder, never()).setFacilityCodesAfterKey(anyMap(), anyMap());
+        verify(queryBuilder, never()).getFilterCodesQuery(any());
+        verify(queryBuilder, never()).setFilterCodesAfterKey(anyMap(), anyMap());
         JsonNode json = new ObjectMapper().valueToTree(response);
         assertFalse(json.has("facilityCodes"));
+        assertFalse(json.has("assetCodes"));
         assertTrue(json.has("items"));
         assertEquals(0, json.get("totalCount").asInt());
     }
@@ -184,6 +216,13 @@ class InboxServiceV2FacilityCodesTest {
         return Collections.singletonMap("facilityCode", code);
     }
 
+    private static Map<String, Object> bucket(String facilityCode, String assetCode) {
+        Map<String, Object> key = new HashMap<>();
+        key.put("facilityCode", facilityCode);
+        key.put("assetCode", assetCode);
+        return Collections.singletonMap("key", key);
+    }
+
     private static Map<String, Object> page(List<String> codes, int failedShards) {
         Map<String, Object> page = new HashMap<>();
         page.put("buckets", codes.stream()
@@ -194,11 +233,11 @@ class InboxServiceV2FacilityCodesTest {
         }
         Map<String, Object> response = new HashMap<>();
         response.put("_shards", Collections.singletonMap("failed", failedShards));
-        response.put("aggregations", Collections.singletonMap("facilityCodes", page));
+        response.put("aggregations", Collections.singletonMap("filterCodes", page));
         return response;
     }
 
-    private static InboxRequest request(String roleCode, Boolean includeFacilityCodes) {
+    private static InboxRequest request(String roleCode, Boolean includeFilterCodes) {
         Role role = Role.builder().code(roleCode).tenantId("livelihood").build();
         User user = User.builder().uuid("user-1").roles(Arrays.asList(role)).build();
         ProcessInstanceSearchCriteria process = new ProcessInstanceSearchCriteria();
@@ -212,7 +251,7 @@ class InboxServiceV2FacilityCodesTest {
         inbox.setProcessSearchCriteria(process);
         inbox.setModuleSearchCriteria(module);
         inbox.setJurisdictionSearchCriteria(new HashMap<>());
-        inbox.setIncludeFacilityCodes(includeFacilityCodes);
+        inbox.setIncludeFilterCodes(includeFilterCodes);
         return InboxRequest.builder()
                 .RequestInfo(RequestInfo.builder().userInfo(user).build())
                 .inbox(inbox)

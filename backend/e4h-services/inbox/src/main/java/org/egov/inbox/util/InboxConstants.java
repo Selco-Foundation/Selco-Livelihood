@@ -49,14 +49,21 @@ public class InboxConstants {
 
     public static final String STATUS_COUNT_AGGREGATIONS_BUCKETS_PATH = "$.aggregations.statusCount.buckets.*";
 
-    public static final String FACILITY_CODES_AGGREGATION = "facilityCodes";
+    public static final String FILTER_CODES_AGGREGATION = "filterCodes";
 
     public static final String FACILITY_CODE_SOURCE = "facilityCode";
 
     public static final String FACILITY_CODE_PATH = "Data.incident.boundary.facilityCode.keyword";
 
-    /** Facility codes fetched per Elasticsearch call; further pages follow until all are read. */
-    public static final int FACILITY_CODES_PAGE_SIZE = 1000;
+    public static final String ASSET_CODE_SOURCE = "assetCode";
+
+    public static final String ASSET_CODE_PATH = "Data.incident.boundaryCode.keyword";
+
+    /** Facility and asset code pairs fetched per Elasticsearch call; further pages follow until all are read. */
+    public static final int FILTER_CODES_PAGE_SIZE = 1000;
+
+    /** Search parameter the inbox adds itself for {@code inbox.assetCodes}. */
+    public static final String ASSET_CODES_PARAM = "assetCodes";
 
     public static final String KEY = "key";
 

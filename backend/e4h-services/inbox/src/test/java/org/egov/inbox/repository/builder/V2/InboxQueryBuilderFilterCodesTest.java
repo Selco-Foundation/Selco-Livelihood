@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class InboxQueryBuilderFacilityCodesTest {
+class InboxQueryBuilderFilterCodesTest {
 
     private static final String STATE_PATH = "Data.incident.boundary.stateCode.keyword";
     private static final String ASSET_PATH = "Data.incident.assetId.keyword";
@@ -47,20 +47,24 @@ class InboxQueryBuilderFacilityCodesTest {
     }
 
     @Test
-    void groupsByFacilityCodeWithoutReturningTickets() {
-        JsonNode query = mapper.valueToTree(queryBuilder.getFacilityCodesQuery(request()));
+    void groupsByFacilityAndAssetCodeWithoutReturningTickets() {
+        JsonNode query = mapper.valueToTree(queryBuilder.getFilterCodesQuery(request()));
 
         assertEquals(0, query.get("size").asInt());
-        JsonNode composite = query.at("/aggs/facilityCodes/composite");
+        JsonNode composite = query.at("/aggs/filterCodes/composite");
         assertEquals(1000, composite.get("size").asInt());
         assertEquals("Data.incident.boundary.facilityCode.keyword",
                 composite.at("/sources/0/facilityCode/terms/field").asText());
+        assertEquals("Data.incident.boundaryCode.keyword",
+                composite.at("/sources/1/assetCode/terms/field").asText());
+        assertTrue(composite.at("/sources/0/facilityCode/terms/missing_bucket").asBoolean());
+        assertTrue(composite.at("/sources/1/assetCode/terms/missing_bucket").asBoolean());
         assertFalse(composite.has("after"));
     }
 
     @Test
     void keepsTheJurisdictionAndVendorAssetScope() {
-        String must = mapper.valueToTree(queryBuilder.getFacilityCodesQuery(request()))
+        String must = mapper.valueToTree(queryBuilder.getFilterCodesQuery(request()))
                 .at("/query/bool/must").toString();
 
         assertTrue(must.contains("\"" + STATE_PATH + "\":[\"INDIA_KARNATAKA\"]"), must);
@@ -68,13 +72,26 @@ class InboxQueryBuilderFacilityCodesTest {
     }
 
     @Test
-    void continuesAfterTheGivenKey() {
-        Map<String, Object> query = queryBuilder.getFacilityCodesQuery(request());
+    void filtersByAssetCodeInsideTheVendorAssetScope() {
+        InboxRequest request = request();
+        request.getInbox().getModuleSearchCriteria()
+                .put("assetCodes", Collections.singletonList("SITE_Ast/2026/0001"));
 
-        queryBuilder.setFacilityCodesAfterKey(query, Collections.singletonMap("facilityCode", "ED/1"));
+        String must = mapper.valueToTree(queryBuilder.getESQuery(request, false, false))
+                .at("/query/bool/must").toString();
+
+        assertTrue(must.contains("\"Data.incident.boundaryCode.keyword\":[\"SITE_Ast/2026/0001\"]"), must);
+        assertTrue(must.contains("\"" + ASSET_PATH + "\":[\"Ast/2026/0001\"]"), must);
+    }
+
+    @Test
+    void continuesAfterTheGivenKey() {
+        Map<String, Object> query = queryBuilder.getFilterCodesQuery(request());
+
+        queryBuilder.setFilterCodesAfterKey(query, Collections.singletonMap("facilityCode", "ED/1"));
 
         assertEquals("ED/1", mapper.valueToTree(query)
-                .at("/aggs/facilityCodes/composite/after/facilityCode").asText());
+                .at("/aggs/filterCodes/composite/after/facilityCode").asText());
     }
 
     private static SearchParam param(String name, String path, SearchParam.Operator operator) {
