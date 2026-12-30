@@ -130,6 +130,13 @@ public class InboxServiceV2 {
                 inboxRequest.getInbox().getModuleSearchCriteria(), inboxQueryConfiguration);
         log.debug("🔐 Applied hashing to sensitive params if required");
 
+        // Every scope above (vendor assets, asset type, actionable statuses) applies to this list too.
+        if (Boolean.TRUE.equals(inboxRequest.getInbox().getIncludeFacilityCodes())) {
+            return InboxResponse.builder()
+                    .facilityCodes(getFacilityCodes(inboxRequest, inboxQueryConfiguration.getIndex()))
+                    .build();
+        }
+
         // Récupération des items
         List<Inbox> items = getInboxItems(inboxRequest, inboxQueryConfiguration.getIndex());
         log.info("📥 Retrieved inbox items: count={}", items.size());
@@ -573,6 +580,49 @@ public class InboxServiceV2 {
         }
 
         return transformedStatusMap;
+    }
+
+    /**
+     * Distinct facility codes of the tickets matching the request, read page by page. Fails rather than
+     * returning a partial list: a client hides every facility that is not in it.
+     */
+    private List<String> getFacilityCodes(InboxRequest inboxRequest, String indexName) {
+        StringBuilder uri = getURI(indexName, SEARCH_PATH);
+        Map<String, Object> query = queryBuilder.getFacilityCodesQuery(inboxRequest);
+        List<String> facilityCodes = new ArrayList<>();
+
+        while (true) {
+            Map<String, Object> response =
+                    (Map<String, Object>) serviceRequestRepository.fetchESResult(uri, query);
+            Map<String, Object> page = readFacilityCodesPage(response);
+            List<Map<String, Object>> buckets = (List<Map<String, Object>>) page.get("buckets");
+            for (Map<String, Object> bucket : buckets) {
+                facilityCodes.add((String) ((Map<String, Object>) bucket.get(KEY)).get(FACILITY_CODE_SOURCE));
+            }
+
+            Map<String, Object> afterKey = (Map<String, Object>) page.get("after_key");
+            if (buckets.size() < FACILITY_CODES_PAGE_SIZE || CollectionUtils.isEmpty(afterKey)) {
+                log.info("Found {} facility code(s) with tickets", facilityCodes.size());
+                return facilityCodes;
+            }
+            queryBuilder.setFacilityCodesAfterKey(query, afterKey);
+        }
+    }
+
+    private Map<String, Object> readFacilityCodesPage(Map<String, Object> response) {
+        // Elasticsearch answers 200 with whatever the healthy shards returned when some of them fail.
+        Map<String, Object> shards = response == null ? null : (Map<String, Object>) response.get("_shards");
+        boolean isPartial = shards != null && shards.get("failed") instanceof Number
+                && ((Number) shards.get("failed")).intValue() > 0;
+        Map<String, Object> aggregations =
+                response == null ? null : (Map<String, Object>) response.get(AGGREGATIONS_KEY);
+        Map<String, Object> page =
+                aggregations == null ? null : (Map<String, Object>) aggregations.get(FACILITY_CODES_AGGREGATION);
+        if (isPartial || page == null || page.get("buckets") == null) {
+            throw new CustomException("INBOX_FACILITY_CODES_ERR",
+                    "Elasticsearch did not return a complete list of facility codes");
+        }
+        return page;
     }
 
     private Long getApplicationServiceSla(Map<String, Long> businessServiceSlaMap, Map<String, Long> stateUuidSlaMap, Object data) {

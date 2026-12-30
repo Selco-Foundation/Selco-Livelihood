@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.egov.common.contract.response.ResponseInfo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.AllArgsConstructor;
@@ -36,5 +37,10 @@ public class InboxResponse {
     
     @JsonProperty("items")
 	private List<Inbox> items = null;
+
+    /** Set only when the request asked for includeFacilityCodes; otherwise left out of the response. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("facilityCodes")
+    private List<String> facilityCodes = null;
 }
 

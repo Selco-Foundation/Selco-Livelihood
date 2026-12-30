@@ -626,6 +626,37 @@ public class InboxQueryBuilder implements QueryBuilderInterface {
     }
 
 
+    /**
+     * First page of the distinct facility codes. A composite aggregation is used because a terms
+     * aggregation silently drops whatever does not fit its size; read the next page by calling
+     * {@link #setFacilityCodesAfterKey} with the after_key of the previous response.
+     */
+    @Override
+    public Map<String, Object> getFacilityCodesQuery(InboxRequest inboxRequest) {
+        Map<String, Object> baseEsQuery = getESQuery(inboxRequest, Boolean.FALSE, isNearingSlaSearch(inboxRequest));
+        baseEsQuery.put("size", 0);
+
+        Map<String, Object> source = Collections.singletonMap(FACILITY_CODE_SOURCE,
+                Collections.singletonMap("terms", Collections.singletonMap("field", FACILITY_CODE_PATH)));
+        Map<String, Object> composite = new HashMap<>();
+        composite.put("size", FACILITY_CODES_PAGE_SIZE);
+        composite.put("sources", Collections.singletonList(source));
+
+        Map<String, Object> facilityCodesNode = new HashMap<>();
+        facilityCodesNode.put("composite", composite);
+        Map<String, Object> aggsNode = new HashMap<>();
+        aggsNode.put(FACILITY_CODES_AGGREGATION, facilityCodesNode);
+        baseEsQuery.put("aggs", aggsNode);
+        return baseEsQuery;
+    }
+
+    /** Moves a query built by {@link #getFacilityCodesQuery} on to the page after the given key. */
+    public void setFacilityCodesAfterKey(Map<String, Object> facilityCodesQuery, Map<String, Object> afterKey) {
+        Map<String, Object> aggsNode = (Map<String, Object>) facilityCodesQuery.get("aggs");
+        Map<String, Object> facilityCodesNode = (Map<String, Object>) aggsNode.get(FACILITY_CODES_AGGREGATION);
+        ((Map<String, Object>) facilityCodesNode.get("composite")).put("after", afterKey);
+    }
+
     private void appendStatusCountAggsNode(Map<String, Object> baseEsQuery) {
         Map<String, Object> aggsNode = new HashMap<>();
         aggsNode.put("statusCount", new HashMap<>());

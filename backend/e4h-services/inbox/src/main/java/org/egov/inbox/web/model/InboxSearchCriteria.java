@@ -45,6 +45,14 @@ public class InboxSearchCriteria {
      */
     @JsonProperty("assignedToMe")
     private Boolean assignedToMe;
+
+    /**
+     * Asks only for the distinct facility codes of the matching tickets, returned in
+     * {@link InboxResponse#getFacilityCodes()}. Items and counts are not computed, and offset and limit
+     * are ignored. Absent or false, the inbox answers as usual.
+     */
+    @JsonProperty("includeFacilityCodes")
+    private Boolean includeFacilityCodes;
     
     @JsonProperty("offset")
     private Integer offset;

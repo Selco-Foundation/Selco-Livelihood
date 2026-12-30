@@ -49,6 +49,15 @@ public class InboxConstants {
 
     public static final String STATUS_COUNT_AGGREGATIONS_BUCKETS_PATH = "$.aggregations.statusCount.buckets.*";
 
+    public static final String FACILITY_CODES_AGGREGATION = "facilityCodes";
+
+    public static final String FACILITY_CODE_SOURCE = "facilityCode";
+
+    public static final String FACILITY_CODE_PATH = "Data.incident.boundary.facilityCode.keyword";
+
+    /** Facility codes fetched per Elasticsearch call; further pages follow until all are read. */
+    public static final int FACILITY_CODES_PAGE_SIZE = 1000;
+
     public static final String KEY = "key";
 
     public static final String DOC_COUNT_KEY = "doc_count";
