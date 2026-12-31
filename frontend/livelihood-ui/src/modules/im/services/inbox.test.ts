@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { apiClient } from "@/shared";
-import { searchInbox } from "./inbox";
+import { fetchTicketFilterCodes, searchInbox } from "./inbox";
 import type { IncidentFilterInput } from "../utils/inbox-filters";
 
 vi.mock("@/shared", async (importOriginal) => {
@@ -97,5 +97,63 @@ describe("searchInbox", () => {
 
     expect(result).toEqual(responseData);
     expect(result).toBe(responseData);
+  });
+});
+
+describe("searchInbox asset filter", () => {
+  it("sends assetCodes only when given, including an empty list", async () => {
+    vi.mocked(apiClient.post).mockReset().mockResolvedValue({ data: { items: [] } });
+
+    await searchInbox("tenant-1", {}, {}, "token-1", null, false, ["F1_A"]);
+    await searchInbox("tenant-1", {}, {}, "token-1", null, false, []);
+    await searchInbox("tenant-1", {}, {}, "token-1", null);
+
+    const inboxes = vi.mocked(apiClient.post).mock.calls.map(
+      (call) => (call[1] as { inbox: Record<string, unknown> }).inbox,
+    );
+    expect(inboxes[0].assetCodes).toEqual(["F1_A"]);
+    expect(inboxes[1].assetCodes).toEqual([]);
+    expect(inboxes[2]).not.toHaveProperty("assetCodes");
+  });
+});
+
+describe("fetchTicketFilterCodes", () => {
+  beforeEach(() => {
+    vi.mocked(apiClient.post).mockReset();
+  });
+
+  it("asks the inbox for the filter codes only, scoped to the jurisdiction", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { items: null, facilityCodes: ["F1"], assetCodes: ["F1_A"] } });
+
+    const codes = await fetchTicketFilterCodes(
+      "tenant-1",
+      { state: ["s1"] },
+      ["LivelihoodIncident"],
+      "token-1",
+      { uuid: "u1" },
+    );
+
+    expect(codes).toEqual({ facilityCodes: ["F1"], assetCodes: ["F1_A"] });
+    const [url, body] = vi.mocked(apiClient.post).mock.calls[0];
+    expect(url).toBe("/inbox/v2/_search");
+    expect((body as { inbox: unknown }).inbox).toEqual({
+      tenantId: "tenant-1",
+      processSearchCriteria: {
+        businessService: ["LivelihoodIncident"],
+        moduleName: "Incident",
+        tenantId: "tenant-1",
+      },
+      jurisdictionSearchCriteria: { state: ["s1"] },
+      moduleSearchCriteria: { tenantId: "tenant-1" },
+      limit: 0,
+      offset: 0,
+      includeFilterCodes: true,
+    });
+  });
+
+  it("fails when the inbox service does not know the option yet", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { items: [], totalCount: 5 } });
+
+    await expect(fetchTicketFilterCodes("tenant-1", {}, [], "token-1", null)).rejects.toThrow();
   });
 });

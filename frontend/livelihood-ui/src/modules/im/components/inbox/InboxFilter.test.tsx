@@ -1,17 +1,19 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore, useJurisdictionBoundary } from "@/shared";
 import type { ImInboxFilters } from "../../types/inbox";
 import { InboxFilter } from "./InboxFilter";
-import { useImAssetTypes } from "../../hooks/use-im-inbox-summary";
+import { useImTicketFilterCodes } from "../../hooks/use-im-inbox-summary";
 
 vi.mock("@/shared", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared")>();
   return { ...actual, useJurisdictionBoundary: vi.fn() };
 });
 
-vi.mock("../../hooks/use-im-inbox-summary", () => ({ useImAssetTypes: vi.fn() }));
+vi.mock("../../hooks/use-im-inbox-summary", () => ({
+  useImTicketFilterCodes: vi.fn(),
+}));
 
 // Radix Popover/Sheet/ScrollArea rely on pointer-capture and scroll APIs
 // jsdom doesn't implement; stub them so the triggers can be opened via userEvent.
@@ -39,7 +41,7 @@ const boundaryFixture = {
   ],
 };
 
-const assetTypesFixture = [{ code: "SOLAR" }, { code: "MACHINE" }];
+const filterCodesFixture = { facilityCodes: ["FA1", "FA2"], assetCodes: ["SOLAR", "MACHINE"] };
 
 function renderFilter(overrides: Partial<React.ComponentProps<typeof InboxFilter>> = {}) {
   const onFilterChange = vi.fn();
@@ -63,12 +65,12 @@ async function openDesktopFilters(user: ReturnType<typeof userEvent.setup>) {
 describe("InboxFilter", () => {
   beforeEach(() => {
     vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: boundaryFixture } as never);
-    vi.mocked(useImAssetTypes).mockReturnValue({ data: assetTypesFixture } as never);
+    vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: filterCodesFixture } as never);
     useAuthStore.setState({ user: { uuid: "user-1", roles: [{ code: "VIEWER" }] } });
   });
 
   describe("category switching", () => {
-    it("shows the Asset Type category's options by default", async () => {
+    it("shows the Asset category's options by default", async () => {
       const user = userEvent.setup();
       renderFilter();
       await openDesktopFilters(user);
@@ -115,7 +117,7 @@ describe("InboxFilter", () => {
       expect(screen.queryByRole("button", { name: "District" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Block" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "End User" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Asset Type" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Asset" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Ticket Status" })).toBeInTheDocument();
     });
   });
@@ -160,17 +162,17 @@ describe("InboxFilter", () => {
   });
 
   describe("toggling an option", () => {
-    it("adds the code to pgrQuery when an unselected option is clicked", async () => {
+    it("adds the asset name to the filters when an unselected option is clicked", async () => {
       const user = userEvent.setup();
       const { onFilterChange } = renderFilter();
       await openDesktopFilters(user);
 
       await user.click(screen.getByText("MACHINE"));
 
-      expect(lastCall(onFilterChange).pgrQuery).toMatchObject({ assetType: "MACHINE" });
+      expect(lastCall(onFilterChange).pgrfilters?.asset).toEqual([{ code: "machine", name: "MACHINE" }]);
     });
 
-    it("removes the code from pgrQuery when the same option is clicked again", async () => {
+    it("removes the asset name from the filters when the same option is clicked again", async () => {
       const user = userEvent.setup();
       const { onFilterChange } = renderFilter();
       await openDesktopFilters(user);
@@ -178,7 +180,7 @@ describe("InboxFilter", () => {
       await user.click(screen.getByText("MACHINE"));
       await user.click(screen.getByText("MACHINE"));
 
-      expect(lastCall(onFilterChange).pgrQuery?.assetType).toBeUndefined();
+      expect(lastCall(onFilterChange).pgrfilters?.asset).toEqual([]);
     });
 
     it("keeps one category's selection untouched while another category is changed", async () => {
@@ -190,10 +192,8 @@ describe("InboxFilter", () => {
       await user.click(screen.getByRole("button", { name: "State" }));
       await user.click(screen.getByText("ST1"));
 
-      expect(lastCall(onFilterChange).pgrQuery).toMatchObject({
-        assetType: "MACHINE",
-        state: "ST1",
-      });
+      expect(lastCall(onFilterChange).pgrQuery).toEqual({ state: "ST1" });
+      expect(lastCall(onFilterChange).pgrfilters?.asset).toEqual([{ code: "machine", name: "MACHINE" }]);
     });
   });
 
@@ -231,18 +231,205 @@ describe("InboxFilter", () => {
 
       await user.type(screen.getByPlaceholderText("Search"), "zzz-no-match");
 
-      expect(screen.getByText("No options found")).toBeInTheDocument();
+      expect(screen.getByText("No assets with tickets")).toBeInTheDocument();
     });
 
-    it("lists every end user site from the boundary tree, without a separate site lookup", async () => {
+  });
+
+  describe("end users with tickets", () => {
+    async function openEndUsers(overrides: Partial<React.ComponentProps<typeof InboxFilter>> = {}) {
+      const user = userEvent.setup();
+      const result = renderFilter(overrides);
+      await openDesktopFilters(user);
+      await user.click(screen.getByRole("button", { name: "End User" }));
+      return { user, ...result };
+    }
+
+    it("lists only the end users that have a ticket", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: { ...filterCodesFixture, facilityCodes: ["FA2", "NOT_IN_TREE"] } } as never);
+      await openEndUsers();
+
+      expect(screen.getByText("FA2")).toBeInTheDocument();
+      expect(screen.queryByText("FA1")).not.toBeInTheDocument();
+      expect(screen.queryByText("NOT_IN_TREE")).not.toBeInTheDocument();
+    });
+
+    it("asks for the codes only once Filters is open", async () => {
+      const user = userEvent.setup();
+      renderFilter();
+      expect(useImTicketFilterCodes).toHaveBeenLastCalledWith({ enabled: false });
+
+      await openDesktopFilters(user);
+      expect(useImTicketFilterCodes).toHaveBeenLastCalledWith({ enabled: true });
+    });
+
+    it("shows Loading, and keeps the current selection, while the codes load", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: undefined, isLoading: true } as never);
+      const { onFilterChange } = await openEndUsers({
+        searchParams: { filters: { pgrfilters: { facility: [{ code: "FA1" }] } } },
+      });
+
+      expect(screen.getByText("Loading...")).toBeInTheDocument();
+      expect(screen.queryByText("FA1")).not.toBeInTheDocument();
+      expect(lastCall(onFilterChange).pgrQuery).toMatchObject({ facility: "FA1" });
+    });
+
+    it("lists every end user when the codes could not be loaded", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: undefined, isError: true } as never);
+      await openEndUsers();
+
+      expect(screen.getByText("FA1")).toBeInTheDocument();
+      expect(screen.getByText("FA2")).toBeInTheDocument();
+    });
+
+    it("says there are no end users with tickets, also when a search finds none", async () => {
+      const { user } = await openEndUsers();
+      await user.type(screen.getByPlaceholderText("Search"), "zzz");
+
+      expect(screen.getByText("No end users with tickets")).toBeInTheDocument();
+      expect(screen.queryByText("No options found")).not.toBeInTheDocument();
+    });
+
+    it("keeps a ticked end user without tickets in the list, so it can be unticked", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: { ...filterCodesFixture, facilityCodes: ["FA2"] } } as never);
+      const { user, onFilterChange } = await openEndUsers({
+        searchParams: { filters: { pgrfilters: { facility: [{ code: "FA1" }] } } },
+      });
+
+      await user.click(screen.getByText("FA1"));
+
+      expect(lastCall(onFilterChange).pgrQuery?.facility).toBeUndefined();
+    });
+  });
+
+  describe("assets with tickets", () => {
+    it("shows Loading while the names load", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: undefined, isLoading: true } as never);
       const user = userEvent.setup();
       renderFilter();
       await openDesktopFilters(user);
 
-      await user.click(screen.getByRole("button", { name: "End User" }));
+      expect(screen.getByText("Loading...")).toBeInTheDocument();
+    });
 
-      expect(screen.getByText("FA1")).toBeInTheDocument();
-      expect(screen.getByText("FA2")).toBeInTheDocument();
+    it("says the names could not be loaded, since there is no other list to show", async () => {
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({ data: undefined, isError: true } as never);
+      const user = userEvent.setup();
+      renderFilter();
+      await openDesktopFilters(user);
+
+      expect(
+        screen.getByText("Could not load the filter options. Please refresh the page."),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps a ticked name that no longer has tickets, so it can be unticked", async () => {
+      const user = userEvent.setup();
+      const { onFilterChange } = renderFilter({
+        searchParams: { filters: { pgrfilters: { asset: [{ code: "loom", name: "Loom" }] } } },
+      });
+      await openDesktopFilters(user);
+      await user.click(screen.getByText("Loom"));
+
+      expect(lastCall(onFilterChange).pgrfilters?.asset).toEqual([]);
+    });
+
+    it("drops an Asset Type kept in an old saved link", () => {
+      const { onFilterChange } = renderFilter({
+        searchParams: { filters: { pgrfilters: { assetType: [{ code: "SOLAR" }] } as never } },
+      });
+
+      expect(lastCall(onFilterChange).pgrQuery).toEqual({});
+      expect(lastCall(onFilterChange).pgrfilters).not.toHaveProperty("assetType");
+      expect(screen.getByRole("button", { name: "clear all filters" })).toBeDisabled();
+    });
+  });
+
+  describe("long End User list", () => {
+    let reachBottom: () => void;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(callback: IntersectionObserverCallback) {
+            reachBottom = () =>
+              act(() => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never));
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      const facilities = Array.from({ length: 250 }, (_, index) => ({
+        code: `EU${String(index).padStart(3, "0")}`,
+        parentCode: "B1",
+      }));
+      vi.mocked(useJurisdictionBoundary).mockReturnValue({
+        data: { ...boundaryFixture, facilities },
+      } as never);
+      vi.mocked(useImTicketFilterCodes).mockReturnValue({
+        data: { ...filterCodesFixture, facilityCodes: facilities.map((facility) => facility.code) },
+      } as never);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    const rows = () => screen.getAllByText(/^EU\d{3}$/).map((row) => row.textContent);
+
+    async function openLongList(selected: string[] = []) {
+      const user = userEvent.setup();
+      const result = renderFilter({
+        searchParams: { filters: { pgrfilters: { facility: selected.map((code) => ({ code })) } } },
+      });
+      await openDesktopFilters(user);
+      await user.click(screen.getByRole("button", { name: "End User" }));
+      return { user, ...result };
+    }
+
+    it("shows 100 names and adds 100 more each time the bottom is reached", async () => {
+      await openLongList();
+      expect(rows()).toHaveLength(100);
+      expect(screen.getByText("Showing 100 of 250 end users. Type a name to search all.")).toBeInTheDocument();
+
+      reachBottom();
+      expect(rows()).toHaveLength(200);
+      expect(screen.getByText("Showing 200 of 250 end users. Type a name to search all.")).toBeInTheDocument();
+
+      reachBottom();
+      expect(rows()).toHaveLength(250);
+      expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+    });
+
+    it("searches names that are not drawn yet, and starts again from the first batch", async () => {
+      const { user } = await openLongList();
+      reachBottom();
+
+      const search = screen.getByPlaceholderText("Search");
+      await user.type(search, "eu249");
+      expect(rows()).toEqual(["EU249"]);
+
+      await user.clear(search);
+      expect(rows()).toHaveLength(100);
+    });
+
+    it("puts already ticked names first", async () => {
+      await openLongList(["EU240"]);
+
+      expect(rows().slice(0, 2)).toEqual(["EU240", "EU000"]);
+      expect(rows()).toHaveLength(100);
+    });
+
+    it("ticking a name leaves the order and the loaded names as they are", async () => {
+      const { user, onFilterChange } = await openLongList();
+      reachBottom();
+      const before = rows();
+
+      await user.click(screen.getByText("EU150"));
+
+      expect(rows()).toEqual(before);
+      expect(lastCall(onFilterChange).pgrQuery).toMatchObject({ facility: "EU150" });
     });
   });
 
@@ -260,7 +447,7 @@ describe("InboxFilter", () => {
       }
     });
 
-    it("keeps the Asset Type options visible while the boundary tree loads", async () => {
+    it("keeps the Asset options visible while the boundary tree loads", async () => {
       vi.mocked(useJurisdictionBoundary).mockReturnValue({ data: undefined, isLoading: true } as never);
       const user = userEvent.setup();
       renderFilter();
@@ -383,7 +570,7 @@ describe("InboxFilter", () => {
       await user.click(screen.getByRole("button", { name: "Apply filters" }));
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(lastCall(onFilterChange).pgrQuery).toMatchObject({ assetType: "MACHINE" });
+      expect(lastCall(onFilterChange).pgrfilters?.asset).toEqual([{ code: "machine", name: "MACHINE" }]);
     });
 
     it("resets and closes when Clear all filters is clicked inside the sheet", async () => {

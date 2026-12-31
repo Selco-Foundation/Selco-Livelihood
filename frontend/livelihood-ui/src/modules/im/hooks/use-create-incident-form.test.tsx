@@ -640,6 +640,7 @@ describe("useCreateIncidentForm - submit mutation", () => {
     expect(sessionStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["im-inbox"] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["im-inbox-summary"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["im-ticket-filter-codes"] });
   });
 
   it("sets submitError and does not invalidate queries or clear the draft when the response has no IncidentWrappers", async () => {

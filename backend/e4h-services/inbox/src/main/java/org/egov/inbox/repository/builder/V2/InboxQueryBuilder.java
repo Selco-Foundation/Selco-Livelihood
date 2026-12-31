@@ -626,6 +626,45 @@ public class InboxQueryBuilder implements QueryBuilderInterface {
     }
 
 
+    /**
+     * First page of the distinct facility and asset code pairs. A composite aggregation is used because a
+     * terms aggregation silently drops whatever does not fit its size; read the next page by calling
+     * {@link #setFilterCodesAfterKey} with the after_key of the previous response.
+     */
+    @Override
+    public Map<String, Object> getFilterCodesQuery(InboxRequest inboxRequest) {
+        Map<String, Object> baseEsQuery = getESQuery(inboxRequest, Boolean.FALSE, isNearingSlaSearch(inboxRequest));
+        baseEsQuery.put("size", 0);
+
+        Map<String, Object> composite = new HashMap<>();
+        composite.put("size", FILTER_CODES_PAGE_SIZE);
+        composite.put("sources", Arrays.asList(
+                filterCodeSource(FACILITY_CODE_SOURCE, FACILITY_CODE_PATH),
+                filterCodeSource(ASSET_CODE_SOURCE, ASSET_CODE_PATH)));
+
+        Map<String, Object> filterCodesNode = new HashMap<>();
+        filterCodesNode.put("composite", composite);
+        Map<String, Object> aggsNode = new HashMap<>();
+        aggsNode.put(FILTER_CODES_AGGREGATION, filterCodesNode);
+        baseEsQuery.put("aggs", aggsNode);
+        return baseEsQuery;
+    }
+
+    /** missing_bucket keeps a ticket that lacks one of the two codes, so its other code is still listed. */
+    private Map<String, Object> filterCodeSource(String name, String path) {
+        Map<String, Object> terms = new HashMap<>();
+        terms.put("field", path);
+        terms.put("missing_bucket", true);
+        return Collections.singletonMap(name, Collections.singletonMap("terms", terms));
+    }
+
+    /** Moves a query built by {@link #getFilterCodesQuery} on to the page after the given key. */
+    public void setFilterCodesAfterKey(Map<String, Object> filterCodesQuery, Map<String, Object> afterKey) {
+        Map<String, Object> aggsNode = (Map<String, Object>) filterCodesQuery.get("aggs");
+        Map<String, Object> filterCodesNode = (Map<String, Object>) aggsNode.get(FILTER_CODES_AGGREGATION);
+        ((Map<String, Object>) filterCodesNode.get("composite")).put("after", afterKey);
+    }
+
     private void appendStatusCountAggsNode(Map<String, Object> baseEsQuery) {
         Map<String, Object> aggsNode = new HashMap<>();
         aggsNode.put("statusCount", new HashMap<>());
@@ -817,6 +856,8 @@ public class InboxQueryBuilder implements QueryBuilderInterface {
         if (StringUtils.isEmpty(path)) {
             if (ASSET_ID_PARAM.equals(key)) {
                 path = "Data.incident.assetId.keyword";
+            } else if (ASSET_CODES_PARAM.equals(key)) {
+                path = ASSET_CODE_PATH;
             } else {
                 path = "Data." + key + ".keyword";
             }
